@@ -1,27 +1,49 @@
 # Fieldwork
 
-A procedural field that runs in a browser. Brush through a meadow, explore golden grain and lavender, or use the standalone renderer as an animated backdrop. MIT licensed. No textures, dependencies, API keys or build step.
+**Make a moving landscape for a website or a still for your wallpaper.** Choose a field, set the wind, then download a file that works offline.
 
-## Make a background in under a minute
+[**Open Fieldwork**](https://lewodro.github.io/fieldwork/) · [Download the editor](https://github.com/lewodro/fieldwork/archive/refs/heads/main.zip) · [Embedding](#put-it-on-your-site) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
-1. [Download the ZIP](https://github.com/lewodro/fieldwork/archive/refs/heads/main.zip), unzip it and open **index.html** in Chrome, Safari or Firefox with WebGL 2 enabled.
-2. Choose a plant, shuffle the hills and adjust wind, density and height. Brush the field with your mouse or finger.
-3. **PNG** saves a still. **HTML** saves a portable animated landscape with the renderer built in. Open it offline or rename it to field.html and place it beside your web page.
+![A sunlit meadow rendered by Fieldwork](preview.jpg)
+
+## Make your first scene
+
+[Launch in your browser](https://lewodro.github.io/fieldwork/) or [start with lavender](https://lewodro.github.io/fieldwork/#mode=lavender&seed=18&wind=0.45&density=0.94&height=1.16). For offline use, unzip the download and open **index.html** in a browser. Keep **meadow.js** in the same folder. No account, install or build step.
+
+1. Open **Scenes**. Try Morning meadow, Golden wheat, Lavender dusk or Windswept hills.
+2. Drag across the field to bend stems. Change **Wind**, **Density** and **Height**. **Shuffle** changes the terrain and planting pattern while keeping your settings.
+3. Pause where you like the light. Choose **Export** and pick an output below.
+
+| I want to… | Choose | What I get |
+| --- | --- | --- |
+| Make a wallpaper | PNG → Desktop or Phone | A 1920 × 1080 or 1080 × 1920 still |
+| Post a square image | PNG → Square | A 1080 × 1080 image without controls |
+| Keep the framing | PNG → Current view | The current canvas at its rendering resolution |
+| Add motion to a page | Download animated HTML | One self-contained file that starts at the chosen time |
+| Share an editable scene | Copy scene link on a hosted editor | A link that opens paused. Press Play to animate |
+
+Changing the aspect ratio reframes the landscape. Try the phone export before choosing your final seed.
+
+**Come back later.** Scenes → Save current scene keeps one slot in this browser. Restore saved scene reloads it. Clearing site data removes it. Reset to defaults leaves the saved slot intact. Local file storage depends on your browser. When opened offline, Copy scene JSON gives developers the scene and time instead of a public link.
+
+## Put it on your site
+
+Rename the downloaded animation to **field.html**, place it alongside your page and paste this where you want the landscape.
 
 ```html
 <iframe src="./field.html" title="Rolling meadow" loading="lazy"
         style="width:100%;height:55vh;border:0"></iframe>
 ```
 
-The exported scene starts at your chosen time, animates without controls and respects reduced motion. Re-export after changing your scene or updating the renderer. For live interaction and programmatic updates use the renderer below.
+The animation respects reduced motion. It has no editor controls or external dependencies. To update it, export again and replace field.html. For interaction, use the renderer directly.
 
-## Share the editor
+## Troubleshooting
 
-Open index.html directly in a WebGL 2 browser. For shareable links, serve the folder over HTTPS or run `python3 -m http.server 8080` and open http://localhost:8080. A local server link only works for people who can reach that server.
+- **Blank page or WebGL error?** Try a current browser with hardware acceleration enabled. [Download the sample meadow](preview.jpg) if your device cannot run WebGL 2.
+- **Slow on a phone?** Lower Density, pause while editing and export at Current view.
+- **Want links on your own server?** Serve the folder over HTTPS. For local development run `python3 -m http.server 8080` and visit http://localhost:8080. A localhost link only works on your device.
 
-**Copy scene** captures the seed, plant, wind, density, height and playhead. Hosted pages copy a paused scene URL. Local files copy JSON for the draw function below. Pointer bends are transient. PNG exports the current canvas without the interface.
-
-## Embed
+## Developer API
 
 Copy meadow.js next to your HTML.
 
@@ -55,4 +77,4 @@ See also [Al-Ro’s grass instancing demo](https://al-ro.github.io/projects/gras
 
 ## Smoke test
 
-Install Python Playwright with `python -m pip install playwright`, then `python -m playwright install chromium`. Run `python test.py` from this directory. Set CHROME to use another Chromium executable. The smoke test requires WebGL 2 and checks all three PNG exports, shuffle and a mobile viewport.
+Install Python Playwright with `python -m pip install playwright`, then `python -m playwright install chromium`. Run `python test.py` from this directory. Set CHROME to use another Chromium executable. The smoke test requires WebGL 2 and checks square PNG dimensions for all three plants, preset save and restore, a mobile viewport and standalone HTML playback with reduced motion.
