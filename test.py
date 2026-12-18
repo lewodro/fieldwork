@@ -8,16 +8,25 @@ with sync_playwright() as pw:
  p.wait_for_timeout(500)
  p.screenshot(path='/tmp/view.png')
  for m in ['grass','lavender','wheat']:
-  p.select_option('select',m)
+  p.select_option('footer select',m)
   p.wait_for_timeout(150)
+  p.click('#export')
+  p.select_option('#size','1080x1080')
   with p.expect_download(timeout=30000) as dl:p.click('#png')
   assert dl.value.path().stat().st_size>10000
+  import struct
+  assert struct.unpack('>II',dl.value.path().read_bytes()[16:24])==(1080,1080)
+ for action in ['[data-scene="2"]','#save','#reset','#restore']:
+  p.click('#scenes')
+  p.click(action)
+ assert p.input_value('footer select')=='lavender'
  p.set_viewport_size({'width':390,'height':760})
  p.click('#seed')
  p.screenshot(path='/tmp/mobile.png')
  assert p.evaluate('document.body.scrollWidth<=innerWidth')
  from tempfile import TemporaryDirectory
  with TemporaryDirectory() as folder:
+  p.click('#export')
   with p.expect_download() as dl:p.click('#html')
   out=Path(folder)/'scene.html'
   dl.value.save_as(out)
