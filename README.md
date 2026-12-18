@@ -10,9 +10,9 @@
 
 [Launch in your browser](https://lewodro.github.io/fieldwork/) or [start with lavender](https://lewodro.github.io/fieldwork/#mode=lavender&seed=18&wind=0.45&density=0.94&height=1.16). For offline use, unzip the download and open **index.html** in a browser. Keep **meadow.js** in the same folder. No account, install or build step.
 
-1. Open **Scenes**. Try Morning meadow, Golden wheat, Lavender dusk or Windswept hills.
-2. Drag across the field to bend stems. Change **Wind**, **Density** and **Height**. **Shuffle** changes the terrain and planting pattern while keeping your settings.
-3. Pause where you like the light. Choose **Export** and pick an output below.
+1. Choose a thumbnail under **Scenes**. On a phone, swipe the row to see more. Try Morning meadow, Golden wheat, Lavender dusk or Windswept hills.
+2. Drag across the field to bend stems. Change **Wind**, **Density** and **Height**. The **Shuffle** button (crossed arrows) changes the terrain and planting pattern while keeping your settings.
+3. Use the corner icon for an immersive view. Press it again or hit Escape to return. Pause where you like the light. Choose **Export** and pick an output below.
 
 | I want to… | Choose | What I get |
 | --- | --- | --- |
@@ -24,7 +24,7 @@
 
 Changing the aspect ratio reframes the landscape. Try the phone export before choosing your final seed.
 
-**Come back later.** Scenes → Save current scene keeps one slot in this browser. Restore saved scene reloads it. Clearing site data removes it. Reset to defaults leaves the saved slot intact. Local file storage depends on your browser. When opened offline, Copy scene JSON gives developers the scene and time instead of a public link.
+**Come back later.** Save scene keeps one slot in this browser. Restore saved reloads it. Clearing site data removes it. Reset leaves the saved slot intact. Local file storage depends on your browser. When opened offline, Copy scene JSON gives developers the scene and time instead of a public link.
 
 ## Put it on your site
 
@@ -42,6 +42,10 @@ The animation respects reduced motion. It has no editor controls or external dep
 - **Blank page or WebGL error?** Try a current browser with hardware acceleration enabled. [Download the sample meadow](preview.jpg) if your device cannot run WebGL 2.
 - **Slow on a phone?** Lower Density, pause while editing and export at Current view.
 - **Want links on your own server?** Serve the folder over HTTPS. For local development run `python3 -m http.server 8080` and visit http://localhost:8080. A localhost link only works on your device.
+
+## Working with a coding agent
+
+Start with [AGENTS.md](AGENTS.md) for repository setup, scene compatibility, testing and deployment.
 
 ## Developer API
 
