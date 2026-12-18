@@ -4,58 +4,89 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fieldwork — Procedural landscapes</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#aac7c4;color:#1c3023;font:14px Arial,sans-serif}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
-header,footer,nav,section,button,label,aside{display:flex;align-items:center;gap:10px}
-header,footer,aside{position:fixed;left:4%;right:4%;justify-content:space-between}
-header{top:5%}h1{font:normal 42px Georgia;letter-spacing:-2.6px;margin:0}
-button,select{cursor:pointer;color:inherit;font:600 14px Arial;border:0;padding:13px 18px;border-radius:30px;background:#fffef0e0}
-button:hover,select:hover{background:white}button:active{transform:scale(.97)}
-#png{background:#1c3023;color:#fffdee}svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-h1 svg{width:39px;height:35px;margin-right:8px;stroke-width:2.3}
-footer{bottom:5%;background:#fbfaefF5;border-radius:22px;padding:19px 24px;gap:24px;max-width:960px;margin:auto;box-shadow:0 8px 40px #12190830}
-section{flex:1;gap:24px}label{flex:1;flex-wrap:wrap;font-weight:bold;justify-content:space-between;min-width:0}
-output,small{font:12px monospace;letter-spacing:.3px}input{margin:0;width:100%;accent-color:#345633;height:16px;cursor:pointer}
-footer button,select{background:#e6e9da}footer button{padding:13px}select{padding:12px}
-aside{bottom:calc(5% + 104px);max-width:950px;margin:auto;color:white;text-shadow:0 1px 5px #101e0d;font-size:13px}#msg{position:fixed;top:21%;left:50%;transform:translateX(-50%);background:#172b21;color:white;border-radius:16px;padding:14px 20px}#msg:empty{display:none}
-@media(max-width:850px){footer{flex-wrap:wrap;gap:14px;padding:15px}section{order:3;flex-basis:100%;gap:14px}aside{bottom:calc(5% + 145px)}}
-@media(max-width:600px){h1{font-size:29px;letter-spacing:-1.6px}h1 svg{width:25px;height:24px;margin-right:4px}header button{padding:11px}nav{gap:5px}span{display:none}label,output{font-size:11px;gap:4px}footer{padding:13px;gap:6px}select,footer button{padding:10px;font-size:12px}aside{font-size:11px;bottom:calc(5% + 136px)}}
-@media(max-width:420px){header button{padding:9px;font-size:12px}h1{font-size:24px}h1 svg{display:none}}
-@media(max-height:460px){aside{display:none}footer{bottom:2%;padding:8px 16px}}
-#export,dialog #png{color:white;background:#1c3023}
-dialog{color:#1c3023;background:#fbfaef;padding:24px;border:0;border-radius:22px;width:min(410px,94vw);box-shadow:0 16px 90px #10271155}
-dialog::backdrop{background:#08160955;backdrop-filter:blur(5px)}
-dialog h2{font:32px Georgia;margin:4px 0 20px}
-dialog p{line-height:1.5}
-dialog button,dialog select{background:#e4eadc;width:100%;margin:5px 0;justify-content:center}
-dialog form button{width:36px;float:right;padding:8px;font-size:18px}
-dialog span{display:inline}
-dialog button[data-scene]{justify-content:start;text-align:left}
-[data-scene]::before{content:'';width:24px;height:24px;background:var(--tone);border-radius:50%}
-#msg{z-index:5;pointer-events:none}
-aside{font-weight:bold;text-shadow:0 1px 4px black}
-@media(max-width:420px){header button{padding:12px 10px}}
+*{box-sizing:border-box}
+:root{--ink:#16392e;--line:#d8ded3;--paper:#f9faf4}
+body{margin:0;background:#eef1e9;color:var(--ink);font:14px Arial,sans-serif}
+button,select,input{font:inherit;color:inherit;cursor:pointer}
+button,select{border:1px solid var(--line);border-radius:10px;padding:11px 15px;font-weight:600;background:var(--paper)}
+button:hover,select:hover{background:#e5eddf}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #b65620;outline-offset:2px}
+header,nav,.row,button,label,.bar{display:flex;align-items:center;gap:10px}
+header,.row,.bar,label{justify-content:space-between}
+header{height:76px;padding:0 24px}
+h1,h2{font:normal 36px Georgia;letter-spacing:-2px;margin:0}
+h2{font-size:26px;letter-spacing:-1px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1 svg{width:33px;height:30px;margin-right:8px}
+#export,#png{background:var(--ink);color:white;border-color:var(--ink)}
+#export:hover,#png:hover{background:#29533f}
+main.studio{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:16px;padding:0 20px 20px;height:calc(100dvh - 76px)}
+figure,footer{margin:0;border-radius:20px;overflow:hidden;position:relative}
+figure{background:#7c9a6f}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.bar{position:absolute;bottom:0;width:100%;padding:55px 22px 20px;background:linear-gradient(transparent,#092013a8);color:white;pointer-events:none}
+.bar button{pointer-events:auto;color:white;background:#11291d99;border:1px solid #ffffff55;backdrop-filter:blur(8px);padding:12px}
+.bar button:hover{background:#11291d}
+small,output{font:12px monospace}
+#title{font:26px Georgia;letter-spacing:-.7px;display:block;margin-bottom:4px}
+footer,dialog{background:var(--paper);padding:22px;border:1px solid var(--line);overflow:auto;scrollbar-width:thin}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 22px}
+.grid button{display:block;text-align:left;padding:0;border:none;font-size:13px;background:none;font-weight:500}
+.grid button:before{content:'';display:block;aspect-ratio:2;background:url(presets.jpg) center var(--pos)/100% 400%;border-radius:9px;margin:0 0 8px}
+.grid button:hover:before{filter:brightness(1.1)}
+.grid button[aria-pressed=true]:before{outline:2px solid var(--ink);outline-offset:2px}
+.grid button[aria-pressed=true]{font-weight:bold}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+label{font-weight:600;flex-wrap:wrap;margin-top:16px}
+output{padding:4px 8px;background:#e8eee2;border-radius:6px}
+input{width:100%;accent-color:var(--ink);margin:0}
+#reset{background:none;padding:6px;border:0;font-size:13px}
+#plant{width:60%;padding:9px}
+#saved{margin-top:20px}
+#saved button{flex:1;justify-content:center;padding:10px 5px;font-size:13px}
+p{line-height:1.5;color:#516459}
+footer p{font-size:12px;margin-bottom:0}
+dialog{border-radius:20px;color:inherit;width:min(410px,94vw)}
+dialog::backdrop{background:#08160966;backdrop-filter:blur(5px)}
+dialog button,dialog select{width:100%;justify-content:center;margin-top:8px}
+dialog form button{width:38px;float:right;margin:0;padding:7px;font-size:18px}
+#msg:not(:empty){position:fixed;top:80px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;border-radius:12px;padding:14px;pointer-events:none}
+body.focus footer,body.focus header{display:none}
+body.focus main.studio{display:block;height:100dvh;padding:0}
+body.focus figure{height:100%;border-radius:0}
+@media(max-width:760px){
+ header{height:62px;padding:0 12px}h1{font-size:28px}h1 svg{width:24px;height:24px}
+ header button{font-size:12px;padding:10px}nav{gap:6px}
+ main.studio{grid-template-columns:100%;grid-template-rows:38dvh minmax(0,1fr);gap:10px;padding:0 10px 10px;height:calc(100dvh - 62px)}
+ footer{padding:16px}.grid{display:flex;overflow:auto;padding:5px;margin:6px -5px 0}.grid button{min-width:112px;font-size:12px}
+ .bar{padding:38px 12px 12px}#title{font-size:21px}h2{font-size:23px}
+ hr{margin:12px 0}label{margin-top:10px}header svg.icon{display:none}
+}
+@media(max-height:500px) and (orientation:landscape){main.studio{grid-template-columns:1fr 280px;grid-template-rows:100%}.bar{padding:8px}#title{font-size:17px}}
 </style>
-<canvas></canvas>
-<header><h1><svg viewBox="0 0 36 36"><path d="M4 31Q4 19 1 15Q11 19 11 31ZM15 31Q16 11 29 4Q22 15 22 31ZM26 31Q28 21 35 18L32 31ZM10 16L8 5L15 10L13 19Z" fill="currentColor"/></svg>Fieldwork</h1>
-<nav><button id="scenes">Scenes</button><button id="export">Export ↓</button></nav></header>
-<aside><small></small>Brush the field to bend the stems</aside>
+<header><h1><svg viewBox="0 0 36 36"><path d="M4 31Q4 19 1 15Q11 19 11 31ZM15 31Q16 11 29 4Q22 15 22 31ZM26 31Q28 21 35 18L32 31ZM10 16L8 5L15 10L13 19Z" fill="currentColor"/></svg>Fieldwork</h1><nav><button id="share"><svg class="icon" viewBox="0 0 24 24"><path d="M10 14l4-4m-7 1-2 2a5 5 0 0 0 7 7l3-3m2-4 2-2a5 5 0 0 0-7-7L9 7"/></svg>Share</button><button id="export">Export <svg viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M3 18v3h18v-3"/></svg></button></nav></header>
+<main class="studio">
+<figure><canvas aria-label="Interactive landscape"></canvas>
+<div class="bar"><nav><button id="play"></button><div><b id="title"></b><small></small></div></nav>
+<nav><button id="seed" title="Shuffle" aria-label="Shuffle seed"><svg viewBox="0 0 24 24"><path d="M2 6H6C11 6 13 18 18 18H22M18 14L22 18L18 22M2 18H6L9 15M15 8L18 6H22M18 2L22 6L18 10"/></svg></button>
+<button id="focus" aria-label="Toggle immersive view" title="Toggle immersive view"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></nav></div>
+</figure>
 <footer>
-<nav><button id="play" aria-label="Pause animation"></button>
-<select aria-label="Plant"><option value="grass">Grass</option><option value="wheat">Wheat</option><option value="lavender">Lavender</option></select></nav>
+<h2>Scenes</h2>
+<div class="grid">
+<button data-scene="0" style="--pos:0%">Morning meadow</button>
+<button data-scene="1" style="--pos:33.333%">Golden wheat</button>
+<button data-scene="2" style="--pos:66.667%">Lavender dusk</button>
+<button data-scene="3" style="--pos:100%">Windswept hills</button>
+</div><hr>
+<div class="row"><h2>Adjust</h2><button id="reset">↺ Reset</button></div>
+<label>Plant<select id="plant"><option value="grass">Grass</option><option value="wheat">Wheat</option><option value="lavender">Lavender</option></select></label>
 <section></section>
-<button id="seed" aria-label="Shuffle seed"><svg viewBox="0 0 24 24"><path d="M2 6H6C11 6 13 18 18 18H22M18 14L22 18L18 22M2 18H6L9 15M15 8L18 6H22M18 2L22 6L18 10"/></svg>Shuffle</button>
-</footer>
-<dialog id="library" aria-labelledby="sceneTitle">
-<form method="dialog"><button aria-label="Close">×</button></form>
-<h2 id="sceneTitle">Scenes</h2>
-<button data-scene="0" style="--tone:#719941">Morning meadow</button>
-<button data-scene="1" style="--tone:#dba03c">Golden wheat</button>
-<button data-scene="2" style="--tone:#9266ae">Lavender dusk</button>
-<button data-scene="3" style="--tone:#456428">Windswept hills</button>
-<p>Save one scene in this browser. Saving again replaces it.</p>
-<button id="save">Save current scene</button><button id="restore">Restore saved scene</button>
-<button id="reset">Reset to defaults</button>
-</dialog>
+<nav id="saved"><button id="save">Save scene</button><button id="restore">Restore saved</button></nav>
+<p>One save per browser. Saving replaces it.</p>
+<hr><p>Brush across the field to bend the stems. Shuffle to grow a new landscape.</p>
+</footer></main>
 <dialog id="downloads" aria-labelledby="exportTitle">
 <form method="dialog"><button aria-label="Close">×</button></form>
 <h2 id="exportTitle">Export</h2>
@@ -78,11 +109,15 @@ let draw,t=num('t',0,0,1e7),running=!params.has('t')&&!matchMedia('(prefers-redu
 try{draw=window.meadow(canvas)}catch(e){document.body.innerHTML='<main style="max-width:700px;margin:10vh auto;padding:20px"><h1>Fieldwork</h1><p>The interactive editor needs WebGL 2. Enable hardware acceleration or try another browser. You can still use this meadow image.</p><a download href="preview.jpg"><img style="width:100%" src="preview.jpg" alt="Sunlit hills">Download meadow JPG</a></main>';console.warn(e)}
 if(draw){
 function resize(){
- const s=Math.min(devicePixelRatio,1.5,1920/innerWidth)
- canvas.width=Math.round(innerWidth*s);canvas.height=Math.round(innerHeight*s);dirty=true
+ const s=Math.min(devicePixelRatio,1.5,1920/canvas.clientWidth)
+ canvas.width=Math.round(canvas.clientWidth*s);canvas.height=Math.round(canvas.clientHeight*s);dirty=true
 }
 resize();onresize=resize
 function update(){
+ const tiles=[...document.querySelectorAll('[data-scene]')]
+ const active=scenes.findIndex(([mode,seed])=>mode===o.mode&&seed===o.seed)
+ tiles.forEach((el,i)=>el.setAttribute('aria-pressed',i===active))
+ $('#title').textContent=tiles[active]?.textContent||'Custom '+o.mode
  $('small').textContent='SEED  '+String(o.seed).padStart(5,'0')
  $('#play').ariaLabel=running?'Pause animation':'Play animation'
  $('#play').innerHTML='<svg viewBox="0 0 24 24" style="fill:currentColor"><path d="'+(running?'M6 4H9V20H6ZM15 4H18V20H15Z':'M6 4L20 12L6 20Z')+'"/></svg>'
@@ -101,7 +136,7 @@ for(const [name,min,max,value] of [['Wind',0,200,85],['Density',20,100,90],['Hei
  input.oninput=()=>{o[key]=input.value/100;label.querySelector('output').value=input.value+'%';dirty=true}
  input.oninput()
 }
-canvas.onpointermove=canvas.onpointerdown=e=>{o.x=e.clientX/innerWidth;o.y=e.clientY/innerHeight;dirty=true}
+canvas.onpointermove=canvas.onpointerdown=e=>{const r=canvas.getBoundingClientRect();o.x=(e.clientX-r.left)/r.width;o.y=(e.clientY-r.top)/r.height;dirty=true}
 canvas.onpointerleave=canvas.onpointercancel=()=>{o.x=-10;dirty=true}
 const scenes=[
  ['grass',42,.85,.9,1],['wheat',71,1.1,.86,1.04],
@@ -115,7 +150,7 @@ function applyScene([mode,seed,wind,density,height,time=0]){
   el.oninput()
  })
  t=time
- $('#library').close()
+
  update()
 }
 function notice(message){
@@ -123,14 +158,20 @@ function notice(message){
  $('#msg').textContent=message
  timer=setTimeout(()=>$('#msg').textContent='',2400)
 }
-$('#scenes').onclick=()=>$('#library').showModal()
+$('#focus').onclick=()=>{
+ document.body.classList.toggle('focus')
+ resize()
+}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&document.body.classList.contains('focus')) $('#focus').click()
+})
 $('#export').onclick=()=>$('#downloads').showModal()
 document.querySelectorAll('[data-scene]').forEach(el=>{
  el.onclick=()=>applyScene(scenes[el.dataset.scene])
 })
 $('#reset').onclick=()=>applyScene(scenes[0])
 $('#save').onclick=()=>{
- $('#library').close()
+
  try{
   localStorage.setItem('fieldwork-v1',JSON.stringify([o.mode,o.seed,o.wind,o.density,o.height,t]))
   notice('Scene saved on this device')
@@ -142,7 +183,7 @@ $('#restore').onclick=()=>{
   if(!Array.isArray(v)||v.length!==6||!['grass','wheat','lavender'].includes(v[0])||
     !v.slice(1).every(Number.isFinite)||!Number.isInteger(v[1])||v[1]<1||v[1]>99999)throw Error()
   applyScene(v)
- }catch{$('#library').close();notice('No saved scene available')}
+ }catch{;notice('No saved scene available')}
 }
 $('#png').onclick=()=>{
  $('#downloads').close()
@@ -158,6 +199,8 @@ $('#png').onclick=()=>{
  finally{resize();draw(o,t)}
 }
 if(location.protocol==='file:')$('#copy').textContent='Copy scene JSON'
+$('#share').onclick=()=>$('#copy').click()
+if(location.protocol==='file:')$('#share').textContent='Copy JSON'
 $('#copy').onclick=async()=>{
  $('#downloads').close()
  const {x,y,...scene}=o

@@ -17,9 +17,12 @@ with sync_playwright() as pw:
   import struct
   assert struct.unpack('>II',dl.value.path().read_bytes()[16:24])==(1080,1080)
  for action in ['[data-scene="2"]','#save','#reset','#restore']:
-  p.click('#scenes')
   p.click(action)
  assert p.input_value('footer select')=='lavender'
+ p.click('#focus')
+ assert p.locator('canvas').bounding_box()['width']==980
+ p.keyboard.press('Escape')
+ assert p.locator('footer').is_visible()
  p.set_viewport_size({'width':390,'height':760})
  p.click('#seed')
  p.screenshot(path='/tmp/mobile.png')
