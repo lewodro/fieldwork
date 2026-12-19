@@ -105,7 +105,7 @@ function damp(current, target, lambda, dt) {
 }
 
 function terrainY(x, z) {
-  return core.terrainHeight(x, z, state.seed, state.terrain, state.scene ? state.scene.water : 0);
+  return core.terrainHeight(x, z, state.seed, state.terrain, state.scene ? state.scene.water : 0, state.scene ? state.scene.fall : 0);
 }
 
 function tick() {

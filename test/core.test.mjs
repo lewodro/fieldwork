@@ -12,7 +12,7 @@ const root = path.resolve(here, '..');
 const cli = path.join(root, 'bin', 'fieldwork.js');
 
 test('every preset normalizes to a valid, unique scene', () => {
-  assert.equal(core.PRESETS.length, 9);
+  assert.equal(core.PRESETS.length, 10);
   const slugs = new Set();
   for (const preset of core.PRESETS) {
     assert.ok(!slugs.has(preset.slug), 'duplicate slug ' + preset.slug);
@@ -26,6 +26,7 @@ test('every preset normalizes to a valid, unique scene', () => {
     assert.ok(scene.density >= 0.2 && scene.density <= 1);
     assert.ok(scene.height >= 0.5 && scene.height <= 1.5);
     assert.ok(scene.water >= 0 && scene.water <= 1);
+    assert.ok(scene.fall >= 0 && scene.fall <= 1);
   }
 });
 
@@ -42,12 +43,27 @@ test('the pond carves terrain only when water is set', () => {
   const far = core.terrainHeight(8, 18, scene.seed, scene.terrain, scene.water);
   assert.ok(far > level, 'shore terrain should sit above the pond level');
 
+  const falls = core.presetScene('mountain-falls');
+  assert.equal(falls.water, 0.92);
+  assert.equal(falls.fall, 0.9);
+  const lifted = core.terrainHeight(core.POND.x, core.cliffLine(core.POND.x) + 0.6, falls.seed, falls.terrain, falls.water, falls.fall);
+  const flat = core.terrainHeight(core.POND.x, core.cliffLine(core.POND.x) + 0.6, falls.seed, falls.terrain, falls.water, 0);
+  assert.ok(lifted > flat + 0.5, 'the waterfall escarpment should rise above the field');
+  assert.ok(core.streamMask(core.POND.x, core.cliffLine(core.POND.x) + 1.5) > 0);
+  assert.equal(core.streamMask(core.POND.x + 6, core.cliffLine(core.POND.x) + 1.5), 0);
+
   const legacy = core.normalizeScene(['grass', 12345, 0.5, 0.92, 1.02, 0, 0.85]).scene;
   assert.equal(legacy.water, 0.85);
+  assert.equal(legacy.fall, 0);
+  const legacyFall = core.normalizeScene(['grass', 2025, 0.6, 0.9, 1, 0, 0.92, 0.9]).scene;
+  assert.equal(legacyFall.water, 0.92);
+  assert.equal(legacyFall.fall, 0.9);
   const old = core.normalizeScene(['lavender', 18, 0.45, 0.94, 1.16, 2]).scene;
   assert.equal(old.water, 0);
-  const clamped = core.normalizeScene({ water: 4 }).scene;
+  assert.equal(old.fall, 0);
+  const clamped = core.normalizeScene({ water: 4, fall: -3 }).scene;
   assert.equal(clamped.water, 1);
+  assert.equal(clamped.fall, 0);
 });
 
 test('legacy arrays and aliases keep old links working', () => {
