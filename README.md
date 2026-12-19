@@ -10,8 +10,8 @@
 
 [Launch in your browser](https://lewodro.github.io/fieldwork/) or [start with lavender](https://lewodro.github.io/fieldwork/#mode=lavender&seed=18&wind=0.45&density=0.94&height=1.16). For offline use, unzip the download and open **index.html** in a browser. Keep **meadow.js** in the same folder. No account, install or build step.
 
-1. Choose a thumbnail under **Scenes**. On a phone, swipe the row to see more. Try Morning meadow, Golden wheat, Lavender dusk or Windswept hills.
-2. Drag across the field to bend stems. Change **Wind**, **Density** and **Height**. The **Shuffle** button (crossed arrows) changes the terrain and planting pattern while keeping your settings.
+1. Choose a thumbnail under **Scenes**. On a phone, swipe the row to see more. Try Morning meadow, Golden wheat, Lavender dusk, Windswept hills or Quiet pond.
+2. Drag across the field to bend stems. Change **Wind**, **Density**, **Height** and **Water**. The **Shuffle** button (crossed arrows) changes the terrain and planting pattern while keeping your settings.
 3. Use the corner icon for an immersive view. Press it again or hit Escape to return. Pause where you like the light. Choose **Export** and pick an output below.
 
 | I want to… | Choose | What I get |
@@ -56,7 +56,7 @@ Copy meadow.js next to your HTML.
 <script src="./meadow.js"></script>
 <script>
   const render = window.meadow(document.querySelector('#field'))
-  const scene = { mode: 'grass', seed: 42, wind: 0.85, height: 1, density: 0.9 }
+  const scene = { mode: 'grass', seed: 42, wind: 0.85, height: 1, density: 0.9, water: 0.6 }
   function frame(ms) {
     render({ ...scene, x: -10, y: 0 }, ms / 1000)
     requestAnimationFrame(frame)
@@ -65,15 +65,16 @@ Copy meadow.js next to your HTML.
 </script>
 ```
 
-Use grass, wheat or lavender. Wind ranges from 0 to 2, height from 0.5 to 1.5, density from 0.2 to 1 and integer seeds from 1 to 99999. Pass pointer coordinates from 0 to 1 relative to the top left of the canvas. Set x to -10 to disable interaction. Render once at a fixed time in seconds for a still. Own the canvas dimensions and stop requesting frames when hidden.
+Use grass, wheat or lavender. Wind ranges from 0 to 2, height from 0.5 to 1.5, density from 0.2 to 1, water from 0 to 1 and integer seeds from 1 to 99999. Pass pointer coordinates from 0 to 1 relative to the top left of the canvas. Set x to -10 to disable interaction. Render once at a fixed time in seconds for a still. Own the canvas dimensions and stop requesting frames when hidden.
 
 ## Engineering notes
 
-[Lovis Odin’s Cloud Lab](https://github.com/lovisdotio/cloud-lab) inspired the seeded scene and caller-controlled clock. Its volumetric pipeline samples light along rays. Fieldwork uses original shaders and three draw calls.
+[Lovis Odin’s Cloud Lab](https://github.com/lovisdotio/cloud-lab) inspired the seeded scene and caller-controlled clock. Its volumetric pipeline samples light along rays. Fieldwork uses original shaders and three draw calls, plus an optional water pass.
 
 1. A full-screen triangle draws the sky, sun and four overlapping ridgelines.
 2. A terrain mesh establishes depth between the hills. Roots follow the same height function as the mesh.
 3. Each blade is a ten-vertex triangle strip. A hash of instance ID and seed places roots with more detail near the camera. Spatial waves move neighboring blades together. Squared tip displacement keeps roots planted. The pointer applies a local screen-space bend.
+4. When Water is above zero, a small grid fills the basin it carves. Ripples perturb the normal, Fresnel mixes the sky into the surface, and depth drives the colour, caustics and shoreline foam. The pointer adds a ring ripple.
 
 At 16:9 and full density the field draws 136,000 stems. Lower density or canvas resolution on slower GPUs. This is stylized motion with a fixed view. The hash uses GPU floating point so placement may vary across devices. Matching seed, time and viewport give repeatable compositions on the same device.
 
@@ -81,4 +82,4 @@ See also [Al-Ro’s grass instancing demo](https://al-ro.github.io/projects/gras
 
 ## Smoke test
 
-Install Python Playwright with `python -m pip install playwright`, then `python -m playwright install chromium`. Run `python test.py` from this directory. Set CHROME to use another Chromium executable. The smoke test requires WebGL 2 and checks square PNG dimensions for all three plants, preset save and restore, a mobile viewport and standalone HTML playback with reduced motion.
+Install Python Playwright with `python -m pip install playwright`, then `python -m playwright install chromium`. Run `python test.py` from this directory. Set CHROME to use another Chromium executable. The smoke test requires WebGL 2 and checks square PNG dimensions for all three plants, preset save and restore, the water control with old save compatibility, a mobile viewport and standalone HTML playback with reduced motion.

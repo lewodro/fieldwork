@@ -33,7 +33,7 @@ small,output{font:12px monospace}
 footer,dialog{background:var(--paper);padding:22px;border:1px solid var(--line);overflow:auto;scrollbar-width:thin}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 22px}
 .grid button{display:block;text-align:left;padding:0;border:none;font-size:13px;background:none;font-weight:500}
-.grid button:before{content:'';display:block;aspect-ratio:2;background:url(presets.jpg) center var(--pos)/100% 400%;border-radius:9px;margin:0 0 8px}
+.grid button:before{content:'';display:block;aspect-ratio:2;background:url(presets.jpg) center var(--pos)/100% 500%;border-radius:9px;margin:0 0 8px}
 .grid button:hover:before{filter:brightness(1.1)}
 .grid button[aria-pressed=true]:before{outline:2px solid var(--ink);outline-offset:2px}
 .grid button[aria-pressed=true]{font-weight:bold}
@@ -76,9 +76,10 @@ body.focus figure{height:100%;border-radius:0}
 <h2>Scenes</h2>
 <div class="grid">
 <button data-scene="0" style="--pos:0%">Morning meadow</button>
-<button data-scene="1" style="--pos:33.333%">Golden wheat</button>
-<button data-scene="2" style="--pos:66.667%">Lavender dusk</button>
-<button data-scene="3" style="--pos:100%">Windswept hills</button>
+<button data-scene="1" style="--pos:25%">Golden wheat</button>
+<button data-scene="2" style="--pos:50%">Lavender dusk</button>
+<button data-scene="3" style="--pos:75%">Windswept hills</button>
+<button data-scene="4" style="--pos:100%">Quiet pond</button>
 </div><hr>
 <div class="row"><h2>Adjust</h2><button id="reset">↺ Reset</button></div>
 <label>Plant<select id="plant"><option value="grass">Grass</option><option value="wheat">Wheat</option><option value="lavender">Lavender</option></select></label>
@@ -104,7 +105,7 @@ body.focus figure{height:100%;border-radius:0}
 <script>
 const $=s=>document.querySelector(s), canvas=$('canvas'), params=new URLSearchParams(location.hash.slice(1))
 const num=(k,d,min,max)=>params.has(k)&&Number.isFinite(+params.get(k))?Math.max(min,Math.min(max,+params.get(k))):d
-const o={seed:Math.round(num('seed',42,1,99999)),mode:['grass','wheat','lavender'].includes(params.get('mode'))?params.get('mode'):'grass',x:-10,y:0}
+const o={seed:Math.round(num('seed',42,1,99999)),mode:['grass','wheat','lavender'].includes(params.get('mode'))?params.get('mode'):'grass',water:num('water',0,0,1),x:-10,y:0}
 let draw,t=num('t',0,0,1e7),running=!params.has('t')&&!matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true,prev=0,timer
 try{draw=window.meadow(canvas)}catch(e){document.body.innerHTML='<main style="max-width:700px;margin:10vh auto;padding:20px"><h1>Fieldwork</h1><p>The interactive editor needs WebGL 2. Enable hardware acceleration or try another browser. You can still use this meadow image.</p><a download href="preview.jpg"><img style="width:100%" src="preview.jpg" alt="Sunlit hills">Download meadow JPG</a></main>';console.warn(e)}
 if(draw){
@@ -127,7 +128,7 @@ $('#play').onclick=()=>{running=!running;update()}
 $('select').value=o.mode
 $('select').onchange=e=>{o.mode=e.target.value;update()}
 $('#seed').onclick=()=>{o.seed=1+Math.floor(Math.random()*99999);update()}
-for(const [name,min,max,value] of [['Wind',0,200,85],['Density',20,100,90],['Height',50,150,100]]){
+for(const [name,min,max,value] of [['Wind',0,200,85],['Density',20,100,90],['Height',50,150,100],['Water',0,100,0]]){
  const key=name.toLowerCase(),label=document.createElement('label')
  label.innerHTML=name+'<output></output><input aria-label="'+name+'" type="range" min="'+min+'" max="'+max+'">'
  $('section').append(label)
@@ -140,13 +141,14 @@ canvas.onpointermove=canvas.onpointerdown=e=>{const r=canvas.getBoundingClientRe
 canvas.onpointerleave=canvas.onpointercancel=()=>{o.x=-10;dirty=true}
 const scenes=[
  ['grass',42,.85,.9,1],['wheat',71,1.1,.86,1.04],
- ['lavender',18,.45,.94,1.16],['grass',902,1.8,.72,.83]
+ ['lavender',18,.45,.94,1.16],['grass',902,1.8,.72,.83],
+ ['grass',12345,.5,.92,1.02,0,.85]
 ]
-function applyScene([mode,seed,wind,density,height,time=0]){
- Object.assign(o,{mode,seed,x:-10,y:0})
+function applyScene([mode,seed,wind,density,height,time=0,water=0]){
+ Object.assign(o,{mode,seed,water,x:-10,y:0})
  $('select').value=mode
  document.querySelectorAll('section input').forEach((el,i)=>{
-  el.value=[wind,density,height][i]*100
+  el.value=[wind,density,height,water][i]*100
   el.oninput()
  })
  t=time
@@ -173,14 +175,14 @@ $('#reset').onclick=()=>applyScene(scenes[0])
 $('#save').onclick=()=>{
 
  try{
-  localStorage.setItem('fieldwork-v1',JSON.stringify([o.mode,o.seed,o.wind,o.density,o.height,t]))
+  localStorage.setItem('fieldwork-v1',JSON.stringify([o.mode,o.seed,o.wind,o.density,o.height,t,o.water]))
   notice('Scene saved on this device')
  }catch{notice('Storage unavailable. Try exporting HTML.')}
 }
 $('#restore').onclick=()=>{
  try{
   const v=JSON.parse(localStorage.getItem('fieldwork-v1'))
-  if(!Array.isArray(v)||v.length!==6||!['grass','wheat','lavender'].includes(v[0])||
+  if(!Array.isArray(v)||(v.length!==6&&v.length!==7)||!['grass','wheat','lavender'].includes(v[0])||
     !v.slice(1).every(Number.isFinite)||!Number.isInteger(v[1])||v[1]<1||v[1]>99999)throw Error()
   applyScene(v)
  }catch{;notice('No saved scene available')}
@@ -205,7 +207,8 @@ $('#copy').onclick=async()=>{
  $('#downloads').close()
  const {x,y,...scene}=o
  const local=location.protocol==='file:'
- const data=local?JSON.stringify({scene,time:t}):location.href.split('#')[0]+'#'+new URLSearchParams({...scene,t})
+ const query={...scene,t};if(!query.water)delete query.water
+ const data=local?JSON.stringify({scene,time:t}):location.href.split('#')[0]+'#'+new URLSearchParams(query)
  try{await navigator.clipboard.writeText(data);$('#msg').textContent=local?'Scene JSON copied':'Scene link copied';clearTimeout(timer);timer=setTimeout(()=>$('#msg').textContent='',2000)}
  catch{prompt('Copy your scene',data)}
 }
