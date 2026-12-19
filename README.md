@@ -2,7 +2,7 @@
 
 **Make a moving 3D field in your browser — then take it anywhere.** Pick a scene, shape the terrain and light, download a wallpaper, a self-contained animated page, or real 3D geometry for Godot, Unity, Unreal, Blender, three.js or your own engine. No account, install or build step.
 
-[**Open Fieldwork**](https://lewodro.github.io/fieldwork/) · [Download the editor](https://github.com/lewodro/fieldwork/archive/refs/heads/main.zip) · [Scene contract](docs/SPEC.md) · [Engine examples](examples/README.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[**Open Fieldwork**](https://lewodro.github.io/fieldwork/) · [Download the editor](https://github.com/lewodro/fieldwork/archive/refs/heads/main.zip) · [Fieldwork World game](world/README.md) · [Scene contract](docs/SPEC.md) · [Engine examples](examples/README.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
 ![A sunlit meadow rendered by Fieldwork](preview.jpg)
 
@@ -40,6 +40,17 @@
 | Scene JSON | Studio / CLI | Canonical scene settings; load it in the studio or in your own code. |
 | Wind JSON | Studio / CLI | Wind constants and a sampled gust track for engine integration. |
 | Scene link | Studio | A URL that reopens the scene. A `t` parameter starts it paused. |
+
+## Fieldwork World — a shared online meadow
+
+Fieldwork also powers a small multiplayer game in [`world/`](world/README.md): a quiet third-person lavender meadow at dusk where everyone online wanders as glowing wisps. It reuses the Fieldwork core for terrain, flora geometry, colours and wind sway, and adds a zero-dependency presence server.
+
+```sh
+node world/server.js
+# open http://localhost:8787 in two browser tabs
+```
+
+Move with **WASD**, drag to look, press **Space** to rise, **1–4** to emote and **Enter** to chat. Other players appear as named wisps with interpolated motion; emotes ripple in the shared world. The room is in-memory (up to 64 players by default), with no account or persistence, and is deployable with the included [`world/Dockerfile`](world/Dockerfile). See [`world/README.md`](world/README.md) for controls, configuration, deployment and limits.
 
 ## Command line
 
@@ -148,13 +159,16 @@ See also [Al-Ro's grass instancing demo](https://al-ro.github.io/projects/grass/
 ## Testing
 
 ```sh
-npm test                          # 10 Node tests: schema, physics, exporters, CLI
+npm test                          # 15 Node tests: 10 core/exporter/CLI + 5 world server
+npm run test:core                 # core tests only
+npm run test:world                # world presence/chat tests only
 python3 -m pip install playwright && python3 -m playwright install chromium
-python3 test.py                   # browser smoke test
+python3 test.py                   # studio browser smoke test
+CHROME=/path/to/chromium .venv/bin/python -u world/test/smoke.py   # world browser smoke test
 python3 tools/shoot-presets.py    # regenerate presets.jpg and preview.jpg
 ```
 
-Set `CHROME=/path/to/chromium` to use an existing browser binary with `test.py` or `tools/shoot-presets.py`. The browser smoke test requires WebGL 2 and covers all presets, legacy import, sliders, brush, save/restore, named saves, JSON round-trip, mobile layout, exports (PNG, HTML, glTF, GLB, OBJ, PLY, wind JSON) and standalone HTML playback with reduced motion. The editor itself has no Python or Node dependency.
+Set `CHROME=/path/to/chromium` to use an existing browser binary with `test.py`, `world/test/smoke.py` or `tools/shoot-presets.py`. The studio browser smoke test requires WebGL 2 and covers all presets, legacy import, sliders, brush, save/restore, named saves, JSON round-trip, mobile layout, exports (PNG, HTML, glTF, GLB, OBJ, PLY, wind JSON) and standalone HTML playback with reduced motion. The world smoke test opens two isolated browser contexts and checks presence, movement replication, chat, remote emotes and leaving. The editor and world themselves have no Python or Node package dependency (the world UI uses a vendored copy of Three.js).
 
 ## Limits and notes
 
@@ -163,4 +177,5 @@ Set `CHROME=/path/to/chromium` to use an existing browser binary with `test.py` 
 - GPU placement is repeatable on the same device but not guaranteed bit-identical across GPUs. CPU bakes are deterministic for the same JS engine and inputs.
 - Animated glTF uses morph targets sampled at 12 fps by default; raise `--fps` / `--frames` for smoother playback, or drive the wind equations directly in your engine.
 - When opened offline, **Copy scene link** copies a scene payload instead of a public URL. Saves live in this browser's local storage; clearing site data removes them.
+- **Fieldwork World** is a single-process prototype: no accounts, persistence, rooms or moderation yet. The world smoke test uses two isolated browser contexts and exercises the full presence loop; `world/README.md` covers deployment with the included Dockerfile.
 - Blank page or WebGL error? Use a current browser with hardware acceleration. The CLI and exported files still work, and [preview.jpg](preview.jpg) is a static fallback.
