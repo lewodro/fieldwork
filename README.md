@@ -35,9 +35,9 @@
 | --- | --- | --- |
 | PNG | Studio | 1920 × 1080 desktop, 1080 × 1920 phone, 1080 × 1080 square, or the current view. No UI in the image. |
 | Animated HTML | Studio / CLI | One self-contained WebGL 2 page. No buttons, no external requests, respects reduced motion, keeps the chosen framing. |
-| glTF / GLB | Studio / CLI | Static baked mesh with vertex colours. Ground is a separate mesh. |
-| Animated glTF | Studio / CLI | glTF with one morph target per frame and a stepped `Wind` animation. |
-| OBJ | Studio / CLI | Same static mesh with vertex colours for tools that prefer OBJ. |
+| glTF / GLB | Studio / CLI | Static baked mesh with vertex colours. Blades, ground and enabled pond, stream and waterfall walls are separate primitives, with transparent materials for water. |
+| Animated glTF | Studio / CLI | glTF with one morph target per frame and a stepped `Wind` animation. Water primitives stay static. |
+| OBJ | Studio / CLI | Same static geometry (including pond, stream and waterfall) merged with vertex colours for tools that prefer OBJ. |
 | PLY | Studio / CLI | Same static mesh as a binary PLY with vertex colours. |
 | Scene JSON | Studio / CLI | Canonical scene settings; load it in the studio or in your own code. |
 | Wind JSON | Studio / CLI | Wind constants and a sampled gust track for engine integration. |
@@ -161,7 +161,7 @@ See also [Al-Ro's grass instancing demo](https://al-ro.github.io/projects/grass/
 ## Testing
 
 ```sh
-npm test                          # 16 Node tests: 11 core/exporter/CLI + 5 world server
+npm test                          # 17 Node tests: 12 core/exporter/CLI + 5 world server
 npm run test:core                 # core tests only
 npm run test:world                # world presence/chat tests only
 python3 -m pip install playwright && python3 -m playwright install chromium

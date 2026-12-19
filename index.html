@@ -172,7 +172,7 @@ body.focus .bar{padding-bottom:14px}
  <button id="sceneJson">Scene JSON</button>
  <button id="windJson">Wind data JSON</button>
  <button id="copy">Copy scene link</button>
- <p class="note">glTF/GLB/OBJ/PLY open in Godot, Blender, Unity, Unreal, three.js and Babylon.js. Vertex colours are baked in. Animated glTF uses morph targets. For reproducible builds use <code>fieldwork build scene.json --out dist</code>.</p>
+ <p class="note">glTF/GLB open in Godot, Blender, Unity, Unreal, three.js and Babylon.js. Vertex colours are baked in, and enabled ponds, streams and waterfalls export as separate transparent water primitives. Animated glTF uses morph targets on the blades; water stays static. For reproducible builds use <code>fieldwork build scene.json --out dist</code>.</p>
 </dialog>
 <dialog id="guideDialog" aria-labelledby="guideTitle">
  <form method="dialog"><button aria-label="Close">×</button></form>
