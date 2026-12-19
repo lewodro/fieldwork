@@ -2,6 +2,8 @@
 
 Fieldwork has no build step. Run the studio by opening `index.html` or `node bin/fieldwork.js serve`; the CLI lives in `bin/fieldwork.js`; the shared scene model, physics and exporters live in `fieldwork-core.js` (`fieldwork-core.mjs` re-exports it); the WebGL 2 renderer lives in `meadow.js`. Core, CLI, renderer and studio stay dependency-free.
 
+The shared online meadow game lives in `world/`: `server.js` is a zero-dependency presence/chat server, `world.js` and `index.html` are the Three.js client, `vendor/` holds a pinned copy of Three.js (MIT), and `test/` has server and browser checks. The game consumes the Fieldwork core, so a core change that affects terrain, wind, flora or scene normalization should be checked against the world too. See `world/README.md` for controls, configuration, deployment and limits.
+
 [docs/SPEC.md](docs/SPEC.md) is the contract between the studio, CLI, renderer and external engines; [docs/scene.schema.json](docs/scene.schema.json) is the JSON Schema. If you change ranges, presets, flora, lighting, wind, terrain or an export format, update the reference implementation, both docs files, the README tables and `examples/` when the wind contract changed.
 
 ## Adding or changing things
@@ -28,8 +30,9 @@ For a rendering bug, include browser, GPU if known, viewport size, scene setting
 ```sh
 npm test
 CHROME=/path/to/chromium .venv/bin/python -u test.py
+CHROME=/path/to/chromium .venv/bin/python -u world/test/smoke.py
 node bin/fieldwork.js build lavender-dusk --format all --out /tmp/fw-dist
 git diff --check
 ```
 
-The browser smoke test needs Python Playwright and Chromium; see README.md. Open a focused pull request with the change, verification steps and any performance tradeoffs.
+`npm test` runs the core/CLI tests and the world server tests. The browser smoke tests need Python Playwright and Chromium; see README.md and world/README.md. Open a focused pull request with the change, verification steps and any performance tradeoffs.
