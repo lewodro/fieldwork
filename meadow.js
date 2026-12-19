@@ -8,37 +8,43 @@ window.meadow = function meadow(canvas) {
     grass: {
       root: [0.042, 0.105, 0.063], tipA: [0.25, 0.46, 0.19], tipB: [0.85, 0.93, 0.32],
       tipMode: 1, flowerA: [0.39, 0.20, 0.66], flowerB: [0.88, 0.64, 1.0], flowerOn: 0,
-      flowerScale: 0, head: 0, grain: 0, width: 1, height: 1, arch: 1, spread: 1,
+      flowerScale: 0, head: 0, headStart: 0.7, headEnd: 1.0, flowerStart: 0.48, flowerEnd: 0.75,
+      grain: 0, width: 1, height: 1, arch: 1, spread: 1,
       glow: [1.0, 0.88, 0.54], defaultLight: 'morning'
     },
     wheat: {
       root: [0.23, 0.105, 0.031], tipA: [0.72, 0.39, 0.13], tipB: [1.0, 0.89, 0.46],
       tipMode: 1, flowerA: [0.86, 0.62, 0.24], flowerB: [1.0, 0.92, 0.60], flowerOn: 0,
-      flowerScale: 1, head: 2.7, grain: 0.16, width: 1, height: 1, arch: 1, spread: 1,
+      flowerScale: 1, head: 2.7, headStart: 0.68, headEnd: 0.98, flowerStart: 0.48, flowerEnd: 0.75,
+      grain: 0.16, width: 1, height: 1, arch: 1, spread: 1,
       glow: [1.0, 0.88, 0.54], defaultLight: 'golden'
     },
     lavender: {
-      root: [0.065, 0.065, 0.14], tipA: [0.38, 0.52, 0.39], tipB: [0.38, 0.52, 0.39],
-      tipMode: 0, flowerA: [0.39, 0.20, 0.66], flowerB: [0.88, 0.64, 1.0], flowerOn: 1,
-      flowerScale: 1, head: 2.7, grain: 0.16, width: 1, height: 1, arch: 1, spread: 1,
-      glow: [1.0, 0.88, 0.54], defaultLight: 'dusk'
+      root: [0.055, 0.055, 0.13], tipA: [0.32, 0.44, 0.36], tipB: [0.32, 0.44, 0.36],
+      tipMode: 0, flowerA: [0.30, 0.14, 0.54], flowerB: [0.76, 0.52, 0.94], flowerOn: 1,
+      flowerScale: 1, head: 2.7, headStart: 0.68, headEnd: 0.98, flowerStart: 0.48, flowerEnd: 0.75,
+      grain: 0.16, width: 1, height: 1, arch: 1, spread: 1,
+      glow: [0.86, 0.74, 0.48], defaultLight: 'dusk'
     },
     reeds: {
-      root: [0.10, 0.12, 0.06], tipA: [0.32, 0.38, 0.16], tipB: [0.72, 0.78, 0.34],
-      tipMode: 1, flowerA: [0.34, 0.22, 0.12], flowerB: [0.62, 0.46, 0.26], flowerOn: 1,
-      flowerScale: 1, head: 1.1, grain: 0.12, width: 0.55, height: 1.5, arch: 0.45, spread: 0.3,
+      root: [0.075, 0.10, 0.045], tipA: [0.20, 0.30, 0.12], tipB: [0.46, 0.58, 0.26],
+      tipMode: 1, flowerA: [0.26, 0.15, 0.07], flowerB: [0.54, 0.36, 0.17], flowerOn: 1,
+      flowerScale: 1, head: 5.0, headStart: 0.56, headEnd: 0.9, flowerStart: 0.56, flowerEnd: 0.9,
+      grain: 0.12, width: 0.4, height: 2.1, arch: 0.25, spread: 0.15,
       glow: [1.0, 0.90, 0.60], defaultLight: 'dawn'
     },
     fern: {
-      root: [0.03, 0.09, 0.05], tipA: [0.16, 0.42, 0.18], tipB: [0.42, 0.70, 0.26],
+      root: [0.02, 0.07, 0.04], tipA: [0.10, 0.34, 0.14], tipB: [0.34, 0.62, 0.22],
       tipMode: 1, flowerA: [0.20, 0.50, 0.22], flowerB: [0.55, 0.78, 0.30], flowerOn: 0,
-      flowerScale: 0, head: 0, grain: 0, width: 2.6, height: 0.75, arch: 1.8, spread: 1.8,
-      glow: [0.70, 1.0, 0.60], defaultLight: 'noon'
+      flowerScale: 0, head: 0, headStart: 0.7, headEnd: 1.0, flowerStart: 0.48, flowerEnd: 0.75,
+      grain: 0, width: 10, height: 0.58, arch: 2.4, spread: 2.6,
+      glow: [0.60, 1.0, 0.50], defaultLight: 'noon'
     },
     wildflowers: {
-      root: [0.04, 0.10, 0.05], tipA: [0.20, 0.48, 0.18], tipB: [0.62, 0.80, 0.30],
-      tipMode: 1, flowerA: [0.86, 0.28, 0.32], flowerB: [1.0, 0.86, 0.38], flowerOn: 1,
-      flowerScale: 1, head: 1.4, grain: 0.10, width: 1, height: 0.9, arch: 1, spread: 1,
+      root: [0.04, 0.10, 0.05], tipA: [0.16, 0.42, 0.16], tipB: [0.42, 0.68, 0.26],
+      tipMode: 1, flowerA: [0.86, 0.34, 0.72], flowerB: [0.98, 0.92, 0.72], flowerOn: 1,
+      flowerScale: 1, head: 3.2, headStart: 0.55, headEnd: 0.9, flowerStart: 0.35, flowerEnd: 0.68,
+      grain: 0.10, width: 1.1, height: 0.85, arch: 1.1, spread: 1.2,
       glow: [1.0, 0.90, 0.58], defaultLight: 'morning'
     }
   };
@@ -65,8 +71,8 @@ window.meadow = function meadow(canvas) {
       sun: [0.16, 0.74], sunColor: [1.0, 0.55, 0.40], sunI: 0.9, ambient: 0.8, fog: 1.1, stars: 0.25
     },
     night: {
-      air: [0.13, 0.19, 0.31], zenith: [0.015, 0.025, 0.08], hill: [0.02, 0.04, 0.07],
-      sun: [0.68, 0.86], sunColor: [0.72, 0.80, 1.0], sunI: 0.45, ambient: 0.22, fog: 1.3, stars: 1.0
+      air: [0.16, 0.22, 0.34], zenith: [0.015, 0.025, 0.08], hill: [0.02, 0.04, 0.07],
+      sun: [0.68, 0.86], sunColor: [0.72, 0.80, 1.0], sunI: 0.55, ambient: 0.3, fog: 1.3, stars: 1.0
     },
     storm: {
       air: [0.58, 0.63, 0.65], zenith: [0.20, 0.24, 0.28], hill: [0.07, 0.11, 0.10],
@@ -133,6 +139,7 @@ window.meadow = function meadow(canvas) {
     uniform bool ground;
     uniform vec3 root, tipA, tipB, flowerA, flowerB, glowColor;
     uniform float tipMode, flowerOn, flowerScale, head, grainAmount;
+    uniform float headStart, headEnd, flowerStart, flowerEnd;
     uniform float widthScale, heightScale, arch, spread;
     out vec3 rgb;
     out float v;
@@ -178,13 +185,13 @@ window.meadow = function meadow(canvas) {
         float bend=(b-.48)*.95+wind*(.34+.24*gust+.09*sin(t*5.+a*15.+p.x*4.));
         bend+=force*sign(delta.x)*1.45;
         float width=(.004+.006*b+.00065*z)*(1.-v*v)*widthScale;
-        if(head>0.) width*=1.+flower*step(.7,v)*head;
+        if(head>0.) width*=1.+flower*head*smoothstep(headStart,headStart+.12,v)*(1.-smoothstep(headEnd-.12,headEnd,v));
         pos.x+=side*width+h*(bend*v*v+.10*v*(a-.5));
         pos.y+=h*v*(1.-min(.68,.19*bend*bend*arch)*v*v);
         pos.z+=h*(a-.5)*v*v*.6*spread;
         color=mix(root,tip,pow(v,.8));
         if(flowerOn>.5 && flower>.5){
-          color=mix(color,mix(flowerA,flowerB,a),smoothstep(.48,.75,v));
+          color=mix(color,mix(flowerA,flowerB,a),smoothstep(flowerStart,flowerEnd,v));
         }
         color*=.71+.36*b+.14*a+.22*max(0.,gust)*v*wind;
         color+=glowColor*pow(v,4.)*pow(a,8.)*.59;
@@ -223,7 +230,8 @@ window.meadow = function meadow(canvas) {
       'aspect', 'seed', 't', 'wind', 'size', 'ambient', 'fog', 'stars', 'sunI', 'hills', 'rough',
       'mouse', 'sunPos', 'airColor', 'zenithColor', 'hillColor', 'sunColor', 'ground',
       'root', 'tipA', 'tipB', 'flowerA', 'flowerB', 'glowColor', 'tipMode', 'flowerOn',
-      'flowerScale', 'head', 'grainAmount', 'widthScale', 'heightScale', 'arch', 'spread'
+      'flowerScale', 'head', 'headStart', 'headEnd', 'flowerStart', 'flowerEnd', 'grainAmount',
+      'widthScale', 'heightScale', 'arch', 'spread'
     ]) loc[key] = gl.getUniformLocation(p, key);
     return { p, loc };
   }
@@ -289,6 +297,10 @@ window.meadow = function meadow(canvas) {
         gl.uniform1f(loc.flowerOn, flora.flowerOn);
         gl.uniform1f(loc.flowerScale, flora.flowerScale);
         gl.uniform1f(loc.head, flora.head);
+        gl.uniform1f(loc.headStart, flora.headStart);
+        gl.uniform1f(loc.headEnd, flora.headEnd);
+        gl.uniform1f(loc.flowerStart, flora.flowerStart);
+        gl.uniform1f(loc.flowerEnd, flora.flowerEnd);
         gl.uniform1f(loc.grainAmount, flora.grain);
         gl.uniform1f(loc.widthScale, flora.width);
         gl.uniform1f(loc.heightScale, flora.height);
@@ -307,5 +319,9 @@ window.meadow = function meadow(canvas) {
 
   draw.flora = FLORA;
   draw.lighting = LIGHTING;
+  if (window.meadow) {
+    window.meadow.flora = FLORA;
+    window.meadow.lighting = LIGHTING;
+  }
   return draw;
 };
