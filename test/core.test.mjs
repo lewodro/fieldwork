@@ -188,9 +188,18 @@ test('water and waterfall scenes bake pond, stream and waterfall meshes into exp
 
   const animated = core.bakeScene(core.presetScene('mountain-falls'), { blades: 60, frames: 4, ground: true });
   const animDoc = core.buildGLTF(animated);
-  assert.equal(animDoc.meshes[0].primitives.length, 5);
+  assert.deepEqual(animDoc.meshes.map((m) => m.name), ['Mountain falls', 'Ground', 'Water', 'Stream', 'Waterfall']);
+  assert.equal(animDoc.nodes.length, 5);
   assert.equal(animDoc.meshes[0].primitives[0].targets.length, 4);
-  assert.ok(animDoc.meshes[0].primitives.slice(2).every((p) => !p.targets));
+  assert.ok(animDoc.meshes.slice(1).every((m) => m.primitives.length === 1 && !m.primitives[0].targets));
+  assert.deepEqual(animDoc.materials.map((m) => m.name), [
+    'Fieldwork vertex colours', 'Fieldwork water', 'Fieldwork stream', 'Fieldwork waterfall'
+  ]);
+  assert.equal(animDoc.animations[0].channels[0].target.node, 0);
+  const animGlb = core.buildGLB(animated);
+  const animGlbDoc = JSON.parse(new TextDecoder().decode(animGlb.subarray(20, 20 + new DataView(animGlb.buffer).getUint32(12, true))));
+  assert.equal(animGlbDoc.meshes.length, 5);
+  assert.equal(animGlbDoc.animations.length, 1);
 });
 
 test('animated glTF gets one morph target per requested frame', () => {

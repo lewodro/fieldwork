@@ -330,9 +330,11 @@ meshes are static: animated exports morph the blades only. `meta.water`,
   (metallic 0, roughness 0.88); water, stream and waterfall use separate
   `alphaMode: BLEND` materials (alpha 0.86 / 0.88 / 0.90, roughness 0.08 /
   0.12 / 0.35). `POSITION`, `NORMAL`, `COLOR_0`, unsigned short/uint indices.
-  Animated exports add one `POSITION` morph target per frame to the blade
-  primitive and a `STEP` weight animation named `Wind` on node 0; ground and
-  water primitives stay static. `glb` is the binary container.
+  Animated exports add one `POSITION` morph target per frame to the blades and
+  a `STEP` weight animation named `Wind` on node 0. Because glTF requires all
+  primitives in one mesh to share the same morph-target count, animated files
+  put each static part in its own mesh and node (Ground, Water, Stream,
+  Waterfall) without targets. `glb` is the binary container.
 * **OBJ**: vertex lines carry RGB (`v x y z r g b`), normals, and
   `f v//vn` faces. No MTL needed. Blades, ground and any enabled water, stream
   and waterfall geometry are merged into one mesh; alpha is not represented.
