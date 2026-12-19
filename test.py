@@ -19,17 +19,26 @@ with sync_playwright() as pw:
  for action in ['[data-scene="2"]','#save','#reset','#restore']:
   p.click(action)
  assert p.input_value('footer select')=='lavender'
- water=p.locator('input[aria-label="Water"]')
- assert water.input_value()=='0'
+ water=p.locator('input[aria-label="Water"]'); fall=p.locator('input[aria-label="Waterfall"]')
+ assert water.input_value()=='0' and fall.input_value()=='0'
  p.click('[data-scene="4"]')
- assert water.input_value()=='85'
+ assert water.input_value()=='85' and fall.input_value()=='0'
  p.click('#save'); p.click('#reset')
  assert water.input_value()=='0'
  p.click('#restore')
  assert water.input_value()=='85'
+ p.click('[data-scene="5"]')
+ assert water.input_value()=='92' and fall.input_value()=='90'
+ p.click('#save'); p.click('#reset')
+ assert water.input_value()=='0' and fall.input_value()=='0'
+ p.click('#restore')
+ assert fall.input_value()=='90'
+ p.evaluate("localStorage.setItem('fieldwork-v1', JSON.stringify(['lavender',18,0.45,0.94,1.16,0,0.6]))")
+ p.click('#restore')
+ assert water.input_value()=='60' and fall.input_value()=='0'
  p.evaluate("localStorage.setItem('fieldwork-v1', JSON.stringify(['wheat',71,1.1,0.86,1.04,0]))")
  p.click('#restore')
- assert p.input_value('footer select')=='wheat' and water.input_value()=='0'
+ assert p.input_value('footer select')=='wheat' and water.input_value()=='0' and fall.input_value()=='0'
  p.click('#focus')
  assert p.locator('canvas').bounding_box()['width']==980
  p.keyboard.press('Escape')
@@ -44,7 +53,7 @@ with sync_playwright() as pw:
   with p.expect_download() as dl:p.click('#html')
   out=Path(folder)/'scene.html'
   dl.value.save_as(out)
-  assert '"water"' in out.read_text()
+  assert '"water"' in out.read_text() and '"fall"' in out.read_text()
   p.emulate_media(reduced_motion='reduce')
   p.goto(out.as_uri())
   assert p.evaluate("document.querySelector('canvas').toDataURL().length>10000")

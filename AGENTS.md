@@ -15,10 +15,10 @@ Fieldwork helps someone make a wallpaper or a moving website background in a few
 
 - index.html contains the responsive editor, scene state, playback, save and restore, URL parsing and exporters. Keep a large, unobstructed preview. Check pointer coordinates against the canvas rectangle after layout changes. Keep keyboard controls, touch targets and reduced motion usable.
 - meadow.js defines window.meadow(canvas), which returns draw(options, seconds). It owns the WebGL 2 context. The caller owns time and dimensions. Keep it self-contained. HTML export serializes this function, so dependencies outside the function will break downloaded scenes. Preserve the MIT notice in exports.
-- Seed is an integer from 1 to 99999. Modes are grass, wheat and lavender. Wind is 0–2, density 0.2–1, height 0.5–1.5, water 0–1. UI percentages divide by 100. Pointer x and y are normalized from the top left. Use x = -10 when inactive.
-- Preserve existing hash links including #mode=lavender&seed=18&t=2. A time parameter starts paused. Preserve fieldwork-v1 local storage [mode,seed,wind,density,height,time] and keep accepting it: new saves append water as a seventh element. Validate imported values. Do not interpolate unchecked input into exported HTML.
+- Seed is an integer from 1 to 99999. Modes are grass, wheat and lavender. Wind is 0–2, density 0.2–1, height 0.5–1.5, water and fall (waterfall) 0–1. UI percentages divide by 100. Pointer x and y are normalized from the top left. Use x = -10 when inactive. Water and fall default to 0 so old scenes stay pixel-identical.
+- Preserve existing hash links including #mode=lavender&seed=18&t=2. A time parameter starts paused. Preserve fieldwork-v1 local storage [mode,seed,wind,density,height,time] and keep accepting six and seven element saves: new saves append water and fall as the seventh and eighth elements. Validate imported values. Do not interpolate unchecked input into exported HTML.
 - When adding a setting, follow it through defaults, presets, controls, reset, persistence, URLs, shader uniforms, PNG and standalone HTML. Include a test for old scenes. Keep previous seeds stable where possible. GPU differences can affect placement.
-- presets.jpg contains five vertically stacked 400 × 200 renders in preset order. Update it when presets change. preview.jpg is the README image and fallback for devices without WebGL 2. Keep local use independent of external services.
+- presets.jpg contains six vertically stacked 400 × 200 renders in preset order. Update it when presets change. preview.jpg is the README image and fallback for devices without WebGL 2. Keep local use independent of external services.
 
 ## Verify before handoff
 
