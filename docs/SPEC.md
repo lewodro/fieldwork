@@ -19,6 +19,7 @@ and this document should be updated.
   "terrain": { "hills": 1, "roughness": 1 },
   "light": "dusk",
   "sun": 0.74,
+  "water": 0,
   "time": 0
 }
 ```
@@ -36,6 +37,7 @@ and this document should be updated.
 | `terrain.roughness` | number | 0–2 | `1` | Extra high-frequency terrain term. `1` adds nothing. |
 | `light` | string | see below | flora default | Also accepted as `lighting`. |
 | `sun` | number | 0.3–0.95 | preset sun Y | Screen-space sun height; `0.3` near horizon, `0.95` high. |
+| `water` | number | 0–1 | `0` | Pond fill. `0` leaves the terrain untouched; higher values carve the basin deeper and raise the water. |
 | `time` | number | 0–1e7 s | `0` | Bake or starting playback time. Also accepted as `t`. |
 
 Unknown fields are ignored. Out-of-range numbers are clamped. Unknown flora
@@ -67,8 +69,9 @@ height (`sun`) for Y and the preset X, scaled by `min(1, aspect)`.
 * Old hash links: `#mode=lavender&seed=18&t=2` work. `flora` wins over `mode`
   when both are present. `t` starts playback paused.
 * Old local storage: `fieldwork-v1` contains
-  `[mode, seed, wind, density, height, time]`. On first load it is migrated
-  into `fieldwork-v2.current` without deleting the old slot.
+  `[mode, seed, wind, density, height, time]` or the seven-element
+  `[mode, seed, wind, density, height, time, water]`. On first load it is
+  migrated into `fieldwork-v2.current` without deleting the old slot.
 * `fieldwork-v2` shape:
   `{ version: 2, current: entry|null, saves: entry[] }`, where each entry is
   `{ id, name, scene, time, savedAt }`.
@@ -76,7 +79,8 @@ height (`sun`) for Y and the preset X, scaled by `min(1, aspect)`.
 ### Hash parameters
 
 `flora` (or `mode`), `seed`, `wind`, `density`, `height`, `hills`, `rough`,
-`light`, `sun`, `t`. The studio writes `flora` and reads both spellings.
+`light`, `sun`, `water`, `t`. The studio writes `flora` and reads both spellings.
+`water` is only written when it is above zero, so old links are unchanged.
 
 ## Coordinate system and units
 
@@ -123,7 +127,12 @@ function noise2(x, y) {
 ## Terrain
 
 ```js
-function terrainHeight(x, z, seed, terrain) {
+const POND = { x: 0.15, z: 4.4, rx: 2.3, rz: 1.5, depth: 0.62 };
+function pondMask(x, z) {
+  const qx = (x - POND.x) / POND.rx, qz = (z - POND.z) / POND.rz;
+  return 1 - smoothstep(0.35, 1, Math.sqrt(qx * qx + qz * qz));
+}
+function terrainHeight(x, z, seed, terrain, water = 0) {
   const hills = terrain?.hills ?? 1;
   const rough = terrain?.roughness ?? 1;
   let h = hills * (
@@ -135,9 +144,20 @@ function terrainHeight(x, z, seed, terrain) {
     )
   );
   h += (rough - 1) * 0.035 * Math.sin(x * 2.7 + z * 3.1 + seed);
+  if (water > 0) h -= POND.depth * water * pondMask(x, z);
   return h;
 }
+function pondLevel(x, z, seed, terrain, water) {
+  if (!(water > 0)) return -Infinity;
+  return terrainHeight(x ?? POND.x, z ?? POND.z, seed, terrain, 0) - 0.06 * water;
+}
 ```
+
+The pond is a shallow bowl centred at `(0.15, 4.4)` with radii `(2.3, 1.5)`.
+The renderer draws the water surface only where `pondLevel > terrainHeight`.
+Blades whose root is below the water table are shortened to zero at the
+surface, and ground near the waterline is tinted wet. `water` defaults to `0`,
+so existing seeds and links keep their exact terrain.
 
 ## Wind model (`fieldwork-wind-v1`)
 
@@ -208,6 +228,7 @@ Profile fields (full table in `fieldwork-core.js`): `root`, `tipA`, `tipB`,
 flower = b >= 0.48 ? 1 : 0;
 let h = (0.22 + 0.23 * a + 0.105 * patchiness) * scene.height * profile.height;
 if (profile.flowerScale > 0) h *= 0.92 + 0.32 * flower;
+h *= 1 - smoothstep(0, 0.045, pondLevel() - terrain(x, z)) * step(0.0001, scene.water);
 
 let width = (0.004 + 0.006 * b + 0.00065 * z) * (1 - v * v) * profile.width;
 if (profile.head > 0) {

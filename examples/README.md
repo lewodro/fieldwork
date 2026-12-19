@@ -45,6 +45,7 @@ The engine examples implement the reference wind model from `docs/SPEC.md`; they
 - **Axes:** Y is up, +Z goes into the scene (away from the camera), +X is right. The baked camera framing is the studio's fixed 16:9 view unless you pass `--aspect`.
 - **Geometry:** each blade is a 10-vertex, 8-triangle strip. Ground is a separate mesh in glTF/GLB, so you can animate blades while the terrain stays static.
 - **Determinism:** CPU bakes are deterministic for the same inputs in the same JS engine. The GPU studio uses floating-point hashes and can differ slightly across devices; matching seed, time and viewport is repeatable on one device.
+- **Water:** `scene.water` (0–1) carves the pond basin in `terrainHeight` and shortens submerged blades. The core and the WebGL studio implement it; the Python/C#/GDScript/Rust ports here cover wind and terrain only, so pass `water` yourself if you port the pond. `0` leaves the terrain untouched.
 - **Animated exports:** morph frames are sampled at `--fps` for `--duration` seconds. GLB/glTF morph targets are a portable baseline; in an engine you control, driving `blade_bend` directly per frame gives smoother motion for fewer vertices.
 - **Density:** lower `density` keeps the first N blades, so scenes stay stable when you change it.
 

@@ -12,7 +12,7 @@ const root = path.resolve(here, '..');
 const cli = path.join(root, 'bin', 'fieldwork.js');
 
 test('every preset normalizes to a valid, unique scene', () => {
-  assert.equal(core.PRESETS.length, 8);
+  assert.equal(core.PRESETS.length, 9);
   const slugs = new Set();
   for (const preset of core.PRESETS) {
     assert.ok(!slugs.has(preset.slug), 'duplicate slug ' + preset.slug);
@@ -25,7 +25,29 @@ test('every preset normalizes to a valid, unique scene', () => {
     assert.ok(scene.wind >= 0 && scene.wind <= 2);
     assert.ok(scene.density >= 0.2 && scene.density <= 1);
     assert.ok(scene.height >= 0.5 && scene.height <= 1.5);
+    assert.ok(scene.water >= 0 && scene.water <= 1);
   }
+});
+
+test('the pond carves terrain only when water is set', () => {
+  const scene = core.presetScene('quiet-pond');
+  assert.equal(scene.water, 0.85);
+  const dry = core.terrainHeight(core.POND.x, core.POND.z, scene.seed, scene.terrain, 0);
+  const wet = core.terrainHeight(core.POND.x, core.POND.z, scene.seed, scene.terrain, scene.water);
+  assert.ok(wet < dry - 0.4, 'pond should be deeper than the surrounding terrain');
+  assert.equal(core.pondMask(core.POND.x, core.POND.z), 1);
+  assert.equal(core.pondMask(core.POND.x + 20, core.POND.z), 0);
+  assert.ok(core.pondLevel(undefined, undefined, scene.seed, scene.terrain, scene.water) > wet);
+  const level = core.pondLevel(undefined, undefined, scene.seed, scene.terrain, scene.water);
+  const far = core.terrainHeight(8, 18, scene.seed, scene.terrain, scene.water);
+  assert.ok(far > level, 'shore terrain should sit above the pond level');
+
+  const legacy = core.normalizeScene(['grass', 12345, 0.5, 0.92, 1.02, 0, 0.85]).scene;
+  assert.equal(legacy.water, 0.85);
+  const old = core.normalizeScene(['lavender', 18, 0.45, 0.94, 1.16, 2]).scene;
+  assert.equal(old.water, 0);
+  const clamped = core.normalizeScene({ water: 4 }).scene;
+  assert.equal(clamped.water, 1);
 });
 
 test('legacy arrays and aliases keep old links working', () => {
