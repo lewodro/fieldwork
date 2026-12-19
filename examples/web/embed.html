@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fieldwork embed and direct API</title>
+<style>
+  body{margin:0;background:#eef1e9;color:#16392e;font:15px/1.5 Arial,sans-serif}
+  main{max-width:980px;margin:0 auto;padding:28px 18px}
+  h1{font:normal 34px Georgia,serif;letter-spacing:-1.5px;margin:0 0 6px}
+  h2{font:normal 22px Georgia,serif;margin:28px 0 8px}
+  iframe{display:block;width:100%;height:46vh;border:0;border-radius:16px}
+  #live{display:block;width:100%;height:46vh;border-radius:16px;background:#7c9a6f;touch-action:none}
+  p{color:#516459}
+  code{background:#e3eadf;border-radius:6px;padding:2px 5px}
+</style>
+<main>
+  <h1>Fieldwork in your page</h1>
+  <p>Two ways: embed a downloaded animated HTML, or drive the renderer directly. Both files work offline.</p>
+
+  <h2>1. Iframe an export</h2>
+  <p>Download <code>field.html</code> from the studio's Export dialog, put it next to this page and edit the <code>src</code>.</p>
+  <iframe src="./field.html" title="Fieldwork golden wheat" loading="lazy"></iframe>
+
+  <h2>2. Use the renderer directly</h2>
+  <p>Copy <code>meadow.js</code> next to your page. You own the canvas size, the frame loop and the pointer coordinates.</p>
+  <canvas id="live" width="1280" height="720" aria-label="Interactive golden wheat"></canvas>
+  <p>Drag across the field to bend it. This page uses <code>flora: "wildflowers"</code> and the dawn light.</p>
+</main>
+<script src="./meadow.js"></script>
+<script>
+  const canvas = document.querySelector('#live');
+  const render = window.meadow(canvas);
+  const scene = {
+    flora: 'wildflowers', seed: 64, wind: 0.7, density: 0.9, height: 0.9,
+    terrain: { hills: 0.8, roughness: 1 }, light: 'morning', sun: 0.768,
+    x: -10, y: 0
+  };
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const scale = Math.min(devicePixelRatio || 1, 1.5, 1920 / rect.width);
+    canvas.width = Math.round(rect.width * scale);
+    canvas.height = Math.round(rect.height * scale);
+  }
+  canvas.onpointermove = (event) => {
+    const rect = canvas.getBoundingClientRect();
+    scene.x = (event.clientX - rect.left) / rect.width;
+    scene.y = (event.clientY - rect.top) / rect.height;
+  };
+  canvas.onpointerleave = () => { scene.x = -10; };
+  addEventListener('resize', resize);
+  resize();
+  let time = 0, previous = 0;
+  function frame(ms) {
+    if (previous) time += Math.min(0.1, (ms - previous) / 1000);
+    previous = ms;
+    render(scene, time);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+</script>
+</html>

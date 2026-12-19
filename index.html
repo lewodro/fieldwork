@@ -176,9 +176,9 @@ body.focus .bar{padding-bottom:14px}
  <p>Pick a scene, then shape the field. Drag on the canvas to bend stems. Press the corner icon for an immersive view and Escape to return.</p>
  <h3>Take it anywhere</h3>
  <p>Export a still, a self-contained animated page, or real 3D geometry. The same scene JSON and wind model work in any language and any engine.</p>
- <code>npx fieldwork build lavender-dusk --out dist
-npx fieldwork build scene.json --format gltf,glb,obj
-npx fieldwork build moonlit-field --frames 24</code>
+ <code>node bin/fieldwork.js build lavender-dusk --out dist
+node bin/fieldwork.js build scene.json --format gltf,glb,obj
+node bin/fieldwork.js build moonlit-field --frames 24</code>
  <p class="note">Open <b>index.html</b> offline, or run <code>node bin/fieldwork.js serve</code>. The renderer and core have no build step and no dependencies.</p>
 </dialog>
 <div role="status" id="msg"></div>
