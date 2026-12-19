@@ -1,84 +1,166 @@
 # Fieldwork
 
-**Make a moving landscape for a website or a still for your wallpaper.** Choose a field, set the wind, then download a file that works offline.
+**Make a moving 3D field in your browser — then take it anywhere.** Pick a scene, shape the terrain and light, download a wallpaper, a self-contained animated page, or real 3D geometry for Godot, Unity, Unreal, Blender, three.js or your own engine. No account, install or build step.
 
-[**Open Fieldwork**](https://lewodro.github.io/fieldwork/) · [Download the editor](https://github.com/lewodro/fieldwork/archive/refs/heads/main.zip) · [Embedding](#put-it-on-your-site) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[**Open Fieldwork**](https://lewodro.github.io/fieldwork/) · [Download the editor](https://github.com/lewodro/fieldwork/archive/refs/heads/main.zip) · [Scene contract](docs/SPEC.md) · [Engine examples](examples/README.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
 ![A sunlit meadow rendered by Fieldwork](preview.jpg)
 
-## Make your first scene
+## In the browser studio
 
-[Launch in your browser](https://lewodro.github.io/fieldwork/) or [start with lavender](https://lewodro.github.io/fieldwork/#mode=lavender&seed=18&wind=0.45&density=0.94&height=1.16). For offline use, unzip the download and open **index.html** in a browser. Keep **meadow.js** in the same folder. No account, install or build step.
+[Launch in your browser](https://lewodro.github.io/fieldwork/) or [start with lavender](https://lewodro.github.io/fieldwork/#mode=lavender&seed=18&wind=0.45&density=0.94&height=1.16). For offline use, unzip the download and open **index.html** in a browser. Keep **meadow.js** and **fieldwork-core.js** in the same folder. No server is required for the studio; `node bin/fieldwork.js serve` also serves it on `http://127.0.0.1:8080`.
 
-1. Choose a thumbnail under **Scenes**. On a phone, swipe the row to see more. Try Morning meadow, Golden wheat, Lavender dusk or Windswept hills.
-2. Drag across the field to bend stems. Change **Wind**, **Density** and **Height**. The **Shuffle** button (crossed arrows) changes the terrain and planting pattern while keeping your settings.
-3. Use the corner icon for an immersive view. Press it again or hit Escape to return. Pause where you like the light. Choose **Export** and pick an output below.
+1. Pick one of the eight scene thumbnails under **Scenes**, or press **Shuffle** on the seed to grow a new landscape with the same settings.
+2. Shape the field with live controls: **Flora** (grass, wheat, lavender, reeds, fern, wildflowers), **Wind**, **Density**, **Height**, **Hills**, **Roughness**, **Sun height** and **Light** (morning, noon, golden hour, dawn, dusk, night, storm). Drag across the field to bend stems.
+3. Use the corner icon for an immersive view. Press it again or hit Escape to return. Pause where you like the light.
+4. Save scenes by name in this browser, export/import scene JSON to move them between devices, or copy a share link that reopens the scene paused.
+5. Choose **Export** and pick an output below.
 
-| I want to… | Choose | What I get |
+| Preset | Flora | Light | Character |
+| --- | --- | --- | --- |
+| Morning meadow | grass | morning | Bright green blades under a high sun |
+| Golden wheat | wheat | golden | Dense golden stalks with seed heads |
+| Lavender dusk | lavender | dusk | Purple flower spikes in warm low light |
+| Windswept hills | grass | golden | Strong wind over high, rough terrain |
+| Reed marsh | reeds | dawn | Tall stiff stalks over low hills |
+| Fern hollow | fern | noon | Short arching fronds in bright shade |
+| Wildflower rise | wildflowers | morning | Green stems with pink and cream blooms |
+| Moonlit field | grass | night | Cool moonlight, stars and deep shadow |
+
+### What you can export
+
+| Output | Where | What you get |
 | --- | --- | --- |
-| Make a wallpaper | PNG → Desktop or Phone | A 1920 × 1080 or 1080 × 1920 still |
-| Post a square image | PNG → Square | A 1080 × 1080 image without controls |
-| Keep the framing | PNG → Current view | The current canvas at its rendering resolution |
-| Add motion to a page | Download animated HTML | One self-contained file that starts at the chosen time |
-| Share an editable scene | Copy scene link on a hosted editor | A link that opens paused. Press Play to animate |
+| PNG | Studio | 1920 × 1080 desktop, 1080 × 1920 phone, 1080 × 1080 square, or the current view. No UI in the image. |
+| Animated HTML | Studio / CLI | One self-contained WebGL 2 page. No buttons, no external requests, respects reduced motion, keeps the chosen framing. |
+| glTF / GLB | Studio / CLI | Static baked mesh with vertex colours. Ground is a separate mesh. |
+| Animated glTF | Studio / CLI | glTF with one morph target per frame and a stepped `Wind` animation. |
+| OBJ | Studio / CLI | Same static mesh with vertex colours for tools that prefer OBJ. |
+| PLY | Studio / CLI | Same static mesh as a binary PLY with vertex colours. |
+| Scene JSON | Studio / CLI | Canonical scene settings; load it in the studio or in your own code. |
+| Wind JSON | Studio / CLI | Wind constants and a sampled gust track for engine integration. |
+| Scene link | Studio | A URL that reopens the scene. A `t` parameter starts it paused. |
 
-Changing the aspect ratio reframes the landscape. Try the phone export before choosing your final seed.
+## Command line
 
-**Come back later.** Save scene keeps one slot in this browser. Restore saved reloads it. Clearing site data removes it. Reset leaves the saved slot intact. Local file storage depends on your browser. When opened offline, Copy scene JSON gives developers the scene and time instead of a public link.
+The CLI is dependency-free and needs Node 18 or newer. From a checkout:
 
-## Put it on your site
-
-Rename the downloaded animation to **field.html**, place it alongside your page and paste this where you want the landscape.
-
-```html
-<iframe src="./field.html" title="Rolling meadow" loading="lazy"
-        style="width:100%;height:55vh;border:0"></iframe>
+```sh
+node bin/fieldwork.js list
+node bin/fieldwork.js build lavender-dusk --out dist
+node bin/fieldwork.js build morning-meadow --format gltf,glb,obj --blades 20000 --out quake
+node bin/fieldwork.js build scene.json --format all --out dist
+node bin/fieldwork.js build moonlit-field --frames 24 --duration 2 --out moonlit
+node bin/fieldwork.js new wildflower-rise --wind 0.9 --seed 808 --out meadow.json
+node bin/fieldwork.js validate meadow.json
+node bin/fieldwork.js serve --port 8080
 ```
 
-The animation respects reduced motion. It has no editor controls or external dependencies. To update it, export again and replace field.html. For interaction, use the renderer directly.
+`npm link` puts `fieldwork` on your PATH if you prefer. Commands:
 
-## Troubleshooting
+| Command | Purpose |
+| --- | --- |
+| `build <preset\|scene.json>` | Bake a scene to `--out` (default `dist`). Formats: `gltf,glb,obj,ply,json,wind,html` or `all`. |
+| `new [preset]` | Write a scene JSON with optional overrides (`--flora`, `--seed`, `--wind`, `--density`, `--height`, `--hills`, `--roughness`, `--light`, `--sun`, `--out`). |
+| `validate <scene.json>` | Normalize and check a scene file, printing warnings; exits non-zero if the file is missing or not valid JSON. |
+| `list [--json]` | Print the eight presets, or the full schema tables as JSON. |
+| `serve` | Serve the studio and checkout over local HTTP (`--port`, `--host`). |
+| `info` | Print version, formats, flora and lighting options. |
 
-- **Blank page or WebGL error?** Try a current browser with hardware acceleration enabled. [Download the sample meadow](preview.jpg) if your device cannot run WebGL 2.
-- **Slow on a phone?** Lower Density, pause while editing and export at Current view.
-- **Want links on your own server?** Serve the folder over HTTPS. For local development run `python3 -m http.server 8080` and visit http://localhost:8080. A localhost link only works on your device.
+Build options: `--blades` (default 12000, or 2000 with `--frames`), `--segments` 1–8 (default 4), `--aspect` (default 16:9), `--time` seconds, `--frames` / `--fps` / `--duration` for animated glTF, `--no-ground`, and the scene overrides above. Run `node bin/fieldwork.js help` for the full list.
 
-## Working with a coding agent
+A `build lavender-dusk --format all --out dist` produces `dist/lavender-dusk.gltf`, `.glb`, `.obj`, `.ply`, `dist/scene.json`, `dist/wind.json` and a standalone animated page at `dist/index.html`. The studio downloads use the scene's slug as the base name (for example `lavender-dusk.glb`, `lavender-dusk-animated.gltf`, `lavender-dusk.html`, `lavender-dusk-18.png`) plus `wind.json` and `<slug>.json` for scene JSON.
 
-Start with [AGENTS.md](AGENTS.md) for repository setup, scene compatibility, testing and deployment.
+## Same physics in any engine or language
+
+Fieldwork's fields are deterministic from a seed and a small wind model. The JSON scene, terrain height function, per-blade wind equations, blade geometry and colour rules are specified in [`docs/SPEC.md`](docs/SPEC.md) and validated by [`docs/scene.schema.json`](docs/scene.schema.json). [`examples/`](examples/README.md) has reference ports:
+
+| Language / engine | File |
+| --- | --- |
+| Python (stdlib) | [`examples/python/fieldwork.py`](examples/python/fieldwork.py) |
+| Unity / C# | [`examples/unity/FieldworkWind.cs`](examples/unity/FieldworkWind.cs) |
+| Godot 4 / GDScript | [`examples/godot/fieldwork_wind.gd`](examples/godot/fieldwork_wind.gd) |
+| Rust (stdlib) | [`examples/rust/fieldwork.rs`](examples/rust/fieldwork.rs) |
+| three.js loader | [`examples/three/index.html`](examples/three/index.html) |
+| Web embed / direct API | [`examples/web/embed.html`](examples/web/embed.html) |
+
+Axes: **Y up, +Z into the scene, +X right**. The camera is fixed at the studio's 16:9 framing unless another aspect is passed to the CLI. CPU bakes are deterministic for the same inputs in the same JS engine; GPU placement in the studio uses floating-point hashes and can differ slightly across devices.
 
 ## Developer API
 
-Copy meadow.js next to your HTML.
+### Core library (Node or browser)
+
+`fieldwork-core.js` (CommonJS / browser global `Fieldwork`) and `fieldwork-core.mjs` (ES module) expose the schema, presets, physics and exporters. Zero dependencies.
+
+```js
+const { buildGLB, bakeScene, normalizeScene, presetScene } = require('./fieldwork-core.js');
+
+const scene = normalizeScene(presetScene('lavender-dusk'));
+const glb = buildGLB(bakeScene(scene, { blades: 20000, segments: 4 }));
+require('node:fs').writeFileSync('lavender.glb', glb);
+```
+
+Useful calls: `presetScene(slug)`, `normalizeScene(input)`, `validateScene(input)`, `terrainHeight(x, z, seed, terrain)`, `windSample(scene, t)`, `prepareBlades(scene)`, `bakeScene(scene, options)`, `buildOBJ`, `buildPLY`, `buildGLTF`, `buildGLB`, `buildSceneJSON`, `buildWindJSON`, `buildStandaloneHTML`, `sceneToQuery`.
+
+### WebGL 2 renderer
+
+Copy `meadow.js` next to your page. `window.meadow(canvas)` returns `render(scene, seconds)`; you own canvas size, the frame loop and pointer input.
 
 ```html
 <canvas id="field" width="1280" height="720"></canvas>
 <script src="./meadow.js"></script>
 <script>
-  const render = window.meadow(document.querySelector('#field'))
-  const scene = { mode: 'grass', seed: 42, wind: 0.85, height: 1, density: 0.9 }
+  const render = window.meadow(document.querySelector('#field'));
+  const scene = {
+    flora: 'wildflowers', seed: 64, wind: 0.7, density: 0.9, height: 0.9,
+    terrain: { hills: 0.8, roughness: 1 }, light: 'morning', sun: 0.768,
+    x: -10, y: 0            // pointer 0..1 from top-left; x < 0 disables the brush
+  };
+  let time = 0, previous = 0;
   function frame(ms) {
-    render({ ...scene, x: -10, y: 0 }, ms / 1000)
-    requestAnimationFrame(frame)
+    if (previous) time += Math.min(0.1, (ms - previous) / 1000);
+    previous = ms;
+    render(scene, time);
+    requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame)
+  requestAnimationFrame(frame);
 </script>
 ```
 
-Use grass, wheat or lavender. Wind ranges from 0 to 2, height from 0.5 to 1.5, density from 0.2 to 1 and integer seeds from 1 to 99999. Pass pointer coordinates from 0 to 1 relative to the top left of the canvas. Set x to -10 to disable interaction. Render once at a fixed time in seconds for a still. Own the canvas dimensions and stop requesting frames when hidden.
+`flora`: `grass`, `wheat`, `lavender`, `reeds`, `fern`, `wildflowers`. `light`: `morning`, `noon`, `golden`, `dawn`, `dusk`, `night`, `storm`. Ranges: seed 1–99999, wind 0–2, density 0.2–1, height 0.5–1.5, hills/roughness 0–2, sun height 0.3–0.95. Render once at a fixed time for a still. Stop requesting frames when hidden. See [`examples/web/embed.html`](examples/web/embed.html) for an embeddable example.
+
+### Backwards compatibility
+
+Old links such as `#mode=lavender&seed=18&t=2` and old `fieldwork-v1` local storage still load and are migrated on first open. The v2 studio stores named saves under `fieldwork-v2`. Unknown scene fields are ignored; out-of-range numbers are clamped.
 
 ## Engineering notes
 
-[Lovis Odin’s Cloud Lab](https://github.com/lovisdotio/cloud-lab) inspired the seeded scene and caller-controlled clock. Its volumetric pipeline samples light along rays. Fieldwork uses original shaders and three draw calls.
+[Lovis Odin's Cloud Lab](https://github.com/lovisdotio/cloud-lab) inspired the seeded scene and caller-controlled clock. Fieldwork uses original shaders and three draw calls:
 
-1. A full-screen triangle draws the sky, sun and four overlapping ridgelines.
-2. A terrain mesh establishes depth between the hills. Roots follow the same height function as the mesh.
-3. Each blade is a ten-vertex triangle strip. A hash of instance ID and seed places roots with more detail near the camera. Spatial waves move neighboring blades together. Squared tip displacement keeps roots planted. The pointer applies a local screen-space bend.
+1. A full-screen triangle draws the sky, sun/moon, stars and four overlapping ridgelines.
+2. A terrain mesh establishes depth between the hills. Roots follow the same `terrainHeight` function used by the CPU bake.
+3. Each blade is a ten-vertex triangle strip. A hash of instance ID and seed places roots with more detail near the camera. Spatial waves move neighboring blades together. Squared tip displacement keeps roots planted, and profile tables add seed heads, flower spikes and broad fronds on top. The pointer applies a local screen-space bend.
 
-At 16:9 and full density the field draws 136,000 stems. Lower density or canvas resolution on slower GPUs. This is stylized motion with a fixed view. The hash uses GPU floating point so placement may vary across devices. Matching seed, time and viewport give repeatable compositions on the same device.
+At 16:9 and full density the field draws up to 136,000 stems. Lower density or canvas resolution on slower GPUs. The CPU exporter emits the same 10-vertex, 8-triangle blade layout with per-vertex colours, so exported geometry matches the studio's composition.
 
-See also [Al-Ro’s grass instancing demo](https://al-ro.github.io/projects/grass/) for a Three.js approach.
+See also [Al-Ro's grass instancing demo](https://al-ro.github.io/projects/grass/) for a Three.js approach.
 
-## Smoke test
+## Testing
 
-Install Python Playwright with `python -m pip install playwright`, then `python -m playwright install chromium`. Run `python test.py` from this directory. Set CHROME to use another Chromium executable. The smoke test requires WebGL 2 and checks square PNG dimensions for all three plants, preset save and restore, a mobile viewport and standalone HTML playback with reduced motion.
+```sh
+npm test                          # 10 Node tests: schema, physics, exporters, CLI
+python3 -m pip install playwright && python3 -m playwright install chromium
+python3 test.py                   # browser smoke test
+python3 tools/shoot-presets.py    # regenerate presets.jpg and preview.jpg
+```
+
+Set `CHROME=/path/to/chromium` to use an existing browser binary with `test.py` or `tools/shoot-presets.py`. The browser smoke test requires WebGL 2 and covers all presets, legacy import, sliders, brush, save/restore, named saves, JSON round-trip, mobile layout, exports (PNG, HTML, glTF, GLB, OBJ, PLY, wind JSON) and standalone HTML playback with reduced motion. The editor itself has no Python or Node dependency.
+
+## Limits and notes
+
+- The camera is fixed; there is no free-fly camera or video export yet. Use animated glTF or the animated HTML for motion.
+- PNG is rendered by the browser canvas; very large sizes depend on the device's canvas limits.
+- GPU placement is repeatable on the same device but not guaranteed bit-identical across GPUs. CPU bakes are deterministic for the same JS engine and inputs.
+- Animated glTF uses morph targets sampled at 12 fps by default; raise `--fps` / `--frames` for smoother playback, or drive the wind equations directly in your engine.
+- When opened offline, **Copy scene link** copies a scene payload instead of a public URL. Saves live in this browser's local storage; clearing site data removes them.
+- Blank page or WebGL error? Use a current browser with hardware acceleration. The CLI and exported files still work, and [preview.jpg](preview.jpg) is a static fallback.
