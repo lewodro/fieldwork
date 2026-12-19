@@ -195,7 +195,7 @@ window.meadow = function meadow(canvas) {
       if(depth<=0.||mask<=.001) discard;
       float df=clamp(depth/.34,0.,1.);
       vec2 slope=waveSlope(vp,t);
-      vec2 sc=project(vec3(vp.x,lvl,vp.y));
+      vec2 sc=project(vec3(vp.x,terrain(vp)+.015,vp.y));
       vec2 md=sc-mouse;
       float rd=length(md),hover=step(abs(mouse.x),8.);
       slope+=(md/max(rd,.0001))*cos(rd*78.-t*9.)*exp(-rd*13.)*hover*.3;
