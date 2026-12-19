@@ -1423,12 +1423,28 @@
       materials.push(waterMaterial(name, alpha, roughness));
     }
 
-    const mesh = { name: baked.scene.name, primitives };
+    const animated = Boolean(baked.frames && baked.frames.length);
+    const meshes = [];
+    const nodes = [];
     const animations = [];
 
-    if (baked.frames && baked.frames.length) {
+    if (!animated) {
+      meshes.push({ name: baked.scene.name, primitives });
+      nodes.push({ mesh: 0, name: baked.scene.name });
+    } else {
+      // glTF requires every primitive in a mesh to share the same number of
+      // morph targets. Keep the animated blades on node 0 and give each static
+      // part its own mesh and node so the file stays valid.
+      const labels = ['Ground', 'Water', 'Stream', 'Waterfall'];
+      meshes.push({ name: baked.scene.name, primitives: [primitives[0]] });
+      nodes.push({ mesh: 0, name: baked.scene.name });
+      for (let i = 1; i < primitives.length; i++) {
+        const label = labels[i - 1] || 'Part ' + i;
+        meshes.push({ name: label, primitives: [primitives[i]] });
+        nodes.push({ mesh: i, name: label });
+      }
       const targets = baked.frames.length;
-      mesh.weights = new Array(targets).fill(0);
+      meshes[0].weights = new Array(targets).fill(0);
       const times = new Float32Array(targets);
       const weights = new Float32Array(targets * targets);
       for (let i = 0; i < targets; i++) {
@@ -1454,9 +1470,9 @@
     const document = {
       asset: { version: '2.0', generator: 'Fieldwork ' + VERSION },
       scene: 0,
-      scenes: [{ nodes: [0], name: baked.scene.name }],
-      nodes: [{ mesh: 0, name: baked.scene.name }],
-      meshes: [mesh],
+      scenes: [{ nodes: nodes.map((node, index) => index), name: baked.scene.name }],
+      nodes,
+      meshes,
       materials,
       accessors,
       bufferViews,

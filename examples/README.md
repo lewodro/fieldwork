@@ -35,7 +35,7 @@ The engine examples implement the reference wind model from `docs/SPEC.md`; they
 ## Reading the exported files
 
 - `scene.json` — canonical scene settings (flora, seed, wind, density, height, terrain, light, sun, time). Feed it to the functions in these examples.
-- `<slug>.gltf` / `<slug>.glb` — static baked mesh at `scene.time` (or `--time`). Blades, ground, water, stream and waterfall are separate primitives; water primitives use transparent materials and are only present when the scene has water or a waterfall. With `--frames N`, the blade primitive gets one morph target per frame and a stepped animation named `Wind` on node 0; water primitives stay static.
+- `<slug>.gltf` / `<slug>.glb` — static baked mesh at `scene.time` (or `--time`). Blades, ground, water, stream and waterfall are separate primitives or materials; water primitives use transparent materials and are only present when the scene has water or a waterfall. With `--frames N`, the blades get one morph target per frame and a stepped animation named `Wind` on node 0; ground and water parts become their own static mesh nodes.
 - `<slug>.obj` / `<slug>.ply` — same static mesh with vertex colours, for tools that prefer those formats.
 - `wind.json` — wind constants and a sampled gust track for quick previews; per-blade motion still comes from the equations in `docs/SPEC.md`.
 - `index.html` (CLI) or `<slug>.html` (studio) — self-contained animated page; no JavaScript API needed. The studio filenames are listener/download names; the CLI names are literal files in `--out`.
@@ -43,7 +43,7 @@ The engine examples implement the reference wind model from `docs/SPEC.md`; they
 ## Notes for engine integration
 
 - **Axes:** Y is up, +Z goes into the scene (away from the camera), +X is right. The baked camera framing is the studio's fixed 16:9 view unless you pass `--aspect`.
-- **Geometry:** each blade is a 10-vertex, 8-triangle strip. Ground, water, stream and waterfall are separate primitives in glTF/GLB, so you can animate blades while the terrain and water stay static. OBJ and PLY merge the same geometry into one mesh.
+- **Geometry:** each blade is a 10-vertex, 8-triangle strip. Ground, water, stream and waterfall are separate primitives in static glTF/GLB (separate mesh nodes in animated files), so you can animate blades while the terrain and water stay static. OBJ and PLY merge the same geometry into one mesh.
 - **Determinism:** CPU bakes are deterministic for the same inputs in the same JS engine. The GPU studio uses floating-point hashes and can differ slightly across devices; matching seed, time and viewport is repeatable on one device.
 - **Water:** `scene.water` (0–1) carves the pond basin and `scene.fall` (0–1) lifts the waterfall escarpment in `terrainHeight`; they also shorten submerged blades and keep the cliff band bare. When enabled, the core bake adds pond, stream and waterfall meshes with transparent PBR materials, so exported models show the water instead of an empty basin. The Python/C#/GDScript/Rust ports here cover wind and terrain only, so pass `water`/`fall` yourself if you port the pond. `0` leaves the terrain untouched.
 - **Animated exports:** morph frames are sampled at `--fps` for `--duration` seconds. GLB/glTF morph targets are a portable baseline; in an engine you control, driving `blade_bend` directly per frame gives smoother motion for fewer vertices.
