@@ -304,25 +304,40 @@ exporters store vertex colours, not glow, so engines can add their own bloom.
 | `segments` | 4 | Blade levels − 1, 1–8. |
 | `aspect` | 1.7777778 | Composition width / height. |
 | `time` | scene time | Bake time in seconds. |
-| `ground` | true | Add a 49×49 terrain grid over x ±14, z 1.05–26. |
+| `ground` | true | Add a terrain grid over x ±14, z 1.05–26: 49×49 normally, or 73×97 with denser rows near the camera when `water` or `fall` is above 0. |
 | `frames` | 0 | Animated glTF samples. |
 | `fps` / `duration` | 12 / 2 | Animation sampling. |
 
 Ground is a separate mesh so blades can animate while terrain stays static.
 Normals are area-weighted triangle normals. Ground colours are a simplified
-shaded blend of the flora roots and a dark soil tone.
+shaded blend of the flora roots and a dark soil tone; with `fall` above 0 the
+escarpment band uses the same rock palette and stream-bed tint as the renderer,
+and ground inside the pond gets the wet band, underwater tint and caustics.
+
+When `water` is above 0 the bake also returns `water`, a flat pond mesh at
+`pondLevel` covering only the cells inside the carved basin (56×44 grid).
+When `fall` is above 0 it returns `stream` (12×20 ribbon on the plateau) and
+`waterfall` (23×32 sheet from the escarpment lip down to the pond). These three
+meshes are static: animated exports morph the blades only. `meta.water`,
+`meta.stream` and `meta.waterfall` report which are present, and
+`meta.vertices` / `meta.triangles` include them.
 
 ## File formats
 
-* **glTF 2.0 / GLB**: one mesh, up to two primitives (blades, ground), one
-  double-sided vertex-colour material. `POSITION`, `NORMAL`, `COLOR_0`,
-  unsigned short/uint indices. Metallic 0, roughness 0.88. Animated exports add
-  one `POSITION` morph target per frame and a `STEP` weight animation named
-  `Wind` on node 0. `glb` is the binary container.
+* **glTF 2.0 / GLB**: one mesh with up to five primitives: blades, ground,
+  water, stream and waterfall (the last three only when enabled by the scene).
+  Blades and ground use the opaque double-sided vertex-colour material
+  (metallic 0, roughness 0.88); water, stream and waterfall use separate
+  `alphaMode: BLEND` materials (alpha 0.86 / 0.88 / 0.90, roughness 0.08 /
+  0.12 / 0.35). `POSITION`, `NORMAL`, `COLOR_0`, unsigned short/uint indices.
+  Animated exports add one `POSITION` morph target per frame to the blade
+  primitive and a `STEP` weight animation named `Wind` on node 0; ground and
+  water primitives stay static. `glb` is the binary container.
 * **OBJ**: vertex lines carry RGB (`v x y z r g b`), normals, and
-  `f v//vn` faces. No MTL needed.
+  `f v//vn` faces. No MTL needed. Blades, ground and any enabled water, stream
+  and waterfall geometry are merged into one mesh; alpha is not represented.
 * **PLY**: binary little-endian, float positions/normals, uchar RGB, triangle
-  faces. The same mesh as OBJ (blades + ground merged).
+  faces. The same merged mesh as OBJ.
 * **Animated HTML**: self-contained WebGL 2 page with the MIT notice. No
   buttons, no external requests, respects `prefers-reduced-motion`, and keeps
   the baked camera/framing.

@@ -758,8 +758,12 @@
 
     const profile = FLORA[scene.flora];
     const light = LIGHTING[scene.light];
-    const cols = 48;
-    const rows = 48;
+    const water = number(scene.water, 0, 1, 0);
+    const fall = number(scene.fall, 0, 1, 0);
+    const time = number(options.time, 0, 1e7, 0);
+    const detailed = water > 0 || fall > 0;
+    const cols = detailed ? 72 : 48;
+    const rows = detailed ? 96 : 48;
     const x0 = -14;
     const x1 = 14;
     const z0 = 1.05;
@@ -769,25 +773,73 @@
     const colors = new Float32Array(count * 3);
     const normals = new Float32Array(count * 3);
     const indices = new Uint32Array(cols * rows * 6);
+    const level = water > 0 ? pondLevel(undefined, undefined, scene.seed, scene.terrain, water) : -Infinity;
+    const seed = scene.seed;
 
     for (let row = 0; row <= rows; row++) {
-      const z = mix(z0, z1, row / rows);
+      const z = detailed
+        ? z0 * Math.exp(3.22 * (row / rows))
+        : mix(z0, z1, row / rows);
       for (let col = 0; col <= cols; col++) {
         const x = mix(x0, x1, col / cols);
-        const y = terrainHeight(x, z, scene.seed, scene.terrain, scene.water, scene.fall);
+        const y = terrainHeight(x, z, seed, scene.terrain, water, fall);
         const index = (row * (cols + 1) + col) * 3;
         positions[index] = x;
         positions[index + 1] = y;
         positions[index + 2] = z;
 
-        const shade = noise2(x * 0.21 + scene.seed, z * 0.34 + scene.seed);
+        const shade = noise2(x * 0.21 + seed, z * 0.34 + seed);
         let color = mix3(profile.root, [0.10, 0.16, 0.09], 0.35 + 0.35 * shade);
-        const level = pondLevel(undefined, undefined, scene.seed, scene.terrain, scene.water);
-        const depth = level - y;
-        if (scene.water > 0 && depth > 0) {
-          const wet = 1 - smoothstep(0, 0.085, depth);
-          color = mix3(color, [0.03, 0.06, 0.07], wet * 0.7);
+
+        if (fall > 0) {
+          const ct = cliffT(x, z);
+          const px = plateauX(x);
+          const rockMask = px * (1 - smoothstep(0.10, 0.56, Math.abs(ct))) * smoothstep(0.005, 0.12, fall);
+          if (rockMask > 0.001) {
+            const rpY = y * 1.15;
+            const rn = noise2(x * 5 + seed * 0.37, rpY * 6.2 + seed * 0.37) * 0.45
+              + noise2(x * 12, rpY * 14) * 0.3
+              + noise2(x * 27, rpY * 31) * 0.25;
+            const crack = Math.abs(noise2(x * 4.6 + z * 0.7 + 4, y * 0.8 + 4) - 0.5);
+            const strata = noise2(y * 12 + Math.sin(x * 2.4) * 0.7, x * 0.4);
+            let rock = mix3([0.25, 0.235, 0.22], [0.74, 0.70, 0.62], rn * 0.78 + 0.22 * strata);
+            const crackK = 1 - 0.32 * smoothstep(0, 0.06, crack);
+            rock = [rock[0] * crackK, rock[1] * crackK, rock[2] * crackK];
+            const strataK = smoothstep(0.52, 0.78, strata) * 0.55;
+            rock = mix3(rock, [rock[0] * 0.62, rock[1] * 0.60, rock[2] * 0.57], strataK);
+            const mossK = smoothstep(0.74, 0.93, noise2(x * 1.6 + 7, rpY * 2.2 + 7)) * 0.30;
+            rock = mix3(rock, [0.17, 0.25, 0.11], mossK);
+            const rockShade = (0.62 + 0.5 * smoothstep(0.1, 0.9, rn)) * mix(0.55, 1, smoothstep(-0.5, 0.5, -ct));
+            rock = [rock[0] * rockShade, rock[1] * rockShade, rock[2] * rockShade];
+            color = mix3(color, rock, rockMask);
+          }
+          const sm = streamMask(x, z) * smoothstep(0.02, 0.25, fall);
+          if (sm > 0.001) {
+            const wetStream = 1 - 0.42 * sm;
+            color = [color[0] * wetStream, color[1] * wetStream, color[2] * wetStream];
+            color = mix3(color, [color[0] * 0.6, color[1] * 0.72, color[2] * 0.76], sm * 0.7);
+          }
         }
+
+        if (water > 0 && pondMask(x, z) > 0.001) {
+          const pm = pondMask(x, z);
+          const d = y - level;
+          if (d >= 0) {
+            const wet = pm * (1 - smoothstep(0, 0.085, d));
+            color = [color[0] * (1 - 0.24 * wet), color[1] * (1 - 0.24 * wet), color[2] * (1 - 0.24 * wet)];
+            color = mix3(color, [color[0] * 0.72, color[1] * 0.82, color[2] * 0.88], wet * 0.6);
+          } else {
+            const depth = -d;
+            const tintK = pm * clamp(depth * 1.5, 0, 1);
+            color = mix3(color, [color[0] * 0.5, color[1] * 0.68, color[2] * 0.62], tintK);
+            const ca = noise2(x * 2.1 * 0.85 + time * 0.22, (z + seed) * 2.1 * 0.85 - time * 0.17);
+            const cb = noise2(x * 2.1 * 1.15 - time * 0.19, (z + seed) * 2.1 * 1.15 + time * 0.25);
+            const cs = Math.pow(clamp(1 - Math.min(Math.abs(ca - 0.5) * 2, Math.abs(cb - 0.5) * 2), 0, 1), 4);
+            const glow = cs * (0.32 + 0.25 * scene.wind) * smoothstep(0, 0.12, depth) * pm;
+            color = [color[0] + 0.9 * glow, color[1] + 0.95 * glow, color[2] + 0.75 * glow];
+          }
+        }
+
         const exposure = (0.54 + 0.74 * (0.25 + 0.6 * shade)) * light.ambient;
         color = [color[0] * exposure, color[1] * exposure, color[2] * exposure];
         colors[index] = clamp(color[0], 0, 1);
@@ -862,6 +914,190 @@
     }
   }
 
+  function clampColor(color) {
+    return [clamp(color[0], 0, 1), clamp(color[1], 0, 1), clamp(color[2], 0, 1)];
+  }
+
+  function waterBaseLevel(scene) {
+    const cx = POND.x;
+    const cz = POND.z;
+    return terrainHeight(cx, cz, scene.seed, scene.terrain, 0, 0) - 0.10 * number(scene.water, 0, 1, 0);
+  }
+
+  /*
+   * The pond surface. Only cells inside the carved basin at the water level are
+   * kept, so the shoreline matches the carved ground. Colours deepen with
+   * depth and follow the scene's lighting exposure.
+   */
+  function buildPondMesh(scene) {
+    if (!(scene.water > 0)) return null;
+    const cols = 56;
+    const rows = 44;
+    const water = number(scene.water, 0, 1, 0);
+    const level = pondLevel(undefined, undefined, scene.seed, scene.terrain, water);
+    const light = LIGHTING[scene.light] || LIGHTING.morning;
+    const shallow = [0.17, 0.46, 0.42];
+    const deep = [0.03, 0.12, 0.15];
+    const exposure = clamp(0.72 + 0.46 * light.ambient, 0.4, 1.25);
+    const positions = [];
+    const normals = [];
+    const colors = [];
+    const indices = [];
+    const lookup = new Int32Array((cols + 1) * (rows + 1)).fill(-1);
+
+    for (let row = 0; row <= rows; row++) {
+      for (let col = 0; col <= cols; col++) {
+        const x = POND.x + (col / cols - 0.5) * POND.rx * 2;
+        const z = POND.z + (row / rows - 0.5) * POND.rz * 2;
+        if (pondMask(x, z) <= 0.001) continue;
+        const y = terrainHeight(x, z, scene.seed, scene.terrain, water, scene.fall);
+        const depth = level - y;
+        if (depth <= 0.002) continue;
+        const d = clamp(depth / 0.55, 0, 1);
+        const base = mix3(shallow, deep, d);
+        const shimmer = 0.06 + 0.10 * d;
+        const color = clampColor([
+          (base[0] + shimmer) * exposure,
+          (base[1] + shimmer + 0.05) * exposure,
+          (base[2] + shimmer + 0.05) * exposure
+        ]);
+        lookup[row * (cols + 1) + col] = positions.length / 3;
+        positions.push(x, level, z);
+        normals.push(0, 1, 0);
+        colors.push(color[0], color[1], color[2]);
+      }
+    }
+
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const a = lookup[row * (cols + 1) + col];
+        const b = lookup[row * (cols + 1) + col + 1];
+        const d = lookup[(row + 1) * (cols + 1) + col];
+        const e = lookup[(row + 1) * (cols + 1) + col + 1];
+        if (a < 0 || b < 0 || d < 0 || e < 0) continue;
+        indices.push(a, d, b, b, d, e);
+      }
+    }
+
+    if (!indices.length) return null;
+    return {
+      positions: new Float32Array(positions),
+      normals: new Float32Array(normals),
+      colors: new Float32Array(colors),
+      indices: new Uint32Array(indices),
+      count: positions.length / 3
+    };
+  }
+
+  /* The stream ribbon that feeds the lip of the waterfall. */
+  function buildStreamMesh(scene, time) {
+    if (!(scene.fall > 0)) return null;
+    const cols = 12;
+    const rows = 20;
+    const speed = 1.8 + 0.7 * scene.wind;
+    const deep = [0.05, 0.19, 0.21];
+    const pale = [0.86, 0.94, 0.96];
+    const positions = [];
+    const normals = [];
+    const colors = [];
+    const indices = [];
+    for (let row = 0; row <= rows; row++) {
+      for (let col = 0; col <= cols; col++) {
+        const u = col / cols;
+        const v = row / rows;
+        const z = cliffLine(POND.x) + 0.32 + v * 3.3;
+        const x = streamX(z) + (u - 0.5) * 0.60;
+        const y = terrainHeight(x, z, scene.seed, scene.terrain, scene.water, scene.fall) + 0.03;
+        const n = noise2(u * 8 + Math.sin(v * 4 + time) * 0.25, v * 7 + time * speed) * 0.6
+          + noise2(u * 19 - 3, v * 15 + time * speed * 1.5) * 0.4;
+        const color = clampColor(mix3(deep, pale, smoothstep(0.40, 0.78, n) * 0.55));
+        positions.push(x, y, z);
+        normals.push(0, 1, 0);
+        colors.push(color[0], color[1], color[2]);
+      }
+    }
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const a = row * (cols + 1) + col;
+        const b = a + 1;
+        const d = a + cols + 1;
+        const e = d + 1;
+        indices.push(a, d, b, b, d, e);
+      }
+    }
+    return {
+      positions: new Float32Array(positions),
+      normals: new Float32Array(normals),
+      colors: new Float32Array(colors),
+      indices: new Uint32Array(indices),
+      count: positions.length / 3
+    };
+  }
+
+  /* The falling sheet, from the escarpment lip down into the pond. */
+  function buildWaterfallMesh(scene, time) {
+    if (!(scene.fall > 0)) return null;
+    const cols = 23;
+    const rows = 32;
+    const cx = POND.x;
+    const zTop = cliffLine(cx) + 0.34;
+    const zBase = impactZ();
+    const topY = terrainHeight(cx, zTop, scene.seed, scene.terrain, scene.water, scene.fall) + 0.03;
+    const level = waterBaseLevel(scene);
+    const drop = topY - (level - 0.03);
+    const speed = 3.0 + 0.9 * scene.wind;
+    const tint = [0.10, 0.32, 0.36];
+    const white = [0.93, 0.97, 1.0];
+    const nl = Math.hypot(0.92, 0.39);
+    const ny = 0.92 / nl;
+    const nz = 0.39 / nl;
+    const positions = [];
+    const normals = [];
+    const colors = [];
+    const indices = [];
+    for (let row = 0; row <= rows; row++) {
+      for (let col = 0; col <= cols; col++) {
+        const u = col / cols;
+        const v = row / rows;
+        const tt = Math.sqrt(v);
+        const z = mix(zTop, zBase, tt) + 0.025 * Math.sin(u * 6.283 + tt * 5);
+        const width = mix(0.68, 1.38, Math.pow(v, 0.8));
+        const x = cx + (u - 0.5) * width + 0.035 * Math.sin(v * 9 + u * 3);
+        const y = topY - drop * Math.pow(v, 1.25) + 0.012 * Math.sin(u * 9 + time * 7);
+        const n = noise2(u * 13 + Math.sin(v * 6 + time) * 0.35, v * 3 - time * speed) * 0.5
+          + noise2(u * 29 - 1.7, v * 7.5 - time * speed * 1.7) * 0.3
+          + noise2(u * 8 + Math.sin(v * 12 + time * 2) * 0.5, v * 11 - time * speed * 1.25 + 3) * 0.2;
+        const whiteness = smoothstep(0.28, 0.92, v);
+        const k = clamp(
+          smoothstep(0.40, 0.70, n) * (0.30 + 0.55 * whiteness)
+          + whiteness * 0.42
+          + (1 - smoothstep(0, 0.09, v)) * 0.35,
+          0, 1
+        );
+        const color = clampColor(mix3(tint, white, k));
+        positions.push(x, y, z);
+        normals.push(0, ny, nz);
+        colors.push(color[0], color[1], color[2]);
+      }
+    }
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const a = row * (cols + 1) + col;
+        const b = a + 1;
+        const d = a + cols + 1;
+        const e = d + 1;
+        indices.push(a, d, b, b, d, e);
+      }
+    }
+    return {
+      positions: new Float32Array(positions),
+      normals: new Float32Array(normals),
+      colors: new Float32Array(colors),
+      indices: new Uint32Array(indices),
+      count: positions.length / 3
+    };
+  }
+
   /*
    * Bake a scene into CPU-side geometry. Pass `frames` to sample the wind over
    * time for animated glTF morph targets. The ground is a separate mesh so it
@@ -880,7 +1116,10 @@
     const meshOptions = { segments: settings.segments };
     const baseTime = number(settings.time, 0, 1e7, scene.time || 0);
     const base = buildBladeMesh(prepared, baseTime, meshOptions);
-    const ground = buildGround(scene, { ground: settings.ground !== false });
+    const ground = buildGround(scene, { ground: settings.ground !== false, time: baseTime });
+    const water = buildPondMesh(scene);
+    const stream = buildStreamMesh(scene, baseTime);
+    const waterfall = buildWaterfallMesh(scene, baseTime);
     let frames = null;
 
     const frameCount = Math.max(0, Math.min(120, Math.round(settings.frames || 0)));
@@ -897,18 +1136,25 @@
       }
     }
 
+    const solids = [base, ground, water, stream, waterfall].filter(Boolean);
     return {
       scene,
       blades: base,
       ground,
+      water,
+      stream,
+      waterfall,
       frames,
       time: baseTime,
       meta: {
         blades: prepared.count,
         segments: meshOptions.segments,
         aspect: prepared.aspect,
-        vertices: base.count + (ground ? ground.count : 0),
-        triangles: (base.indices.length + (ground ? ground.indices.length : 0)) / 3,
+        vertices: solids.reduce((sum, mesh) => sum + mesh.count, 0),
+        triangles: solids.reduce((sum, mesh) => sum + mesh.indices.length, 0) / 3,
+        water: Boolean(water),
+        stream: Boolean(stream),
+        waterfall: Boolean(waterfall),
         frames: frames ? frames.length : 0
       }
     };
@@ -944,7 +1190,7 @@
   }
 
   function buildOBJ(baked) {
-    const mesh = mergeMeshes([baked.blades, baked.ground]);
+    const mesh = mergeMeshes([baked.blades, baked.ground, baked.water, baked.stream, baked.waterfall]);
     const lines = [
       '# Fieldwork ' + VERSION + ' — ' + baked.scene.name,
       '# ' + baked.meta.blades + ' blades, ' + mesh.count + ' vertices, ' + (mesh.indices.length / 3) + ' triangles',
@@ -972,7 +1218,7 @@
   }
 
   function buildPLY(baked) {
-    const mesh = mergeMeshes([baked.blades, baked.ground]);
+    const mesh = mergeMeshes([baked.blades, baked.ground, baked.water, baked.stream, baked.waterfall]);
     const faces = mesh.indices.length / 3;
     const header = [
       'ply',
@@ -1089,10 +1335,32 @@
     return { min: [min], max: [max] };
   }
 
+  function waterMaterial(name, alpha, roughness) {
+    return {
+      name,
+      pbrMetallicRoughness: {
+        baseColorFactor: [1, 1, 1, alpha],
+        metallicFactor: 0,
+        roughnessFactor: roughness
+      },
+      alphaMode: 'BLEND',
+      doubleSided: true
+    };
+  }
+
   function buildGLTFDocument(baked, embed) {
     const builder = createBufferBuilder();
     const bufferViews = [];
     const accessors = [];
+    const materials = [{
+      name: 'Fieldwork vertex colours',
+      pbrMetallicRoughness: {
+        baseColorFactor: [1, 1, 1, 1],
+        metallicFactor: 0,
+        roughnessFactor: 0.88
+      },
+      doubleSided: true
+    }];
 
     function accessor(array, type, componentType, count, target, bounds) {
       const bytes = bytesOf(array);
@@ -1144,6 +1412,16 @@
 
     const primitives = [primitive(baked.blades, 0, true)];
     if (baked.ground) primitives.push(primitive(baked.ground, 0, false));
+    const extra = [
+      [baked.water, 'Fieldwork water', 0.86, 0.08],
+      [baked.stream, 'Fieldwork stream', 0.88, 0.12],
+      [baked.waterfall, 'Fieldwork waterfall', 0.90, 0.35]
+    ];
+    for (const [part, name, alpha, roughness] of extra) {
+      if (!part) continue;
+      primitives.push(primitive(part, materials.length, false));
+      materials.push(waterMaterial(name, alpha, roughness));
+    }
 
     const mesh = { name: baked.scene.name, primitives };
     const animations = [];
@@ -1179,15 +1457,7 @@
       scenes: [{ nodes: [0], name: baked.scene.name }],
       nodes: [{ mesh: 0, name: baked.scene.name }],
       meshes: [mesh],
-      materials: [{
-        name: 'Fieldwork vertex colours',
-        pbrMetallicRoughness: {
-          baseColorFactor: [1, 1, 1, 1],
-          metallicFactor: 0,
-          roughnessFactor: 0.88
-        },
-        doubleSided: true
-      }],
+      materials,
       accessors,
       bufferViews,
       buffers: [buffer]
@@ -1393,6 +1663,9 @@
     prepareBlades,
     buildBladeMesh,
     buildGround,
+    buildPondMesh,
+    buildStreamMesh,
+    buildWaterfallMesh,
     bakeScene,
     mergeMeshes,
     buildOBJ,

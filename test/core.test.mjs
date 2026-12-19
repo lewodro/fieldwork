@@ -138,6 +138,61 @@ test('OBJ, PLY, glTF and GLB exports contain usable geometry', () => {
   assert.equal(new DataView(glb.buffer).getUint32(4, true), 2);
 });
 
+test('water and waterfall scenes bake pond, stream and waterfall meshes into exports', () => {
+  const dry = core.bakeScene(core.presetScene('morning-meadow'), { blades: 60, ground: true });
+  assert.equal(dry.water, null);
+  assert.equal(dry.stream, null);
+  assert.equal(dry.waterfall, null);
+  assert.equal(core.buildGLTF(dry).meshes[0].primitives.length, 2);
+  assert.equal(core.buildGLTF(dry).materials.length, 1);
+
+  const pond = core.bakeScene(core.presetScene('quiet-pond'), { blades: 60, ground: true });
+  assert.ok(pond.water && pond.water.count > 100);
+  assert.equal(pond.stream, null);
+  assert.equal(pond.waterfall, null);
+  assert.equal(pond.meta.water, true);
+  const pondDoc = core.buildGLTF(pond);
+  assert.equal(pondDoc.meshes[0].primitives.length, 3);
+  assert.deepEqual(pondDoc.materials.map((m) => m.name), ['Fieldwork vertex colours', 'Fieldwork water']);
+  assert.equal(pondDoc.materials[1].alphaMode, 'BLEND');
+  assert.deepEqual(pondDoc.meshes[0].primitives.map((p) => p.material), [0, 0, 1]);
+
+  const falls = core.bakeScene(core.presetScene('mountain-falls'), { blades: 60, ground: true });
+  assert.ok(falls.water && falls.stream && falls.waterfall);
+  assert.equal(falls.meta.waterfall, true);
+  const parts = [falls.blades, falls.ground, falls.water, falls.stream, falls.waterfall];
+  assert.equal(falls.meta.vertices, parts.reduce((sum, m) => sum + m.count, 0));
+  assert.equal(falls.meta.triangles, parts.reduce((sum, m) => sum + m.indices.length, 0) / 3);
+  for (let i = 0; i < falls.water.count; i++) {
+    assert.ok(core.pondMask(falls.water.positions[i * 3], falls.water.positions[i * 3 + 2]) > 0);
+  }
+  const doc = core.buildGLTF(falls);
+  assert.equal(doc.meshes[0].primitives.length, 5);
+  assert.deepEqual(doc.materials.map((m) => m.name), [
+    'Fieldwork vertex colours', 'Fieldwork water', 'Fieldwork stream', 'Fieldwork waterfall'
+  ]);
+  assert.deepEqual(doc.meshes[0].primitives.map((p) => p.material), [0, 0, 1, 2, 3]);
+  assert.ok(doc.meshes[0].primitives.every((p) => p.targets === undefined));
+  for (const material of doc.materials.slice(1)) assert.equal(material.alphaMode, 'BLEND');
+
+  const glb = core.buildGLB(falls);
+  const jsonLen = new DataView(glb.buffer).getUint32(12, true);
+  const glbDoc = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + jsonLen)));
+  assert.equal(glbDoc.meshes[0].primitives.length, 5);
+  assert.equal(glbDoc.materials.length, 4);
+
+  const obj = core.buildOBJ(falls);
+  assert.equal((obj.match(/^v /gm) || []).length, falls.meta.vertices);
+  const plyHeader = new TextDecoder().decode(core.buildPLY(falls).subarray(0, 260));
+  assert.match(plyHeader, new RegExp('element vertex ' + falls.meta.vertices + '\\n'));
+
+  const animated = core.bakeScene(core.presetScene('mountain-falls'), { blades: 60, frames: 4, ground: true });
+  const animDoc = core.buildGLTF(animated);
+  assert.equal(animDoc.meshes[0].primitives.length, 5);
+  assert.equal(animDoc.meshes[0].primitives[0].targets.length, 4);
+  assert.ok(animDoc.meshes[0].primitives.slice(2).every((p) => !p.targets));
+});
+
 test('animated glTF gets one morph target per requested frame', () => {
   const baked = core.bakeScene(core.presetScene('moonlit-field'), {
     blades: 80, frames: 6, duration: 1.5, ground: false

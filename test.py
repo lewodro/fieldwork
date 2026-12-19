@@ -110,6 +110,20 @@ with sync_playwright() as pw:
         p.click('#glb')
     assert Path(dl.value.path()).read_bytes()[:4] == b'glTF'
 
+    # Water presets export their pond, stream and waterfall geometry.
+    p.click('[data-scene="9"]')
+    p.wait_for_timeout(200)
+    p.click('#export')
+    with p.expect_download(timeout=60000) as dl:
+        p.click('#glb')
+    data = Path(dl.value.path()).read_bytes()
+    assert data[:4] == b'glTF'
+    glb = json.loads(data[20:20 + struct.unpack('<I', data[12:16])[0]])
+    assert len(glb['meshes'][0]['primitives']) == 5
+    names = [m['name'] for m in glb['materials']]
+    assert 'Fieldwork water' in names and 'Fieldwork stream' in names and 'Fieldwork waterfall' in names
+    assert sum(1 for m in glb['materials'] if m.get('alphaMode') == 'BLEND') == 3
+
     # Immersive view and mobile layout.
     p.click('#focus')
     assert p.locator('canvas').bounding_box()['width'] == 980
