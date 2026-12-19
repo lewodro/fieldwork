@@ -10,8 +10,8 @@
 
 [Launch in your browser](https://lewodro.github.io/fieldwork/) or [start with lavender](https://lewodro.github.io/fieldwork/#mode=lavender&seed=18&wind=0.45&density=0.94&height=1.16). For offline use, unzip the download and open **index.html** in a browser. Keep **meadow.js** and **fieldwork-core.js** in the same folder. No server is required for the studio; `node bin/fieldwork.js serve` also serves it on `http://127.0.0.1:8080`.
 
-1. Pick one of the nine scene thumbnails under **Scenes**, or press **Shuffle** on the seed to grow a new landscape with the same settings.
-2. Shape the field with live controls: **Flora** (grass, wheat, lavender, reeds, fern, wildflowers), **Wind**, **Density**, **Height**, **Hills**, **Roughness**, **Sun height**, **Water** and **Light** (morning, noon, golden hour, dawn, dusk, night, storm). Drag across the field to bend stems.
+1. Pick one of the ten scene thumbnails under **Scenes**, or press **Shuffle** on the seed to grow a new landscape with the same settings.
+2. Shape the field with live controls: **Flora** (grass, wheat, lavender, reeds, fern, wildflowers), **Wind**, **Density**, **Height**, **Hills**, **Roughness**, **Sun height**, **Water**, **Waterfall** and **Light** (morning, noon, golden hour, dawn, dusk, night, storm). Drag across the field to bend stems.
 3. Use the corner icon for an immersive view. Press it again or hit Escape to return. Pause where you like the light.
 4. Save scenes by name in this browser, export/import scene JSON to move them between devices, or copy a share link that reopens the scene paused.
 5. Choose **Export** and pick an output below.
@@ -27,6 +27,7 @@
 | Wildflower rise | wildflowers | morning | Green stems with pink and cream blooms |
 | Moonlit field | grass | night | Cool moonlight, stars and deep shadow |
 | Quiet pond | grass | morning | A still pond in a soft green hollow |
+| Mountain falls | grass | morning | A waterfall pouring off a rocky escarpment |
 
 ### What you can export
 
@@ -73,9 +74,9 @@ node bin/fieldwork.js serve --port 8080
 | Command | Purpose |
 | --- | --- |
 | `build <preset\|scene.json>` | Bake a scene to `--out` (default `dist`). Formats: `gltf,glb,obj,ply,json,wind,html` or `all`. |
-| `new [preset]` | Write a scene JSON with optional overrides (`--flora`, `--seed`, `--wind`, `--density`, `--height`, `--hills`, `--roughness`, `--light`, `--sun`, `--water`, `--out`). |
+| `new [preset]` | Write a scene JSON with optional overrides (`--flora`, `--seed`, `--wind`, `--density`, `--height`, `--hills`, `--roughness`, `--light`, `--sun`, `--water`, `--fall`, `--out`). |
 | `validate <scene.json>` | Normalize and check a scene file, printing warnings; exits non-zero if the file is missing or not valid JSON. |
-| `list [--json]` | Print the nine presets, or the full schema tables as JSON. |
+| `list [--json]` | Print the ten presets, or the full schema tables as JSON. |
 | `serve` | Serve the studio and checkout over local HTTP (`--port`, `--host`). |
 | `info` | Print version, formats, flora and lighting options. |
 
@@ -139,7 +140,7 @@ Copy `meadow.js` next to your page. `window.meadow(canvas)` returns `render(scen
 </script>
 ```
 
-`flora`: `grass`, `wheat`, `lavender`, `reeds`, `fern`, `wildflowers`. `light`: `morning`, `noon`, `golden`, `dawn`, `dusk`, `night`, `storm`. Ranges: seed 1–99999, wind 0–2, density 0.2–1, height 0.5–1.5, hills/roughness 0–2, sun height 0.3–0.95, water 0–1. Render once at a fixed time for a still. Stop requesting frames when hidden. See [`examples/web/embed.html`](examples/web/embed.html) for an embeddable example.
+`flora`: `grass`, `wheat`, `lavender`, `reeds`, `fern`, `wildflowers`. `light`: `morning`, `noon`, `golden`, `dawn`, `dusk`, `night`, `storm`. Ranges: seed 1–99999, wind 0–2, density 0.2–1, height 0.5–1.5, hills/roughness 0–2, sun height 0.3–0.95, water and waterfall 0–1. Render once at a fixed time for a still. Stop requesting frames when hidden. See [`examples/web/embed.html`](examples/web/embed.html) for an embeddable example.
 
 ### Backwards compatibility
 
@@ -160,7 +161,7 @@ See also [Al-Ro's grass instancing demo](https://al-ro.github.io/projects/grass/
 ## Testing
 
 ```sh
-npm test                          # 15 Node tests: 10 core/exporter/CLI + 5 world server
+npm test                          # 16 Node tests: 11 core/exporter/CLI + 5 world server
 npm run test:core                 # core tests only
 npm run test:world                # world presence/chat tests only
 python3 -m pip install playwright && python3 -m playwright install chromium

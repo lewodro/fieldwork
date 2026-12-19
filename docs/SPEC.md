@@ -20,6 +20,7 @@ and this document should be updated.
   "light": "dusk",
   "sun": 0.74,
   "water": 0,
+  "fall": 0,
   "time": 0
 }
 ```
@@ -38,6 +39,7 @@ and this document should be updated.
 | `light` | string | see below | flora default | Also accepted as `lighting`. |
 | `sun` | number | 0.3–0.95 | preset sun Y | Screen-space sun height; `0.3` near horizon, `0.95` high. |
 | `water` | number | 0–1 | `0` | Pond fill. `0` leaves the terrain untouched; higher values carve the basin deeper and raise the water. |
+| `fall` | number | 0–1 | `0` | Waterfall. Raises the rocky escarpment behind the pond and feeds the stream and falls. `0` leaves the terrain untouched. |
 | `time` | number | 0–1e7 s | `0` | Bake or starting playback time. Also accepted as `t`. |
 
 Unknown fields are ignored. Out-of-range numbers are clamped. Unknown flora
@@ -69,8 +71,9 @@ height (`sun`) for Y and the preset X, scaled by `min(1, aspect)`.
 * Old hash links: `#mode=lavender&seed=18&t=2` work. `flora` wins over `mode`
   when both are present. `t` starts playback paused.
 * Old local storage: `fieldwork-v1` contains
-  `[mode, seed, wind, density, height, time]` or the seven-element
-  `[mode, seed, wind, density, height, time, water]`. On first load it is
+  `[mode, seed, wind, density, height, time]`, the seven-element
+  `[mode, seed, wind, density, height, time, water]`, or the eight-element
+  form ending in `fall`. On first load it is
   migrated into `fieldwork-v2.current` without deleting the old slot.
 * `fieldwork-v2` shape:
   `{ version: 2, current: entry|null, saves: entry[] }`, where each entry is
@@ -79,8 +82,8 @@ height (`sun`) for Y and the preset X, scaled by `min(1, aspect)`.
 ### Hash parameters
 
 `flora` (or `mode`), `seed`, `wind`, `density`, `height`, `hills`, `rough`,
-`light`, `sun`, `water`, `t`. The studio writes `flora` and reads both spellings.
-`water` is only written when it is above zero, so old links are unchanged.
+`light`, `sun`, `water`, `fall`, `t`. The studio writes `flora` and reads both spellings.
+`water` and `fall` are only written when above zero, so old links are unchanged.
 
 ## Coordinate system and units
 
@@ -127,12 +130,26 @@ function noise2(x, y) {
 ## Terrain
 
 ```js
-const POND = { x: 0.15, z: 4.4, rx: 2.3, rz: 1.5, depth: 0.62 };
+const POND = { x: 0.15, z: 4.05, rx: 2.5, rz: 1.75, depth: 1.35, fallLift: 1.3 };
 function pondMask(x, z) {
   const qx = (x - POND.x) / POND.rx, qz = (z - POND.z) / POND.rz;
-  return 1 - smoothstep(0.35, 1, Math.sqrt(qx * qx + qz * qz));
+  return 1 - smoothstep(0.45, 1, Math.sqrt(qx * qx + qz * qz));
 }
-function terrainHeight(x, z, seed, terrain, water = 0) {
+function cliffLine(x) {
+  const dx = x - POND.x;
+  return POND.z + 1.15 + 0.28 * Math.sin(dx * 1.3 + 0.5) + 0.10 * Math.sin(dx * 3.1 + 1.2);
+}
+function plateau(x, z) {
+  const t = z - cliffLine(x);
+  const width = 1 - smoothstep(2.4, 4.4, Math.abs(x - POND.x));
+  return smoothstep(-0.32, 0.34, t) * width;
+}
+function streamMask(x, z) {
+  const d = z - (cliffLine(POND.x) + 0.30);
+  const band = smoothstep(0, 0.25, d) * (1 - smoothstep(3, 3.6, d));
+  return band * (1 - smoothstep(0.16, 0.34, Math.abs(x - (POND.x + 0.22 * Math.sin(d * 1.6)))));
+}
+function terrainHeight(x, z, seed, terrain, water = 0, fall = 0) {
   const hills = terrain?.hills ?? 1;
   const rough = terrain?.roughness ?? 1;
   let h = hills * (
@@ -145,19 +162,25 @@ function terrainHeight(x, z, seed, terrain, water = 0) {
   );
   h += (rough - 1) * 0.035 * Math.sin(x * 2.7 + z * 3.1 + seed);
   if (water > 0) h -= POND.depth * water * pondMask(x, z);
+  if (fall > 0) h += POND.fallLift * fall * plateau(x, z);
   return h;
 }
 function pondLevel(x, z, seed, terrain, water) {
   if (!(water > 0)) return -Infinity;
-  return terrainHeight(x ?? POND.x, z ?? POND.z, seed, terrain, 0) - 0.06 * water;
+  return terrainHeight(x ?? POND.x, z ?? POND.z, seed, terrain, 0, 0) - 0.10 * water;
 }
 ```
 
-The pond is a shallow bowl centred at `(0.15, 4.4)` with radii `(2.3, 1.5)`.
-The renderer draws the water surface only where `pondLevel > terrainHeight`.
-Blades whose root is below the water table are shortened to zero at the
-surface, and ground near the waterline is tinted wet. `water` defaults to `0`,
-so existing seeds and links keep their exact terrain.
+The pond is a bowl centred at `(0.15, 4.05)` with radii `(2.5, 1.75)` that
+carves up to `1.35 × water` below the field. The waterfall lifts a rocky
+plateau behind it (`cliffLine(x)` runs across `z ≈ 5.2`) and a narrow stream
+feeds the drop. The renderer draws the flat water surface at `pondLevel`, with
+refraction of the scene, planar reflections, Beer-Lambert absorption, bed
+caustics, shoreline and impact foam, sun glitter and wind waves. Blades rooted
+below the water table are shortened to the surface and the cliff band is kept
+bare. Ground near the waterline is tinted wet and receives caustics. `water`
+and `fall` default to `0`, so existing seeds and links keep their exact
+terrain.
 
 ## Wind model (`fieldwork-wind-v1`)
 
@@ -228,7 +251,12 @@ Profile fields (full table in `fieldwork-core.js`): `root`, `tipA`, `tipB`,
 flower = b >= 0.48 ? 1 : 0;
 let h = (0.22 + 0.23 * a + 0.105 * patchiness) * scene.height * profile.height;
 if (profile.flowerScale > 0) h *= 0.92 + 0.32 * flower;
-h *= 1 - smoothstep(0, 0.045, pondLevel() - terrain(x, z)) * step(0.0001, scene.water);
+const ct = z - cliffLine(x);
+const cliffBand = (1 - smoothstep(2.4, 4.4, Math.abs(x - POND.x)))
+  * smoothstep(-0.42, -0.16, ct) * (1 - smoothstep(0.16, 0.40, ct)) * (fall > 0.02 ? 1 : 0);
+h *= 1 - smoothstep(0, 0.045, pondLevel() - terrainHeight(x, z)) * pondMask(x, z) * (water > 0.0001 ? 1 : 0);
+h *= 1 - cliffBand;
+h *= 1 - streamMask(x, z) * smoothstep(0.02, 0.25, fall);
 
 let width = (0.004 + 0.006 * b + 0.00065 * z) * (1 - v * v) * profile.width;
 if (profile.head > 0) {

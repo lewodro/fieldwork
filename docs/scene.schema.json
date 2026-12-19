@@ -80,6 +80,13 @@
       "default": 0,
       "description": "Pond fill. 0 leaves the terrain untouched."
     },
+    "fall": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0,
+      "description": "Waterfall. 0 leaves the terrain untouched."
+    },
     "time": {
       "type": "number",
       "minimum": 0,

@@ -37,7 +37,7 @@ small,output{font:12px ui-monospace,Menlo,monospace}
 footer{margin:0;background:var(--paper);padding:18px;border:1px solid var(--line);border-radius:20px;overflow:auto;min-height:0;scrollbar-width:thin}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 6px}
 .grid button{display:block;text-align:left;padding:0;border:none;font-size:12.5px;background:none;font-weight:500;line-height:1.25}
-.grid button:before{content:'';display:block;aspect-ratio:2;background:url(presets.jpg) center var(--pos)/100% 900%;border-radius:9px;margin:0 0 6px;transition:filter .15s}
+.grid button:before{content:'';display:block;aspect-ratio:2;background:url(presets.jpg) center var(--pos)/100% 1000%;border-radius:9px;margin:0 0 6px;transition:filter .15s}
 .grid button:hover:before{filter:brightness(1.08)}
 .grid button[aria-pressed=true]:before{outline:2px solid var(--ink);outline-offset:2px}
 .grid button[aria-pressed=true]{font-weight:bold}
@@ -114,14 +114,15 @@ body.focus .bar{padding-bottom:14px}
   <div class="row"><h2>Scenes</h2><button id="surprise" title="Random preset and seed">Surprise me</button></div>
   <div class="grid" id="scenes">
    <button data-scene="0" style="--pos:0%">Morning meadow</button>
-   <button data-scene="1" style="--pos:12.5%">Golden wheat</button>
-   <button data-scene="2" style="--pos:25%">Lavender dusk</button>
-   <button data-scene="3" style="--pos:37.5%">Windswept hills</button>
-   <button data-scene="4" style="--pos:50%">Reed marsh</button>
-   <button data-scene="5" style="--pos:62.5%">Fern hollow</button>
-   <button data-scene="6" style="--pos:75%">Wildflower rise</button>
-   <button data-scene="7" style="--pos:87.5%">Moonlit field</button>
-   <button data-scene="8" style="--pos:100%">Quiet pond</button>
+   <button data-scene="1" style="--pos:10%">Golden wheat</button>
+   <button data-scene="2" style="--pos:20%">Lavender dusk</button>
+   <button data-scene="3" style="--pos:30%">Windswept hills</button>
+   <button data-scene="4" style="--pos:40%">Reed marsh</button>
+   <button data-scene="5" style="--pos:50%">Fern hollow</button>
+   <button data-scene="6" style="--pos:60%">Wildflower rise</button>
+   <button data-scene="7" style="--pos:70%">Moonlit field</button>
+   <button data-scene="8" style="--pos:80%">Quiet pond</button>
+   <button data-scene="9" style="--pos:90%">Mountain falls</button>
   </div>
   <hr>
   <div class="row"><h2>Shape it</h2><button id="reset">↺ Reset</button></div>
@@ -137,6 +138,7 @@ body.focus .bar{padding-bottom:14px}
    <label>Roughness<output></output><input data-key="roughness" type="range" min="0" max="200" step="1" aria-label="Roughness"></label>
    <label>Sun height<output></output><input data-key="sun" type="range" min="30" max="95" step="1" aria-label="Sun height"></label>
    <label>Water<output></output><input data-key="water" type="range" min="0" max="100" step="1" aria-label="Water"></label>
+   <label>Waterfall<output></output><input data-key="fall" type="range" min="0" max="100" step="1" aria-label="Waterfall"></label>
   </section>
   <label>Light<select id="light">
    <option value="morning">Morning</option><option value="noon">Noon</option><option value="golden">Golden hour</option>
@@ -199,7 +201,7 @@ let running = !params.has('t') && !reduced.matches
 
 function fingerprint(scene) {
  const s = core.normalizeScene(scene).scene
- return JSON.stringify([s.flora, s.seed, s.wind, s.density, s.height, s.terrain.hills, s.terrain.roughness, s.light, s.sun, s.water])
+ return JSON.stringify([s.flora, s.seed, s.wind, s.density, s.height, s.terrain.hills, s.terrain.roughness, s.light, s.sun, s.water, s.fall])
 }
 
 function loadStore() {
@@ -232,7 +234,7 @@ function sceneFromHash() {
   flora: params.get('flora') || params.get('mode'),
   seed: params.get('seed'), wind: params.get('wind'), density: params.get('density'),
   height: params.get('height'), hills: params.get('hills'), roughness: params.get('rough'),
-  light: params.get('light'), sun: params.get('sun'), water: params.get('water'),
+  light: params.get('light'), sun: params.get('sun'), water: params.get('water'), fall: params.get('fall'),
   time: params.has('t') ? params.get('t') : undefined
  }).scene
 }
@@ -382,6 +384,12 @@ if (draw) {
    const value = Number(input.value) / 100
    if (key === 'hills' || key === 'roughness') state.terrain[key] = value
    else state[key] = value
+   if (key === 'fall' && value > 0 && state.water === 0) {
+    state.water = 0.5
+    const water = $('[data-key=water]')
+    water.value = 50
+    water.parentElement.querySelector('output').value = '50%'
+   }
    input.parentElement.querySelector('output').value = formatSlider(key, value)
    dirty = true
    const index = activePreset()
