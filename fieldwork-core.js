@@ -36,6 +36,10 @@
       flowerOn: 0,
       flowerScale: 0,
       head: 0,
+      headStart: 0.7,
+      headEnd: 1.0,
+      flowerStart: 0.48,
+      flowerEnd: 0.75,
       grain: 0,
       width: 1,
       height: 1,
@@ -55,6 +59,10 @@
       flowerOn: 0,
       flowerScale: 1,
       head: 2.7,
+      headStart: 0.68,
+      headEnd: 0.98,
+      flowerStart: 0.48,
+      flowerEnd: 0.75,
       grain: 0.16,
       width: 1,
       height: 1,
@@ -65,77 +73,93 @@
     },
     lavender: {
       label: 'Lavender',
-      root: [0.065, 0.065, 0.14],
-      tipA: [0.38, 0.52, 0.39],
-      tipB: [0.38, 0.52, 0.39],
+      root: [0.055, 0.055, 0.13],
+      tipA: [0.32, 0.44, 0.36],
+      tipB: [0.32, 0.44, 0.36],
       tipMode: 0,
-      flowerA: [0.39, 0.20, 0.66],
-      flowerB: [0.88, 0.64, 1.0],
+      flowerA: [0.30, 0.14, 0.54],
+      flowerB: [0.76, 0.52, 0.94],
       flowerOn: 1,
       flowerScale: 1,
       head: 2.7,
+      headStart: 0.68,
+      headEnd: 0.98,
+      flowerStart: 0.48,
+      flowerEnd: 0.75,
       grain: 0.16,
       width: 1,
       height: 1,
       arch: 1,
       spread: 1,
-      glow: [1.0, 0.88, 0.54],
+      glow: [0.86, 0.74, 0.48],
       defaultLight: 'dusk'
     },
     reeds: {
       label: 'Reeds',
-      root: [0.10, 0.12, 0.06],
-      tipA: [0.32, 0.38, 0.16],
-      tipB: [0.72, 0.78, 0.34],
+      root: [0.075, 0.10, 0.045],
+      tipA: [0.20, 0.30, 0.12],
+      tipB: [0.46, 0.58, 0.26],
       tipMode: 1,
-      flowerA: [0.34, 0.22, 0.12],
-      flowerB: [0.62, 0.46, 0.26],
+      flowerA: [0.26, 0.15, 0.07],
+      flowerB: [0.54, 0.36, 0.17],
       flowerOn: 1,
       flowerScale: 1,
-      head: 1.1,
+      head: 5.0,
+      headStart: 0.56,
+      headEnd: 0.9,
+      flowerStart: 0.56,
+      flowerEnd: 0.9,
       grain: 0.12,
-      width: 0.55,
-      height: 1.5,
-      arch: 0.45,
-      spread: 0.3,
+      width: 0.4,
+      height: 2.1,
+      arch: 0.25,
+      spread: 0.15,
       glow: [1.0, 0.90, 0.60],
       defaultLight: 'dawn'
     },
     fern: {
       label: 'Fern',
-      root: [0.03, 0.09, 0.05],
-      tipA: [0.16, 0.42, 0.18],
-      tipB: [0.42, 0.70, 0.26],
+      root: [0.02, 0.07, 0.04],
+      tipA: [0.10, 0.34, 0.14],
+      tipB: [0.34, 0.62, 0.22],
       tipMode: 1,
       flowerA: [0.20, 0.50, 0.22],
       flowerB: [0.55, 0.78, 0.30],
       flowerOn: 0,
       flowerScale: 0,
       head: 0,
+      headStart: 0.7,
+      headEnd: 1.0,
+      flowerStart: 0.48,
+      flowerEnd: 0.75,
       grain: 0,
-      width: 2.6,
-      height: 0.75,
-      arch: 1.8,
-      spread: 1.8,
-      glow: [0.70, 1.0, 0.60],
+      width: 10,
+      height: 0.58,
+      arch: 2.4,
+      spread: 2.6,
+      glow: [0.60, 1.0, 0.50],
       defaultLight: 'noon'
     },
     wildflowers: {
       label: 'Wildflowers',
       root: [0.04, 0.10, 0.05],
-      tipA: [0.20, 0.48, 0.18],
-      tipB: [0.62, 0.80, 0.30],
+      tipA: [0.16, 0.42, 0.16],
+      tipB: [0.42, 0.68, 0.26],
       tipMode: 1,
-      flowerA: [0.86, 0.28, 0.32],
-      flowerB: [1.0, 0.86, 0.38],
+      flowerA: [0.86, 0.34, 0.72],
+      flowerB: [0.98, 0.92, 0.72],
       flowerOn: 1,
       flowerScale: 1,
-      head: 1.4,
+      head: 3.2,
+      headStart: 0.55,
+      headEnd: 0.9,
+      flowerStart: 0.35,
+      flowerEnd: 0.68,
       grain: 0.10,
-      width: 1,
-      height: 0.9,
-      arch: 1,
-      spread: 1,
+      width: 1.1,
+      height: 0.85,
+      arch: 1.1,
+      spread: 1.2,
       glow: [1.0, 0.90, 0.58],
       defaultLight: 'morning'
     }
@@ -211,13 +235,13 @@
     },
     night: {
       label: 'Night',
-      air: [0.13, 0.19, 0.31],
+      air: [0.16, 0.22, 0.34],
       zenith: [0.015, 0.025, 0.08],
       hill: [0.02, 0.04, 0.07],
       sun: [0.68, 0.86],
       sunColor: [0.72, 0.80, 1.0],
-      sunI: 0.45,
-      ambient: 0.22,
+      sunI: 0.55,
+      ambient: 0.3,
       fog: 1.3,
       stars: 1.0
     },
@@ -547,7 +571,7 @@
 
     if (profile.flowerOn && flower) {
       const flowerColor = mix3(profile.flowerA, profile.flowerB, a);
-      color = mix3(color, flowerColor, smoothstep(0.48, 0.75, v));
+      color = mix3(color, flowerColor, smoothstep(profile.flowerStart, profile.flowerEnd, v));
     }
 
     const tint = 0.71 + 0.36 * b + 0.14 * a + 0.22 * Math.max(0, gust) * v * scene.wind;
@@ -606,7 +630,11 @@
       for (let level = 0; level < levels; level++) {
         const v = level / segments;
         let width = (0.004 + 0.006 * blade.b + 0.00065 * blade.z) * (1 - v * v) * profile.width;
-        if (profile.head > 0) width *= 1 + flower * (v >= 0.7 ? 1 : 0) * profile.head;
+        if (profile.head > 0) {
+          width *= 1 + flower * profile.head
+            * smoothstep(profile.headStart, profile.headStart + 0.12, v)
+            * (1 - smoothstep(profile.headEnd - 0.12, profile.headEnd, v));
+        }
 
         for (let sideIndex = 0; sideIndex < 2; sideIndex++) {
           const side = sideIndex === 0 ? -1 : 1;
