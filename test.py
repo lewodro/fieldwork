@@ -1,41 +1,135 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
+import json
+import os
+import struct
+from tempfile import TemporaryDirectory
+
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path=__import__('os').getenv('CHROME'),args=['--no-sandbox','--enable-unsafe-swiftshader'])
- p=b.new_page(viewport={'width':980,'height':620})
- errors=[]; p.on('pageerror',lambda e:errors.append(e))
- p.goto(Path('index.html').resolve().as_uri()+'#t=2')
- p.wait_for_timeout(500)
- p.screenshot(path='/tmp/view.png')
- for m in ['grass','lavender','wheat']:
-  p.select_option('footer select',m)
-  p.wait_for_timeout(150)
-  p.click('#export')
-  p.select_option('#size','1080x1080')
-  with p.expect_download(timeout=30000) as dl:p.click('#png')
-  assert dl.value.path().stat().st_size>10000
-  import struct
-  assert struct.unpack('>II',dl.value.path().read_bytes()[16:24])==(1080,1080)
- for action in ['[data-scene="2"]','#save','#reset','#restore']:
-  p.click(action)
- assert p.input_value('footer select')=='lavender'
- p.click('#focus')
- assert p.locator('canvas').bounding_box()['width']==980
- p.keyboard.press('Escape')
- assert p.locator('footer').is_visible()
- p.set_viewport_size({'width':390,'height':760})
- p.click('#seed')
- p.screenshot(path='/tmp/mobile.png')
- assert p.evaluate('document.body.scrollWidth<=innerWidth')
- from tempfile import TemporaryDirectory
- with TemporaryDirectory() as folder:
-  p.click('#export')
-  with p.expect_download() as dl:p.click('#html')
-  out=Path(folder)/'scene.html'
-  dl.value.save_as(out)
-  p.emulate_media(reduced_motion='reduce')
-  p.goto(out.as_uri())
-  assert p.evaluate("document.querySelector('canvas').toDataURL().length>10000")
-  assert p.locator('button').count()==0
- assert not errors,errors
- b.close()
+    b = pw.chromium.launch(
+        executable_path=os.getenv('CHROME'),
+        args=['--no-sandbox', '--enable-unsafe-swiftshader'],
+    )
+    p = b.new_page(viewport={'width': 980, 'height': 620}, accept_downloads=True)
+    errors = []
+    p.on('pageerror', lambda e: errors.append(e))
+
+    # Old links keep working: mode, seed and a paused time.
+    p.goto(Path('index.html').resolve().as_uri() + '#mode=lavender&seed=18&wind=0.45&t=2')
+    p.wait_for_timeout(600)
+    assert p.input_value('footer select') == 'lavender'
+    assert p.input_value('#light') == 'dusk'
+    assert p.input_value('[data-key=wind]') == '45'
+    p.screenshot(path='/tmp/view.png')
+
+    # The renderer and the core stay in sync.
+    sync = p.evaluate("""() => {
+      const core = window.Fieldwork, r = window.meadow.flora;
+      const keys = Object.keys(core.FLORA).sort();
+      return {
+        sameKeys: keys.join(',') === Object.keys(r).sort().join(','),
+        same: keys.every((k) => JSON.stringify(r[k].root) === JSON.stringify(core.FLORA[k].root)
+          && r[k].head === core.FLORA[k].head && r[k].width === core.FLORA[k].width
+          && r[k].height === core.FLORA[k].height && r[k].arch === core.FLORA[k].arch)
+      };
+    }""")
+    assert sync == {'sameKeys': True, 'same': True}, sync
+
+    # Every preset renders and updates the controls.
+    for index in range(8):
+        p.click(f'[data-scene="{index}"]')
+        p.wait_for_timeout(80)
+        assert p.get_attribute(f'[data-scene="{index}"]', 'aria-pressed') == 'true'
+    assert p.input_value('#plant') == 'grass'
+
+    # Shape and light controls drive the scene.
+    p.select_option('#plant', 'lavender')
+    p.select_option('#light', 'night')
+    p.locator('[data-key=wind]').evaluate("el => { el.value = 150; el.dispatchEvent(new Event('input', {bubbles: true})) }")
+    assert p.input_value('[data-key=wind]') == '150'
+    assert p.inner_text('#title').startswith('Custom')
+    p.click('#reset')
+
+    # PNG exports at exact dimensions for each legacy plant.
+    for m in ['grass', 'lavender', 'wheat']:
+        p.select_option('footer select', m)
+        p.wait_for_timeout(120)
+        p.click('#export')
+        p.select_option('#size', '1080x1080')
+        with p.expect_download(timeout=30000) as dl:
+            p.click('#png')
+        assert dl.value.path().stat().st_size > 10000
+        assert struct.unpack('>II', dl.value.path().read_bytes()[16:24]) == (1080, 1080)
+
+    # Save, reset and restore.
+    for action in ['[data-scene="2"]', '#save', '#reset', '#restore']:
+        p.click(action)
+    assert p.input_value('footer select') == 'lavender'
+
+    # Named saves stay in local storage.
+    p.once('dialog', lambda d: d.accept('Test save'))
+    p.click('#saveAs')
+    p.wait_for_timeout(100)
+    assert 'Test save' in p.inner_text('#saves')
+
+    # Export and re-import a portable scene JSON.
+    with TemporaryDirectory() as folder:
+        p.click('#export')
+        with p.expect_download() as dl:
+            p.click('#sceneJson')
+        scene_json = Path(folder) / 'scene.json'
+        dl.value.save_as(scene_json)
+        scene = json.loads(scene_json.read_text())
+        assert scene['flora'] == 'lavender' and scene['version'] == 2
+
+        p.click('#reset')
+        p.set_input_files('#file', str(scene_json))
+        p.wait_for_function("document.querySelector('#plant').value === 'lavender'", timeout=20000)
+        assert p.input_value('footer select') == 'lavender'
+        assert p.input_value('#light') == 'dusk'
+
+    # Engine files: glTF, GLB and OBJ.
+    p.click('#export')
+    with p.expect_download(timeout=60000) as dl:
+        p.click('#gltf')
+    gltf = json.loads(Path(dl.value.path()).read_text())
+    assert gltf['asset']['version'] == '2.0'
+    assert gltf['meshes'][0]['primitives'][0]['attributes']['COLOR_0'] >= 0
+
+    p.click('#export')
+    with p.expect_download(timeout=60000) as dl:
+        p.click('#obj')
+    obj = Path(dl.value.path()).read_text(errors='ignore')
+    assert obj.startswith('# Fieldwork')
+    assert '\nf ' in obj
+
+    p.click('#export')
+    with p.expect_download(timeout=60000) as dl:
+        p.click('#glb')
+    assert Path(dl.value.path()).read_bytes()[:4] == b'glTF'
+
+    # Immersive view and mobile layout.
+    p.click('#focus')
+    assert p.locator('canvas').bounding_box()['width'] == 980
+    p.keyboard.press('Escape')
+    assert p.locator('footer').is_visible()
+    p.set_viewport_size({'width': 390, 'height': 760})
+    p.click('#seed')
+    p.screenshot(path='/tmp/mobile.png')
+    assert p.evaluate('document.body.scrollWidth<=innerWidth')
+
+    # Standalone HTML works offline, respects reduced motion and has no buttons.
+    with TemporaryDirectory() as folder:
+        p.click('#export')
+        with p.expect_download() as dl:
+            p.click('#html')
+        out = Path(folder) / 'scene.html'
+        dl.value.save_as(out)
+        p.emulate_media(reduced_motion='reduce')
+        p.goto(out.as_uri())
+        assert p.evaluate("document.querySelector('canvas').toDataURL().length>10000")
+        assert p.locator('button').count() == 0
+
+    assert not errors, errors
+    b.close()
+    print('browser smoke test passed')
