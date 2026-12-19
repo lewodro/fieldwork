@@ -21,11 +21,15 @@
     "bin",
     "docs",
     "examples",
+    "world",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test test/core.test.mjs",
+    "test": "node --test test/core.test.mjs world/test/server.test.mjs",
+    "test:core": "node --test test/core.test.mjs",
+    "test:world": "node --test world/test/server.test.mjs",
+    "world": "node world/server.js",
     "presets": "python3 tools/shoot-presets.py",
     "serve": "node bin/fieldwork.js serve"
   },
@@ -37,7 +41,8 @@
     "wind",
     "grass",
     "terrain",
-    "webgl"
+    "webgl",
+    "multiplayer"
   ],
   "engines": {
     "node": ">=18"
