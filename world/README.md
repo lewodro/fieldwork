@@ -59,7 +59,7 @@ docker run --rm -p 8787:8787 fieldwork-world
 | --- | --- | --- |
 | `PORT` | `8787` | HTTP port. |
 | `HOST` | `0.0.0.0` | Bind address. |
-| `WORLD_PRESET` | `lavender-dusk` | Any Fieldwork preset slug (`morning-meadow`, `golden-wheat`, `lavender-dusk`, `windswept-hills`, `reed-marsh`, `fern-hollow`, `wildflower-rise`, `moonlit-field`). |
+| `WORLD_PRESET` | `lavender-dusk` | Any Fieldwork preset slug (`morning-meadow`, `golden-wheat`, `lavender-dusk`, `windswept-hills`, `reed-marsh`, `fern-hollow`, `wildflower-rise`, `moonlit-field`, `quiet-pond`). The world does not draw pond water yet, so `quiet-pond` shows its carved hollow without a water surface. |
 | `WORLD_NAME` | `The Luminous Meadow` | Name shown in the world header. |
 | `WORLD_SEED` | preset seed | Integer seed for terrain and placement. |
 | `WORLD_WIND` | `0.55` | Wind strength (0–2) for the field sway. |

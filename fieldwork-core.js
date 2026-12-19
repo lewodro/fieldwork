@@ -323,6 +323,15 @@
         name: 'Moonlit field', flora: 'grass', seed: 517, wind: 0.5, density: 0.8,
         height: 1, terrain: { hills: 1.2, roughness: 1 }, light: 'night', sun: 0.86
       }
+    },
+    {
+      slug: 'quiet-pond',
+      name: 'Quiet pond',
+      scene: {
+        name: 'Quiet pond', flora: 'grass', seed: 12345, wind: 0.5, density: 0.92,
+        height: 1.02, terrain: { hills: 1, roughness: 1 }, light: 'morning', sun: 0.768,
+        water: 0.85
+      }
     }
   ];
 
@@ -333,9 +342,23 @@
     height: 1,
     hills: 1,
     roughness: 1,
+    water: 0,
     sun: null,
     time: 0
   };
+
+  /*
+   * The pond. `water` is a 0..1 scene value; at 0 the terrain is untouched.
+   * The basin is carved from the same terrain function the shader and the
+   * baker use, so exported geometry and the studio agree.
+   */
+  const POND = { x: 0.15, z: 4.4, rx: 2.3, rz: 1.5, depth: 0.62 };
+
+  function pondMask(x, z) {
+    const qx = (x - POND.x) / POND.rx;
+    const qz = (z - POND.z) / POND.rz;
+    return 1 - smoothstep(0.35, 1, Math.sqrt(qx * qx + qz * qz));
+  }
 
   function clamp(value, min, max) {
     return value < min ? min : value > max ? max : value;
@@ -393,7 +416,8 @@
       wind: value[2],
       density: value[3],
       height: value[4],
-      time: value[5]
+      time: value[5],
+      water: value[6]
     };
   }
 
@@ -450,6 +474,7 @@
 
     const sun = number(source.sun !== undefined ? source.sun : source.sunHeight, 0.3, 0.95, LIGHTING[light].sun[1]);
     const time = number(source.time !== undefined ? source.time : source.t, 0, 1e7, DEFAULTS.time);
+    const water = number(source.water, 0, 1, DEFAULTS.water);
 
     const name = typeof source.name === 'string' && source.name.trim()
       ? source.name.trim().slice(0, 80)
@@ -467,6 +492,7 @@
         terrain: { hills, roughness },
         light,
         sun,
+        water,
         time
       },
       warnings
@@ -513,7 +539,7 @@
     return mix(mix(a, b, fx), mix(c, d, fx), fy);
   }
 
-  function terrainHeight(x, z, seed, terrain) {
+  function terrainHeight(x, z, seed, terrain, water) {
     const hills = terrain && terrain.hills !== undefined ? terrain.hills : 1;
     const roughness = terrain && terrain.roughness !== undefined ? terrain.roughness : 1;
     let value = hills * (
@@ -525,7 +551,18 @@
       )
     );
     value += (roughness - 1) * 0.035 * Math.sin(x * 2.7 + z * 3.1 + seed);
+    const level = number(water, 0, 1, 0);
+    if (level > 0) value -= POND.depth * level * pondMask(x, z);
     return value;
+  }
+
+  function pondLevel(x, z, seed, terrain, water) {
+    const level = number(water, 0, 1, 0);
+    if (level <= 0) return -Infinity;
+    const cx = x !== undefined ? x : POND.x;
+    const cz = z !== undefined ? z : POND.z;
+    const base = terrainHeight(cx, cz, seed, terrain, 0);
+    return base - 0.06 * level;
   }
 
   /*
@@ -554,7 +591,7 @@
       const b = hash2(kx + 4.9, ky + 4.9);
       const z = 1.05 * Math.exp(3.65 * s);
       const px = (r - 0.5) * (aspect * z / 1.08 + 1.8);
-      const py = terrainHeight(px, z, seed, scene.terrain);
+      const py = terrainHeight(px, z, seed, scene.terrain, scene.water);
       const patchiness = noise2(px * 0.51 + seed, z * 0.8 + seed);
       blades[id] = { id, px, py, z, a, b, patchiness };
     }
@@ -690,7 +727,7 @@
       const z = mix(z0, z1, row / rows);
       for (let col = 0; col <= cols; col++) {
         const x = mix(x0, x1, col / cols);
-        const y = terrainHeight(x, z, scene.seed, scene.terrain);
+        const y = terrainHeight(x, z, scene.seed, scene.terrain, scene.water);
         const index = (row * (cols + 1) + col) * 3;
         positions[index] = x;
         positions[index + 1] = y;
@@ -698,6 +735,12 @@
 
         const shade = noise2(x * 0.21 + scene.seed, z * 0.34 + scene.seed);
         let color = mix3(profile.root, [0.10, 0.16, 0.09], 0.35 + 0.35 * shade);
+        const level = pondLevel(undefined, undefined, scene.seed, scene.terrain, scene.water);
+        const depth = level - y;
+        if (scene.water > 0 && depth > 0) {
+          const wet = 1 - smoothstep(0, 0.085, depth);
+          color = mix3(color, [0.03, 0.06, 0.07], wet * 0.7);
+        }
         const exposure = (0.54 + 0.74 * (0.25 + 0.6 * shade)) * light.ambient;
         color = [color[0] * exposure, color[1] * exposure, color[2] * exposure];
         colors[index] = clamp(color[0], 0, 1);
@@ -1259,6 +1302,7 @@
     query.set('height', String(scene.height));
     if (scene.terrain.hills !== 1) query.set('hills', String(scene.terrain.hills));
     if (scene.terrain.roughness !== 1) query.set('rough', String(scene.terrain.roughness));
+    if (scene.water > 0) query.set('water', String(scene.water));
     query.set('light', scene.light);
     if (scene.sun !== LIGHTING[scene.light].sun[1]) query.set('sun', String(scene.sun));
     const seconds = time !== undefined ? time : scene.time;
@@ -1291,6 +1335,9 @@
     hash2,
     noise2,
     terrainHeight,
+    pondMask,
+    pondLevel,
+    POND,
     windSample,
     prepareBlades,
     buildBladeMesh,

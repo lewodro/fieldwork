@@ -36,11 +36,12 @@ with sync_playwright() as pw:
     assert sync == {'sameKeys': True, 'same': True}, sync
 
     # Every preset renders and updates the controls.
-    for index in range(8):
+    for index in range(9):
         p.click(f'[data-scene="{index}"]')
         p.wait_for_timeout(80)
         assert p.get_attribute(f'[data-scene="{index}"]', 'aria-pressed') == 'true'
     assert p.input_value('#plant') == 'grass'
+    assert p.input_value('[data-key=water]') == '85'
 
     # Shape and light controls drive the scene.
     p.select_option('#plant', 'lavender')
