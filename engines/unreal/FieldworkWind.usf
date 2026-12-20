@@ -1,0 +1,33 @@
+// FieldworkWind.usf
+// Runtime Fieldwork wind for an Unreal material.
+//
+// Paste this into a Material "Custom" node (Output Type: Float3) and wire:
+//   Position      <- VertexNormalWS? no: Local Position (Object Position)
+//   WorldPosition <- World Position
+//   Time          <- Time
+//   Wind          <- ScalarParameter "FieldworkWind" (default .85)
+//   Seed          <- ScalarParameter "FieldworkSeed" (default 42)
+//   Height        <- ScalarParameter "FieldworkHeight" (default 1.5)
+// Then add the result to World Position Offset.
+//
+// The model matches docs/SPEC.md and fieldwork-core.js.
+
+float3 FieldworkWindOffset(
+    float3 Position,
+    float3 WorldPosition,
+    float Time,
+    float Wind,
+    float Seed,
+    float Height)
+{
+    float weight = saturate(Position.y / max(Height, 0.001));
+    weight *= weight;
+    float patch = sin(WorldPosition.x * 0.51 + Seed) * 0.5 + 0.5;
+    float phase = WorldPosition.x * 1.52 + WorldPosition.z * 0.97
+        - Time * (1.65 + 0.63 * Wind) + patch * 2.7;
+    float gust = sin(phase) + 0.42 * sin(phase * 1.85 + WorldPosition.z * 0.5 + Time);
+    return float3(
+        (0.24 * sin(phase) + 0.10 * gust) * weight * Wind,
+        0.0,
+        0.10 * cos(phase * 0.8) * weight * Wind);
+}

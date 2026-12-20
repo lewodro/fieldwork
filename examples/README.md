@@ -1,5 +1,7 @@
 # Fieldwork examples
 
+For ready-to-copy runtime integrations (Unity, Godot, Unreal, three.js, Blender), see [`engines/`](../engines/README.md). The examples below are dependency-free reference ports of the scene and wind contract.
+
 Fieldwork has two layers:
 
 1. **Exported geometry** — `gltf`, `glb`, `obj`, `ply` and animated `gltf` load in any 3D engine or DCC tool with no Fieldwork code. Colours are baked into vertex colours.

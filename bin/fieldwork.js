@@ -13,6 +13,30 @@ const core = require('../fieldwork-core.js');
 const ROOT = path.resolve(__dirname, '..');
 const FORMATS = ['gltf', 'glb', 'obj', 'ply', 'json', 'wind', 'html'];
 
+// Runtime integration packs, copied by `fieldwork pack <engine>`.
+const ENGINES = {
+  unity: {
+    label: 'Unity (C# component + HLSL shader)',
+    files: ['FieldworkWind.cs', 'FieldworkGrass.shader', 'README.md']
+  },
+  godot: {
+    label: 'Godot 4 (GDScript node + spatial shader)',
+    files: ['fieldwork_wind.gd', 'fieldwork_grass.gdshader', 'README.md']
+  },
+  unreal: {
+    label: 'Unreal Engine 5 (HLSL material function)',
+    files: ['FieldworkWind.usf', 'README.md']
+  },
+  three: {
+    label: 'three.js (ES module material patcher + demo)',
+    files: ['fieldwork-wind.js', 'index.html', 'README.md', 'package.json']
+  },
+  blender: {
+    label: 'Blender (glTF import helper)',
+    files: ['import_fieldwork.py', 'README.md']
+  }
+};
+
 function parseArgs(argv) {
   const flags = { _: [] };
   for (let i = 0; i < argv.length; i++) {
@@ -61,6 +85,8 @@ function applyOverrides(scene, flags) {
   if (flags.rough !== undefined) patch.terrain.roughness = flags.rough;
   if (flags.light !== undefined) patch.light = flags.light;
   if (flags.sun !== undefined) patch.sun = flags.sun;
+  if (flags.water !== undefined) patch.water = flags.water;
+  if (flags.fall !== undefined) patch.fall = flags.fall;
   if (flags.time !== undefined) patch.time = flags.time;
   if (flags.name !== undefined) patch.name = flags.name;
   return core.normalizeScene(patch).scene;
@@ -251,7 +277,45 @@ function commandInfo() {
   console.log('  Flora       ' + core.FLORA_ORDER.join(', '));
   console.log('  Lighting    ' + core.LIGHT_ORDER.join(', '));
   console.log('  Formats     ' + FORMATS.join(', '));
+  console.log('  Engines     ' + Object.keys(ENGINES).join(', '));
   console.log('  Dependencies none');
+}
+
+function commandEngines() {
+  console.log('Runtime packs (fieldwork pack <engine> [--out <dir>] [--preset <name>])');
+  for (const [name, engine] of Object.entries(ENGINES)) {
+    console.log('  ' + name.padEnd(9) + engine.label);
+    console.log('  ' + ' '.repeat(9) + 'files: ' + engine.files.join(', '));
+  }
+  console.log('\nEach pack also gets scene.json and wind.json for the chosen preset.');
+  console.log('Docs: engines/README.md');
+}
+
+function commandPack(flags) {
+  const name = flags._[1] || flags.engine;
+  if (!name) {
+    console.log('Usage: fieldwork pack <engine> [--out <dir>] [--preset <name>]');
+    console.log('Engines: ' + Object.keys(ENGINES).join(', '));
+    return;
+  }
+  const engine = ENGINES[String(name).toLowerCase()];
+  if (!engine) throw new Error('Unknown engine "' + name + '". Use ' + Object.keys(ENGINES).join(', ') + '.');
+  const key = String(name).toLowerCase();
+  const out = path.resolve(String(flags.out || path.join('packs', key)));
+  const scene = applyOverrides(readScene(flags.preset || flags._[2] || 'quiet-pond'), flags);
+  const source = path.join(ROOT, 'engines', key);
+
+  fs.mkdirSync(out, { recursive: true });
+  for (const file of engine.files) {
+    const from = path.join(source, file);
+    if (!fs.existsSync(from)) throw new Error('Missing pack file: ' + from);
+    fs.copyFileSync(from, path.join(out, file));
+  }
+  write(path.join(out, 'scene.json'), core.buildSceneJSON(scene));
+  write(path.join(out, 'wind.json'), core.buildWindJSON(scene, { frames: 60, duration: 2 }));
+
+  console.log('Packed ' + engine.label + ' into ' + path.relative(process.cwd(), out) + '/');
+  console.log('Next: follow the README in that folder.');
 }
 
 function help() {
@@ -262,6 +326,8 @@ Usage
   fieldwork new [preset] [options]
   fieldwork validate <scene.json>
   fieldwork list [--json]
+  fieldwork engines
+  fieldwork pack <engine> [--out <dir>] [--preset <name>]
   fieldwork serve [--port 8080] [--host 127.0.0.1]
   fieldwork info
 
@@ -285,6 +351,8 @@ Build options
   --roughness <n>      0-2
   --light <name>       morning, noon, golden, dawn, dusk, night, storm
   --sun <n>            Sun height, 0.3-0.95
+  --water <n>          Pond fill, 0-1
+  --fall <n>           Waterfall, 0-1
   --name <text>        Scene name
 
 Examples
@@ -293,6 +361,7 @@ Examples
   fieldwork build my-scene.json --format html
   fieldwork build moonlit-field --frames 24 --duration 2 --out moonlit
   fieldwork new reed-marsh --wind 0.9 --out reed.json
+  fieldwork pack unity --preset mountain-falls --out packs/unity
   fieldwork serve`);
 }
 
@@ -306,6 +375,8 @@ function main() {
       case 'new': commandNew(flags); break;
       case 'validate': commandValidate(flags); break;
       case 'list': commandList(flags); break;
+      case 'engines': commandEngines(); break;
+      case 'pack': commandPack(flags); break;
       case 'serve': commandServe(flags); break;
       case 'info': commandInfo(); break;
       case 'help':

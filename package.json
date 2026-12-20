@@ -21,13 +21,15 @@
     "bin",
     "docs",
     "examples",
+    "engines",
     "world",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test test/core.test.mjs world/test/server.test.mjs",
+    "test": "node --test test/core.test.mjs test/engines.test.mjs world/test/server.test.mjs",
     "test:core": "node --test test/core.test.mjs",
+    "test:engines": "node --test test/engines.test.mjs",
     "test:world": "node --test world/test/server.test.mjs",
     "world": "node world/server.js",
     "presets": "python3 tools/shoot-presets.py",
