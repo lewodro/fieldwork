@@ -2,7 +2,7 @@
 
 **Make a moving 3D field in your browser — then take it anywhere.** Pick a scene, shape the terrain and light, download a wallpaper, a self-contained animated page, or real 3D geometry for Godot, Unity, Unreal, Blender, three.js or your own engine. No account, install or build step.
 
-[**Open Fieldwork**](https://lewodro.github.io/fieldwork/) · [Download the editor](https://github.com/lewodro/fieldwork/archive/refs/heads/main.zip) · [Fieldwork World game](world/README.md) · [Scene contract](docs/SPEC.md) · [Engine examples](examples/README.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[**Open Fieldwork**](https://lewodro.github.io/fieldwork/) · [Download the editor](https://github.com/lewodro/fieldwork/archive/refs/heads/main.zip) · [Fieldwork World game](world/README.md) · [Scene contract](docs/SPEC.md) · [Engine packs](engines/README.md) · [Engine examples](examples/README.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
 ![A sunlit meadow rendered by Fieldwork](preview.jpg)
 
@@ -77,6 +77,8 @@ node bin/fieldwork.js serve --port 8080
 | `new [preset]` | Write a scene JSON with optional overrides (`--flora`, `--seed`, `--wind`, `--density`, `--height`, `--hills`, `--roughness`, `--light`, `--sun`, `--water`, `--fall`, `--out`). |
 | `validate <scene.json>` | Normalize and check a scene file, printing warnings; exits non-zero if the file is missing or not valid JSON. |
 | `list [--json]` | Print the ten presets, or the full schema tables as JSON. |
+| `engines` | List the runtime integration packs (Unity, Godot, Unreal, three.js, Blender). |
+| `pack <engine> [--preset <name>] [--out <dir>]` | Copy a runtime pack plus `scene.json` and `wind.json` into a folder. |
 | `serve` | Serve the studio and checkout over local HTTP (`--port`, `--host`). |
 | `info` | Print version, formats, flora and lighting options. |
 
@@ -86,7 +88,16 @@ A `build lavender-dusk --format all --out dist` produces `dist/lavender-dusk.glt
 
 ## Same physics in any engine or language
 
-Fieldwork's fields are deterministic from a seed and a small wind model. The JSON scene, terrain height function, per-blade wind equations, blade geometry and colour rules are specified in [`docs/SPEC.md`](docs/SPEC.md) and validated by [`docs/scene.schema.json`](docs/scene.schema.json). [`examples/`](examples/README.md) has reference ports:
+Fieldwork's fields are deterministic from a seed and a small wind model. The JSON scene, terrain height function, per-blade wind equations, blade geometry and colour rules are specified in [`docs/SPEC.md`](docs/SPEC.md) and validated by [`docs/scene.schema.json`](docs/scene.schema.json).
+
+**Runtime engine packs.** [`engines/`](engines/README.md) has ready-to-copy integrations for Unity, Godot 4, Unreal Engine 5, three.js and Blender, with the wind model implemented in each engine's language. Pack one next to your build:
+
+```sh
+node bin/fieldwork.js pack unity --preset quiet-pond --out packs/unity
+node bin/fieldwork.js engines
+```
+
+Each pack includes `scene.json` and `wind.json`, so the values match the exported mesh. [`examples/`](examples/README.md) has dependency-free reference ports of the same contract:
 
 | Language / engine | File |
 | --- | --- |
@@ -161,7 +172,7 @@ See also [Al-Ro's grass instancing demo](https://al-ro.github.io/projects/grass/
 ## Testing
 
 ```sh
-npm test                          # 17 Node tests: 12 core/exporter/CLI + 5 world server
+npm test                          # 20 Node tests: 12 core/exporter/CLI + 3 engine packs + 5 world server
 npm run test:core                 # core tests only
 npm run test:world                # world presence/chat tests only
 python3 -m pip install playwright && python3 -m playwright install chromium
