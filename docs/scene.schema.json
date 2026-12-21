@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lewodro.github.io/fieldwork/scene.schema.json",
+  "title": "Fieldwork scene",
+  "description": "Portable Fieldwork scene. The runtime normalizer also accepts legacy aliases (mode/plant for flora, lighting for light, t for time, rough/roughness and hills at the top level) and the legacy [mode, seed, wind, density, height, time] array.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 2,
+      "description": "Scene contract version."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "Display name and export filename base."
+    },
+    "flora": {
+      "type": "string",
+      "enum": ["grass", "wheat", "lavender", "reeds", "fern", "wildflowers"],
+      "default": "grass"
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99999,
+      "default": 42
+    },
+    "wind": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2,
+      "default": 0.85
+    },
+    "density": {
+      "type": "number",
+      "minimum": 0.2,
+      "maximum": 1,
+      "default": 0.9
+    },
+    "height": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 1.5,
+      "default": 1
+    },
+    "terrain": {
+      "type": "object",
+      "properties": {
+        "hills": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "default": 1
+        },
+        "roughness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "default": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "light": {
+      "type": "string",
+      "enum": ["morning", "noon", "golden", "dawn", "dusk", "night", "storm"]
+    },
+    "sun": {
+      "type": "number",
+      "minimum": 0.3,
+      "maximum": 0.95,
+      "description": "Screen-space sun height; defaults to the lighting preset."
+    },
+    "water": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0,
+      "description": "Pond fill. 0 leaves the terrain untouched."
+    },
+    "fall": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0,
+      "description": "Waterfall. 0 leaves the terrain untouched."
+    },
+    "time": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10000000,
+      "default": 0,
+      "description": "Starting or bake time in seconds."
+    }
+  },
+  "additionalProperties": true
+}

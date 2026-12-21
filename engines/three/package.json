@@ -1,0 +1,6 @@
+{
+  "name": "fieldwork-three-wind",
+  "private": true,
+  "type": "module",
+  "description": "Runtime Fieldwork wind for three.js"
+}
