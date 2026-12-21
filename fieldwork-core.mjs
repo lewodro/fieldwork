@@ -26,6 +26,7 @@ export const {
   hash2,
   noise2,
   terrainHeight,
+  buildHeightmap,
   pondMask,
   pondLevel,
   cliffLine,

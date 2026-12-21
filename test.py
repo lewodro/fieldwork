@@ -126,7 +126,7 @@ with sync_playwright() as pw:
 
     # Immersive view and mobile layout.
     p.click('#focus')
-    assert p.locator('canvas').bounding_box()['width'] == 980
+    assert p.locator('figure canvas').bounding_box()['width'] == 980
     p.keyboard.press('Escape')
     assert p.locator('footer').is_visible()
     p.set_viewport_size({'width': 390, 'height': 760})

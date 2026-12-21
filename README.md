@@ -6,6 +6,20 @@
 
 ![A sunlit meadow rendered by Fieldwork](preview.jpg)
 
+## New in 2.1.0
+
+Click **Design terrain**, type a seed, then drag across the contour map. Moving up raises the hills and moving right adds roughness. Brush the preview to send a wave through the stems or leave ripples in the pond. The brush is temporary. Save the scene JSON to keep the underlying settings. Without WebGL 2 the studio shows a static sample render and keeps the map and asset downloads available.
+
+### Take a landscape into a game
+
+1. Start with **Quiet pond**. Under **Export**, choose **Light** for a prototype or **Dense** for a close-up. Import the GLB and enable vertex colors in your material. Static meshes freeze the wind. Animated glTF uses morph targets and caps the field at 1,500 blades.
+2. For editable native terrain or a collision surface, export **Terrain heightmap**. Read the headerless 513 × 513 grid as unsigned little-endian 16-bit values. Set the extent to 28 × 24.95 metres. Decode height in metres with `(sample - 32768) / 2048`. Columns run from x = −14 to +14 and rows from z = 1.05 to 26. Flip rows if your importer starts at the far edge. The map includes the pond bed. Water surfaces and vegetation are separate from the height data.
+3. Keep **Scene JSON** alongside the assets. Use `buildHeightmap(scene)` from the JS API to regenerate the same bytes. See [engine packs](engines/README.md) for engine-specific setup. Importers vary in their support for vertex colors and animation.
+
+### Deploy the studio to Cloudflare Pages
+
+Connect this repo with production branch `main`, no framework preset, build command `npm run build` and output directory `dist/studio`. The build replaces that directory. To preview locally, run `npm run build` and `python3 -m http.server 8080 --directory dist/studio`. Open http://localhost:8080. Only the static editor and its assets are published. [Fieldwork World](world/README.md) needs its own server.
+
 ## In the browser studio
 
 [Launch in your browser](https://lewodro.github.io/fieldwork/) or [start with lavender](https://lewodro.github.io/fieldwork/#mode=lavender&seed=18&wind=0.45&density=0.94&height=1.16). For offline use, unzip the download and open **index.html** in a browser. Keep **meadow.js** and **fieldwork-core.js** in the same folder. No server is required for the studio; `node bin/fieldwork.js serve` also serves it on `http://127.0.0.1:8080`.

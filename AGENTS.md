@@ -11,6 +11,11 @@ Fieldwork helps someone make a wallpaper, a moving website background, or 3D fie
 - Read README.md, docs/SPEC.md, examples/README.md and world/README.md. Open index.html for offline studio testing, or run `node bin/fieldwork.js serve` from the root and open http://127.0.0.1:8080/. Run the game with `node world/server.js` and open http://127.0.0.1:8787/. The studio, core, CLI, tests and world server have no install or build step; core, CLI and world need Node 18+.
 - Verify the current checkout before relying on the notes below. Keep this file current when the layout, data contract, deployment or tests change.
 
+## Studio 2.1
+
+- Run `npm run build` to stage the Cloudflare Pages allowlist in `dist/studio`. Keep World separate. Add new static dependencies to build-pages.cjs.
+- Keep scene schema 2. The brush is transient. Check pointer release, terrain pad and seed entry, and test asset downloads with WebGL disabled. Preserve R16 scale, dimensions and axis order documented in README.
+
 ## Map and invariants
 
 - `fieldwork-core.js` is the engine-agnostic source of truth: schema, `PRESETS`, `FLORA`, `LIGHTING`, terrain and wind physics, blade geometry, bake and all exporters. `fieldwork-core.mjs` re-exports it as an ES module. Keep it dependency-free so any engine, browser or Node script can use it. `docs/SPEC.md` and `docs/scene.schema.json` must stay in sync with it.
@@ -31,7 +36,7 @@ Fieldwork helps someone make a wallpaper, a moving website background, or 3D fie
 
 ## Verify before handoff
 
-1. Run `npm test` (17 Node tests: 12 core/CLI/exporter tests in `test/core.test.mjs` + 5 world server tests in `world/test/server.test.mjs`). Use `npm run test:core` or `npm run test:world` for one side. Any new core, CLI, exporter or world API behavior needs a test.
+1. Run `npm test` for core, CLI, engine packs and World. Use `npm run test:core` or `npm run test:world` for one side. Any new core, CLI, exporter or world API behavior needs a test.
 2. In a Python virtual environment (`.venv` is git-ignored), install Playwright once: `python -m pip install playwright`, `python -m playwright install chromium`. Run `CHROME=/path/to/chromium .venv/bin/python -u test.py`. It boots a local server, requires WebGL 2, and covers presets, legacy links, core/renderer table sync, sliders, brush, pause, save/restore, named saves, JSON round-trip, mobile layout, PNG/HTML/glTF/GLB/OBJ/PLY/wind exports and standalone HTML with reduced motion. It is slow under SwiftShader; do not shorten the async file-import wait blindly.
 3. Run the world browser check: `CHROME=/path/to/chromium .venv/bin/python -u world/test/smoke.py`. It starts a temporary server and two isolated browser contexts, then checks presence, movement replication, chat, remote emotes and leaving. Also check the phone-width entry and in-world layout (joystick, chat, emotes must not overlap) when touching `world/index.html` or `world/world.js`.
 4. Manually check desktop and phone widths. Try each preset, pause, brush near both edges, shuffle, change sliders and lighting/sun, save, reset and restore. Confirm the preview and controls agree. Open a shared link in a fresh tab. For the world, join from two tabs or devices, move, emote, chat, leave and check the online count. If the world is touched, rebuild the Docker image from the repo root when Docker is available.
