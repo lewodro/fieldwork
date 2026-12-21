@@ -15,7 +15,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const VERSION = '2.0.0';
+  const VERSION = '2.1.0';
   const SCENE_VERSION = 2;
 
   const FLORA_ORDER = ['grass', 'wheat', 'lavender', 'reeds', 'fern', 'wildflowers'];
@@ -582,6 +582,21 @@
     const c = hash2(ix, iy + 1);
     const d = hash2(ix + 1, iy + 1);
     return mix(mix(a, b, fx), mix(c, d, fx), fy);
+  }
+
+  // Near to far, with zero at mid-grey and 2048 units per metre.
+  function buildHeightmap(input) {
+    const scene = normalizeScene(input).scene;
+    const bytes = new Uint8Array(513 * 513 * 2);
+    const data = new DataView(bytes.buffer);
+    for (let row = 0; row <= 512; row++) {
+      for (let col = 0; col <= 512; col++) {
+        const h = terrainHeight(-14 + 28 * col / 512, 1.05 + 24.95 * row / 512,
+          scene.seed, scene.terrain, scene.water, scene.fall);
+        data.setUint16((row * 513 + col) * 2, clamp(Math.round(32768 + h * 2048), 0, 65535), true);
+      }
+    }
+    return bytes;
   }
 
   function terrainHeight(x, z, seed, terrain, water, fall) {
@@ -1669,6 +1684,7 @@
     hash2,
     noise2,
     terrainHeight,
+    buildHeightmap,
     pondMask,
     pondLevel,
     cliffLine,

@@ -90,6 +90,10 @@ body.focus .bar{padding-bottom:14px}
  main.studio{grid-template-columns:1fr 300px;grid-template-rows:100%}
  .bar{padding:8px}#title{font-size:17px}
 }
+#land{height:116px;border-radius:12px;margin-top:10px}
+#number{width:100px;background:white;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+#shape{display:flex;width:100%;justify-content:space-between;margin:12px 0;background:#173e32;color:white}
+#offline{position:absolute;top:12px;left:12px;right:12px;background:#102d22dd;color:white;border-radius:10px;padding:12px}
 </style>
 <header>
  <h1><svg viewBox="0 0 36 36"><path d="M4 31Q4 19 1 15Q11 19 11 31ZM15 31Q16 11 29 4Q22 15 22 31ZM26 31Q28 21 35 18L32 31ZM10 16L8 5L15 10L13 19Z" fill="currentColor"/></svg>Fieldwork</h1>
@@ -112,6 +116,7 @@ body.focus .bar{padding-bottom:14px}
  </figure>
  <footer>
   <div class="row"><h2>Scenes</h2><button id="surprise" title="Random preset and seed">Surprise me</button></div>
+  <button id="shape">Design terrain <span>↓</span></button>
   <div class="grid" id="scenes">
    <button data-scene="0" style="--pos:0%">Morning meadow</button>
    <button data-scene="1" style="--pos:10%">Golden wheat</button>
@@ -126,6 +131,9 @@ body.focus .bar{padding-bottom:14px}
   </div>
   <hr>
   <div class="row"><h2>Shape it</h2><button id="reset">↺ Reset</button></div>
+  <label>Scene seed<input id="number" type="number" min="1" max="99999" step="1"></label>
+  <canvas id="land" width="260" height="116" aria-label="Terrain contours. Use Hills and Roughness sliders for keyboard controls."></canvas>
+  <p>Drag up for taller hills and right for rougher ground.</p>
   <label>Flora<select id="plant">
    <option value="grass">Grass</option><option value="wheat">Wheat</option><option value="lavender">Lavender</option>
    <option value="reeds">Reeds</option><option value="fern">Fern</option><option value="wildflowers">Wildflowers</option>
@@ -162,7 +170,14 @@ body.focus .bar{padding-bottom:14px}
  </select></label>
  <button id="png">Download PNG</button>
  <button id="html">Download animated HTML</button>
- <h3>3D files</h3>
+ <h3>Game assets</h3>
+ <button id="mapFile">Terrain heightmap · .r16</button>
+ <p class="note">513 × 513 · unsigned 16-bit little-endian<br>28 × 24.95 m · elevation −16 to +16 m</p>
+ <label>Mesh detail<select id="detail">
+ <option value="2000">Light · 2k blades / 2 segments</option>
+ <option value="12000" selected>Balanced · 12k blades / 4 segments</option>
+ <option value="24000">Dense · 24k blades / 6 segments</option></select></label>
+ <p class="note">Animated exports cap at 1,500 blades. Use Scene JSON to regenerate with the CLI.</p>
  <button id="gltf">glTF · .gltf</button>
  <button id="glb">glTF binary · .glb</button>
  <button id="obj">Wavefront · .obj</button>
@@ -284,7 +299,50 @@ function formatSlider(key, value) {
  return Math.round(value * 100) + '%'
 }
 
+const land = $('#land')
+const ctx = land.getContext('2d')
+let signature
+function contours() {
+ const { hills, roughness } = state.terrain
+ const key = [state.seed,hills,roughness,state.water,state.fall].join('/')
+ if (key === signature) return
+ signature = key
+ for (let y=0;y<116;y+=2) for (let x=0;x<260;x+=2) {
+  const h = core.terrainHeight(x*28/260-14,26-y*24.95/116,state.seed,state.terrain,state.water,state.fall)
+  ctx.fillStyle = Math.abs(h*5-Math.round(h*5))<.075 ? '#b4d39a' : 'hsl(155 32% '+(28+h*12)+'%)'
+  ctx.fillRect(x,y,2,2)
+ }
+ ctx.beginPath()
+ ctx.arc(7+roughness*123,109-hills*51,5,0,Math.PI*2)
+ ctx.fillStyle='#ffed99'
+ ctx.fill()
+ ctx.stroke()
+}
+$('#shape').onclick = () => $('#reset').scrollIntoView({block:'start'})
+$('#number').onchange = e => {
+ if (e.target.value && e.target.validity.valid) state.seed = Number(e.target.value)
+ syncControls()
+}
+land.onpointerdown = e => {
+ $('#number').blur()
+ land.setPointerCapture(e.pointerId)
+ land.onpointermove(e)
+}
+land.onpointermove = e => {
+ if (!land.hasPointerCapture(e.pointerId)) return
+ const r = land.getBoundingClientRect()
+ const round = v => Math.round(Math.max(0,Math.min(2,v))*100)/100
+ state.terrain.hills = round((109-(e.clientY-r.top)*116/r.height)/51)
+ state.terrain.roughness = round(((e.clientX-r.left)*260/r.width-7)/123)
+ syncControls()
+}
+$('#mapFile').onclick = () => {
+ download(core.slugify(state.name)+'-'+state.seed+'-513.r16',core.buildHeightmap(state),'application/octet-stream')
+ $('#downloads').close()
+}
 function syncControls() {
+ $('#number').value = state.seed
+ contours()
  $('#plant').value = state.flora
  $('#light').value = state.light
  for (const input of $$('#sliders input')) {
@@ -352,11 +410,14 @@ function renderSaves() {
 try {
  draw = window.meadow(canvas)
 } catch (error) {
- $('figure').innerHTML = '<div style="padding:28px;max-width:560px;color:white"><h2>Fieldwork needs WebGL 2</h2><p style="color:#eaf3e6">Enable hardware acceleration or try a current browser. You can still use the CLI and the exported files.</p></div>'
+ canvas.style.visibility = 'hidden'
+ $('figure').style.background = 'url(preview.jpg) center/cover'
+ $('figure').insertAdjacentHTML('beforeend','<div id="offline">Static preview · WebGL 2 unavailable. Terrain design and asset exports still work.</div>')
+ $('#play').disabled = $('#png').disabled = true
  console.warn(error)
 }
 
-if (draw) {
+{
  resize()
  addEventListener('resize', resize)
  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(canvas)
@@ -390,10 +451,7 @@ if (draw) {
     water.value = 50
     water.parentElement.querySelector('output').value = '50%'
    }
-   input.parentElement.querySelector('output').value = formatSlider(key, value)
-   dirty = true
-   const index = activePreset()
-   $$('[data-scene]').forEach((element, i) => element.setAttribute('aria-pressed', String(i === index)))
+   syncControls()
   }
  }
 
@@ -417,7 +475,7 @@ if (draw) {
   pointer.y = (event.clientY - rect.top) / rect.height
   dirty = true
  }
- canvas.onpointerleave = canvas.onpointercancel = () => { pointer.x = -10; dirty = true }
+ canvas.onpointerup = canvas.onpointerleave = canvas.onpointercancel = () => { pointer.x = -10; dirty = true }
 
  $('#export').onclick = () => $('#downloads').showModal()
  $('#guide').onclick = () => $('#guideDialog').showModal()
@@ -565,8 +623,8 @@ requestAnimationFrame(tick)
    try {
     const animated = kind === 'anim'
     const baked = core.bakeScene(state, {
-     blades: animated ? 1500 : 12000,
-     segments: 4,
+     blades: animated ? 1500 : Number($('#detail').value),
+     segments: ({2000:2,12000:4,24000:6})[$('#detail').value],
      frames: animated ? 24 : 0,
      duration: 2,
      ground: true
@@ -601,11 +659,49 @@ requestAnimationFrame(tick)
   notice('Wind data downloaded')
  }
 
+ // Screen-space damped lattice. R drives stem flex, GB encode water gradients.
+ function brush(W) {
+  const buffer = () => new Float32Array(W*100)
+  const D=buffer(),V=buffer(),Z=buffer(),U=buffer(),field=new Uint8Array(W*400)
+  let px=-100,py=0
+  return function advance(dt) {
+   const X=pointer.x*W,Y=(1-pointer.y)*100
+   if(px<0 || X<0){px=X;py=Y}
+   const count=Math.max(1,Math.ceil(dt*90)),step=dt/count
+   for(let l=1;l<=count;l++){
+    const x=px+(X-px)*l/count,y=py+(Y-py)*l/count
+    for(let j=1;j<99;j++)for(let i=1;i<W-1;i++){
+     let n=i+j*W,a=(i-x)/6.9,b=(j-y)/8.1,r=a*a+b*b
+     let f=r<10?Math.exp(-r)*200*(1.6*a+.82*Math.tanh((X-px)/(dt*40+.001))):0
+     V[n]+=step*(598*(D[n-1]+D[n+1]+D[n-W]+D[n+W]-4*D[n])-82*D[n]-4.6*V[n]+f)
+     if(state.water>0)U[n]+=step*(260*(Z[n-1]+Z[n+1]+Z[n-W]+Z[n+W]-4*Z[n])-23*Z[n]-3.7*U[n]+(r<2?3*Math.exp(-r*14):0))
+    }
+    for(let n=0;n<D.length;n++){D[n]+=step*V[n];Z[n]+=step*U[n]}
+   }
+   px=X;py=Y
+   for(let n=0;n<D.length;n++){
+    field[4*n]=128+Math.round(120*Math.tanh(D[n]))
+    field[4*n+1]=128+Math.round(121*Math.tanh(104*((Z[n+1]||0)-(Z[n-1]||0))))
+    field[4*n+2]=128+Math.round(121*Math.tanh(104*((Z[n+W]||0)-(Z[n-W]||0))))
+   }
+   return {field,grid:W,x:-10}
+  }
+ }
+ let advance, brushKey, until=0
  function frame(ms) {
+  const dt = Math.min(.075,(ms-prev)/1000)
+  if(pointer.x>=0) until=ms+2200
   if (running && prev) state.time += Math.min(.1, (ms - prev) / 1000)
   prev = ms
-  if (running || dirty) {
-   draw(opts(), state.time)
+  if (running || dirty || advance || ms<until) {
+   const options = opts()
+   if(ms<until) {
+    const width = Math.max(32,Math.min(260,Math.round(100*canvas.width/canvas.height)))
+    const key = [width,state.seed,state.water>0].join('/')
+    if(!advance || key!==brushKey) { advance=brush(width); brushKey=key }
+    Object.assign(options,advance(dt))
+   } else advance=null
+   draw(options, state.time)
    dirty = false
   }
   requestAnimationFrame(frame)
@@ -613,10 +709,7 @@ requestAnimationFrame(tick)
 
  syncControls()
  renderSaves()
- requestAnimationFrame(frame)
-} else {
- syncControls()
- renderSaves()
+ if (draw) requestAnimationFrame(frame)
 }
 </script>
 </html>

@@ -84,6 +84,7 @@ window.meadow = function meadow(canvas) {
   precision highp float;
   precision highp int;
   uniform float aspect, seed, t, wind, size, ambient, fog, stars, sunI, hills, rough, water, fall;
+  uniform highp sampler2D wake;
   uniform vec2 mouse, sunPos, res;
   uniform vec3 airColor, zenithColor, hillColor, sunColor;
   const vec2 pondC=vec2(.15,4.05), pondR=vec2(2.5,1.75);
@@ -225,7 +226,10 @@ window.meadow = function meadow(canvas) {
         vec2 delta=project(pos+vec3(0.,h*.5,0.))-mouse;
         float force=1.-smoothstep(.0,.165,length(delta));
         float bend=(b-.48)*.95+wind*(.34+.24*gust+.09*sin(t*5.+a*15.+p.x*4.));
-        bend+=force*sign(delta.x)*1.45;
+        vec2 q=project(pos+vec3(0.,h*.42,0.))/vec2(aspect,1.)+vec2(.5,0.);
+        float flex=(textureLod(wake,q,0.).r*255.-128.)/105.;
+        bend+=force*sign(delta.x)*1.45+flex;
+        pos.y-=h*abs(flex)*.24*v*v;
         float width=(.004+.006*b+.00065*z)*(1.-v*v)*widthScale;
         if(head>0.) width*=1.+flower*head*smoothstep(headStart,headStart+.12,v)*(1.-smoothstep(headEnd-.12,headEnd,v));
         pos.x+=side*width+h*(bend*v*v+.10*v*(a-.5));
@@ -476,7 +480,7 @@ window.meadow = function meadow(canvas) {
       vec2 md=project(vec3(vp.x,lvl,vp.y))-mouse; // Match the rendered water plane. Projecting the bed offsets the ripple (#1).
       float rd=length(md),hover=step(abs(mouse.x),8.);
       slope+=(md/max(rd,.0001))*cos(rd*78.-t*9.)*exp(-rd*13.)*hover*.3;
-      vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
+      slope+=(texture(wake,uv).gb*255.-128.)/360.; vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
       vec3 V=normalize(vec3(0.,1.04,0.)-vec3(vp.x,lvl,vp.y));
       float nv=max(dot(N,V),0.);
       float fres=clamp(.02+.98*pow(1.-nv,5.),0.,1.);
@@ -536,7 +540,7 @@ window.meadow = function meadow(canvas) {
       'root', 'tipA', 'tipB', 'flowerA', 'flowerB', 'glowColor', 'tipMode', 'flowerOn',
       'flowerScale', 'head', 'headStart', 'headEnd', 'flowerStart', 'flowerEnd', 'grainAmount',
       'widthScale', 'heightScale', 'arch', 'spread',
-      'sceneTex', 'reflTex', 'waterScat', 'streamDeep', 'fallTint'
+      'wake','sceneTex', 'reflTex', 'waterScat', 'streamDeep', 'fallTint'
     ]) loc[key] = gl.getUniformLocation(p, key);
     return { p, loc };
   }
@@ -584,7 +588,17 @@ window.meadow = function meadow(canvas) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
+  const neutral = new Uint8Array([128,128,128,255]);
+  const waveTex=gl.createTexture();
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,waveTex);
+  for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
+  for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE0);
   function draw(o, seconds) {
+    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,waveTex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,o.grid || 1,o.field ? 100 : 1,0,gl.RGBA,gl.UNSIGNED_BYTE,o.field || neutral);
+    gl.activeTexture(gl.TEXTURE0);
+
     const aspect = canvas.width / Math.max(1, canvas.height);
     const flora = FLORA[o.flora] || FLORA[o.mode] || FLORA.grass;
     const light = LIGHTING[o.light] || LIGHTING[flora.defaultLight] || LIGHTING.morning;
@@ -617,7 +631,7 @@ window.meadow = function meadow(canvas) {
     gl.clear(gl.DEPTH_BUFFER_BIT);
 
     function applyCommon(loc, extra) {
-      if (!loc) return;
+      if (!loc) return; if(loc.wake) gl.uniform1i(loc.wake,2);
       const floats = {
         aspect, seed, t: time, wind, size, ambient: light.ambient, fog: light.fog,
         stars: light.stars, sunI: light.sunI, hills, rough, water, fall
