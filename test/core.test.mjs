@@ -255,7 +255,7 @@ test('CLI builds scene, OBJ and scene JSON', () => {
     const output = execFileSync(process.execPath, [
       cli, 'build', 'lavender-dusk', '--out', out, '--format', 'obj,json', '--blades', '200'
     ], { encoding: 'utf8' });
-    assert.match(output, /Fieldwork 2\.0\.0/);
+    assert.ok(output.startsWith('Fieldwork ' + core.VERSION + ' '));
     assert.ok(fs.statSync(path.join(out, 'lavender-dusk.obj')).size > 1000);
     const scene = JSON.parse(fs.readFileSync(path.join(out, 'scene.json'), 'utf8'));
     assert.equal(scene.flora, 'lavender');
@@ -279,5 +279,17 @@ test('CLI validates and rejects unknown formats', () => {
     ], { encoding: 'utf8', stdio: 'pipe' }));
   } finally {
     fs.rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('R16 elevations match terrain at corners and interior samples', () => {
+  const scene = core.presetScene('quiet-pond');
+  const bytes = core.buildHeightmap(scene);
+  assert.equal(bytes.length, 513 * 513 * 2);
+  const data = new DataView(bytes.buffer);
+  for (const [x, z] of [[0,0], [512,512], [125,310], [256,120]]) {
+    const h = core.terrainHeight(-14 + x * 28 / 512, 1.05 + z * 24.95 / 512,
+      scene.seed, scene.terrain, scene.water, scene.fall);
+    assert.equal(data.getUint16(2 * (z * 513 + x), true), Math.round(32768 + h * 2048));
   }
 });
