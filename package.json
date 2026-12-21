@@ -1,0 +1,53 @@
+{
+  "name": "fieldwork",
+  "version": "2.0.0",
+  "description": "Procedural 3D field scenes with wind physics, exportable to any engine.",
+  "type": "commonjs",
+  "main": "fieldwork-core.js",
+  "module": "fieldwork-core.mjs",
+  "exports": {
+    ".": {
+      "import": "./fieldwork-core.mjs",
+      "require": "./fieldwork-core.js"
+    }
+  },
+  "bin": {
+    "fieldwork": "./bin/fieldwork.js"
+  },
+  "files": [
+    "fieldwork-core.js",
+    "fieldwork-core.mjs",
+    "meadow.js",
+    "bin",
+    "docs",
+    "examples",
+    "engines",
+    "world",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/core.test.mjs test/engines.test.mjs world/test/server.test.mjs",
+    "test:core": "node --test test/core.test.mjs",
+    "test:engines": "node --test test/engines.test.mjs",
+    "test:world": "node --test world/test/server.test.mjs",
+    "world": "node world/server.js",
+    "presets": "python3 tools/shoot-presets.py",
+    "serve": "node bin/fieldwork.js serve"
+  },
+  "keywords": [
+    "3d",
+    "procedural",
+    "gltf",
+    "obj",
+    "wind",
+    "grass",
+    "terrain",
+    "webgl",
+    "multiplayer"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

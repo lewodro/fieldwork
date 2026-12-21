@@ -2,238 +2,517 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fieldwork — Procedural landscapes</title>
+<title>Fieldwork — 3D fields for any engine</title>
 <style>
 *{box-sizing:border-box}
-:root{--ink:#16392e;--line:#d8ded3;--paper:#f9faf4}
-body{margin:0;background:#eef1e9;color:var(--ink);font:14px Arial,sans-serif}
+:root{--ink:#16392e;--line:#d8ded3;--paper:#f9faf4;--muted:#5c7064}
+html,body{height:100%}
+body{margin:0;background:#eef1e9;color:var(--ink);font:14px Arial,sans-serif;overflow:hidden}
 button,select,input{font:inherit;color:inherit;cursor:pointer}
-button,select{border:1px solid var(--line);border-radius:10px;padding:11px 15px;font-weight:600;background:var(--paper)}
+button,select{border:1px solid var(--line);border-radius:10px;padding:10px 13px;font-weight:600;background:var(--paper)}
 button:hover,select:hover{background:#e5eddf}
 button:active{transform:translateY(1px)}
 :focus-visible{outline:3px solid #b65620;outline-offset:2px}
 header,nav,.row,button,label,.bar{display:flex;align-items:center;gap:10px}
 header,.row,.bar,label{justify-content:space-between}
-header{height:76px;padding:0 24px}
-h1,h2{font:normal 36px Georgia;letter-spacing:-2px;margin:0}
-h2{font-size:26px;letter-spacing:-1px}
-svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-h1 svg{width:33px;height:30px;margin-right:8px}
+header{height:72px;padding:0 22px;flex:0 0 auto}
+h1,h2{font:normal 34px Georgia,serif;letter-spacing:-2px;margin:0}
+h1{display:flex;align-items:center;gap:8px;white-space:nowrap}
+h1 svg{width:32px;height:29px}
+h2{font-size:24px;letter-spacing:-1px}
+h3{font:normal 18px Georgia,serif;margin:0 0 6px;letter-spacing:-.4px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
 #export,#png{background:var(--ink);color:white;border-color:var(--ink)}
 #export:hover,#png:hover{background:#29533f}
-main.studio{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:16px;padding:0 20px 20px;height:calc(100dvh - 76px)}
-figure,footer{margin:0;border-radius:20px;overflow:hidden;position:relative}
-figure{background:#7c9a6f}
+main.studio{display:grid;grid-template-columns:minmax(0,1fr) 366px;gap:14px;padding:0 18px 18px;height:calc(100dvh - 72px)}
+figure{margin:0;border-radius:20px;overflow:hidden;position:relative;background:#7c9a6f;min-height:0}
 canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
-.bar{position:absolute;bottom:0;width:100%;padding:55px 22px 20px;background:linear-gradient(transparent,#092013a8);color:white;pointer-events:none}
-.bar button{pointer-events:auto;color:white;background:#11291d99;border:1px solid #ffffff55;backdrop-filter:blur(8px);padding:12px}
+.bar{position:absolute;bottom:0;width:100%;padding:60px 20px 18px;background:linear-gradient(transparent,#092013a8);color:white;pointer-events:none;gap:14px}
+.bar>nav{display:flex;align-items:center;gap:10px;min-width:0}
+.bar button{pointer-events:auto;color:white;background:#11291d99;border:1px solid #ffffff55;backdrop-filter:blur(8px);padding:11px}
 .bar button:hover{background:#11291d}
-small,output{font:12px monospace}
-#title{font:26px Georgia;letter-spacing:-.7px;display:block;margin-bottom:4px}
-footer,dialog{background:var(--paper);padding:22px;border:1px solid var(--line);overflow:auto;scrollbar-width:thin}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 22px}
-.grid button{display:block;text-align:left;padding:0;border:none;font-size:13px;background:none;font-weight:500}
-.grid button:before{content:'';display:block;aspect-ratio:2;background:url(presets.jpg) center var(--pos)/100% 500%;border-radius:9px;margin:0 0 8px}
-.grid button:hover:before{filter:brightness(1.1)}
+.bar b{display:block;font:24px Georgia,serif;letter-spacing:-.7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+small,output{font:12px ui-monospace,Menlo,monospace}
+.bar small{opacity:.85}
+footer{margin:0;background:var(--paper);padding:18px;border:1px solid var(--line);border-radius:20px;overflow:auto;min-height:0;scrollbar-width:thin}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 6px}
+.grid button{display:block;text-align:left;padding:0;border:none;font-size:12.5px;background:none;font-weight:500;line-height:1.25}
+.grid button:before{content:'';display:block;aspect-ratio:2;background:url(presets.jpg) center var(--pos)/100% 1000%;border-radius:9px;margin:0 0 6px;transition:filter .15s}
+.grid button:hover:before{filter:brightness(1.08)}
 .grid button[aria-pressed=true]:before{outline:2px solid var(--ink);outline-offset:2px}
 .grid button[aria-pressed=true]{font-weight:bold}
-hr{border:0;border-top:1px solid var(--line);margin:18px 0}
-label{font-weight:600;flex-wrap:wrap;margin-top:16px}
-output{padding:4px 8px;background:#e8eee2;border-radius:6px}
-input{width:100%;accent-color:var(--ink);margin:0}
-#reset{background:none;padding:6px;border:0;font-size:13px}
-#plant{width:60%;padding:9px}
-#saved{margin-top:20px}
-#saved button{flex:1;justify-content:center;padding:10px 5px;font-size:13px}
-p{line-height:1.5;color:#516459}
-footer p{font-size:12px;margin-bottom:0}
-dialog{border-radius:20px;color:inherit;width:min(410px,94vw)}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+label{font-weight:600;flex-wrap:wrap;margin-top:12px;display:grid;grid-template-columns:1fr auto;gap:4px 8px}
+label select,label input[type=range]{grid-column:1/-1;width:100%}
+label output{padding:2px 7px;background:#e8eee2;border-radius:6px;font-weight:500}
+input[type=range]{accent-color:var(--ink);margin:2px 0 0}
+#reset,#surprise{background:none;padding:5px 7px;border:0;font-size:13px;color:var(--muted)}
+#reset:hover,#surprise:hover{background:#e8eee2;color:var(--ink)}
+#saved{margin-top:16px;gap:8px}
+#saved button{flex:1;justify-content:center;padding:9px 6px;font-size:13px}
+.saves-tools{display:flex;gap:6px;margin-top:8px}
+.saves-tools button{flex:1;padding:8px 4px;font-size:12px;font-weight:500;background:none}
+#saves{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+#saves:empty{display:none}
+.save-row{display:flex;gap:6px;align-items:center}
+.save-row button:first-child{flex:1;text-align:left;justify-content:flex-start;padding:8px 10px;font-size:12.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.save-row button[data-del]{padding:7px 9px;color:var(--muted)}
+p{line-height:1.5;color:var(--muted);margin:8px 0 0}
+footer p{font-size:12px}
+dialog{border-radius:20px;color:inherit;background:var(--paper);border:1px solid var(--line);padding:20px;width:min(430px,94vw);max-height:90dvh;overflow:auto;box-shadow:0 20px 80px #10271144}
 dialog::backdrop{background:#08160966;backdrop-filter:blur(5px)}
-dialog button,dialog select{width:100%;justify-content:center;margin-top:8px}
+dialog button,dialog select{width:100%;justify-content:center;margin-top:7px}
 dialog form button{width:38px;float:right;margin:0;padding:7px;font-size:18px}
-#msg:not(:empty){position:fixed;top:80px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;border-radius:12px;padding:14px;pointer-events:none}
+dialog h2{margin:2px 0 6px}
+dialog h3{margin-top:18px}
+dialog code{display:block;background:#e8eee2;border-radius:8px;padding:10px;font:12px ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+dialog .note{font-size:12px}
+#msg:not(:empty){position:fixed;top:78px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;border-radius:12px;padding:12px 16px;pointer-events:none;z-index:9;box-shadow:0 8px 30px #10271133;max-width:90vw}
 body.focus footer,body.focus header{display:none}
 body.focus main.studio{display:block;height:100dvh;padding:0}
 body.focus figure{height:100%;border-radius:0}
-@media(max-width:760px){
- header{height:62px;padding:0 12px}h1{font-size:28px}h1 svg{width:24px;height:24px}
- header button{font-size:12px;padding:10px}nav{gap:6px}
- main.studio{grid-template-columns:100%;grid-template-rows:38dvh minmax(0,1fr);gap:10px;padding:0 10px 10px;height:calc(100dvh - 62px)}
- footer{padding:16px}.grid{display:flex;overflow:auto;padding:5px;margin:6px -5px 0}.grid button{min-width:112px;font-size:12px}
- .bar{padding:38px 12px 12px}#title{font-size:21px}h2{font-size:23px}
- hr{margin:12px 0}label{margin-top:10px}header svg.icon{display:none}
+body.focus .bar{padding-bottom:14px}
+@media(max-width:820px){
+ header{height:60px;padding:0 12px}h1{font-size:27px;letter-spacing:-1.4px}h1 svg{width:25px;height:23px}
+ header button{font-size:12px;padding:9px}nav{gap:5px}
+ main.studio{grid-template-columns:100%;grid-template-rows:34dvh minmax(0,1fr);gap:9px;padding:0 9px 9px;height:calc(100dvh - 60px)}
+ footer{padding:14px}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.grid button{font-size:11px}
+ .bar{padding:34px 12px 10px}.bar b{font-size:20px}
+ h2{font-size:22px}hr{margin:12px 0}
+ header svg.icon{display:none}
 }
-@media(max-height:500px) and (orientation:landscape){main.studio{grid-template-columns:1fr 280px;grid-template-rows:100%}.bar{padding:8px}#title{font-size:17px}}
+@media(max-width:520px){
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .grid button{font-size:10.5px}
+ .grid button:before{border-radius:7px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ main.studio{grid-template-columns:1fr 300px;grid-template-rows:100%}
+ .bar{padding:8px}#title{font-size:17px}
+}
 </style>
-<header><h1><svg viewBox="0 0 36 36"><path d="M4 31Q4 19 1 15Q11 19 11 31ZM15 31Q16 11 29 4Q22 15 22 31ZM26 31Q28 21 35 18L32 31ZM10 16L8 5L15 10L13 19Z" fill="currentColor"/></svg>Fieldwork</h1><nav><button id="share"><svg class="icon" viewBox="0 0 24 24"><path d="M10 14l4-4m-7 1-2 2a5 5 0 0 0 7 7l3-3m2-4 2-2a5 5 0 0 0-7-7L9 7"/></svg>Share</button><button id="export">Export <svg viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M3 18v3h18v-3"/></svg></button></nav></header>
+<header>
+ <h1><svg viewBox="0 0 36 36"><path d="M4 31Q4 19 1 15Q11 19 11 31ZM15 31Q16 11 29 4Q22 15 22 31ZM26 31Q28 21 35 18L32 31ZM10 16L8 5L15 10L13 19Z" fill="currentColor"/></svg>Fieldwork</h1>
+ <nav>
+  <button id="guide" title="How Fieldwork works">Guide</button>
+  <button id="share"><svg class="icon" viewBox="0 0 24 24"><path d="M10 14l4-4m-7 1-2 2a5 5 0 0 0 7 7l3-3m2-4 2-2a5 5 0 0 0-7-7L9 7"/></svg>Share</button>
+  <button id="export">Export <svg viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M3 18v3h18v-3"/></svg></button>
+ </nav>
+</header>
 <main class="studio">
-<figure><canvas aria-label="Interactive landscape"></canvas>
-<div class="bar"><nav><button id="play"></button><div><b id="title"></b><small></small></div></nav>
-<nav><button id="seed" title="Shuffle" aria-label="Shuffle seed"><svg viewBox="0 0 24 24"><path d="M2 6H6C11 6 13 18 18 18H22M18 14L22 18L18 22M2 18H6L9 15M15 8L18 6H22M18 2L22 6L18 10"/></svg></button>
-<button id="focus" aria-label="Toggle immersive view" title="Toggle immersive view"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></nav></div>
-</figure>
-<footer>
-<h2>Scenes</h2>
-<div class="grid">
-<button data-scene="0" style="--pos:0%">Morning meadow</button>
-<button data-scene="1" style="--pos:25%">Golden wheat</button>
-<button data-scene="2" style="--pos:50%">Lavender dusk</button>
-<button data-scene="3" style="--pos:75%">Windswept hills</button>
-<button data-scene="4" style="--pos:100%">Quiet pond</button>
-</div><hr>
-<div class="row"><h2>Adjust</h2><button id="reset">↺ Reset</button></div>
-<label>Plant<select id="plant"><option value="grass">Grass</option><option value="wheat">Wheat</option><option value="lavender">Lavender</option></select></label>
-<section></section>
-<nav id="saved"><button id="save">Save scene</button><button id="restore">Restore saved</button></nav>
-<p>One save per browser. Saving replaces it.</p>
-<hr><p>Brush across the field to bend the stems. Shuffle to grow a new landscape.</p>
-</footer></main>
+ <figure>
+  <canvas aria-label="Interactive 3D field"></canvas>
+  <div class="bar">
+   <nav><button id="play" aria-label="Pause animation"></button><div><b id="title"></b><small></small></div></nav>
+   <nav>
+    <button id="seed" title="Shuffle seed" aria-label="Shuffle seed"><svg viewBox="0 0 24 24"><path d="M2 6H6C11 6 13 18 18 18H22M18 14L22 18L18 22M2 18H6L9 15M15 8L18 6H22M18 2L22 6L18 10"/></svg></button>
+    <button id="focus" aria-label="Toggle immersive view" title="Toggle immersive view"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+   </nav>
+  </div>
+ </figure>
+ <footer>
+  <div class="row"><h2>Scenes</h2><button id="surprise" title="Random preset and seed">Surprise me</button></div>
+  <div class="grid" id="scenes">
+   <button data-scene="0" style="--pos:0%">Morning meadow</button>
+   <button data-scene="1" style="--pos:10%">Golden wheat</button>
+   <button data-scene="2" style="--pos:20%">Lavender dusk</button>
+   <button data-scene="3" style="--pos:30%">Windswept hills</button>
+   <button data-scene="4" style="--pos:40%">Reed marsh</button>
+   <button data-scene="5" style="--pos:50%">Fern hollow</button>
+   <button data-scene="6" style="--pos:60%">Wildflower rise</button>
+   <button data-scene="7" style="--pos:70%">Moonlit field</button>
+   <button data-scene="8" style="--pos:80%">Quiet pond</button>
+   <button data-scene="9" style="--pos:90%">Mountain falls</button>
+  </div>
+  <hr>
+  <div class="row"><h2>Shape it</h2><button id="reset">↺ Reset</button></div>
+  <label>Flora<select id="plant">
+   <option value="grass">Grass</option><option value="wheat">Wheat</option><option value="lavender">Lavender</option>
+   <option value="reeds">Reeds</option><option value="fern">Fern</option><option value="wildflowers">Wildflowers</option>
+  </select></label>
+  <section id="sliders">
+   <label>Wind<output></output><input data-key="wind" type="range" min="0" max="200" step="1" aria-label="Wind"></label>
+   <label>Density<output></output><input data-key="density" type="range" min="20" max="100" step="1" aria-label="Density"></label>
+   <label>Height<output></output><input data-key="height" type="range" min="50" max="150" step="1" aria-label="Height"></label>
+   <label>Hills<output></output><input data-key="hills" type="range" min="0" max="200" step="1" aria-label="Hills"></label>
+   <label>Roughness<output></output><input data-key="roughness" type="range" min="0" max="200" step="1" aria-label="Roughness"></label>
+   <label>Sun height<output></output><input data-key="sun" type="range" min="30" max="95" step="1" aria-label="Sun height"></label>
+   <label>Water<output></output><input data-key="water" type="range" min="0" max="100" step="1" aria-label="Water"></label>
+   <label>Waterfall<output></output><input data-key="fall" type="range" min="0" max="100" step="1" aria-label="Waterfall"></label>
+  </section>
+  <label>Light<select id="light">
+   <option value="morning">Morning</option><option value="noon">Noon</option><option value="golden">Golden hour</option>
+   <option value="dawn">Dawn</option><option value="dusk">Dusk</option><option value="night">Night</option><option value="storm">Storm</option>
+  </select></label>
+  <hr>
+  <div class="row"><h2>Saves</h2><span id="saveHint" style="font-size:12px;color:var(--muted)"></span></div>
+  <nav id="saved"><button id="save">Save scene</button><button id="restore">Restore saved</button></nav>
+  <div class="saves-tools"><button id="saveAs">Save as…</button><button id="import">Import JSON</button><button id="exportJson">Export JSON</button></div>
+  <div id="saves"></div>
+  <input id="file" type="file" accept="application/json,.json" hidden>
+  <p>Brush across the field to bend the stems. Shuffle grows a new landscape. Saves stay in this browser; JSON moves between devices.</p>
+ </footer>
+</main>
 <dialog id="downloads" aria-labelledby="exportTitle">
-<form method="dialog"><button aria-label="Close">×</button></form>
-<h2 id="exportTitle">Export</h2>
-<label>Still image size<select id="size">
-<option value="">Current view</option><option value="1920x1080">Desktop · 1920 × 1080</option>
-<option value="1080x1920">Phone · 1080 × 1920</option><option value="1080x1080">Square · 1080 × 1080</option></select></label>
-<p>Changing the shape reframes the scene. Controls stay hidden in every export.</p>
-<button id="png">Download PNG</button>
-<button id="html">Download animated HTML</button>
-<p>Open the HTML offline or embed it in a website. Animation requires WebGL 2.</p>
-<button id="copy">Copy scene link</button>
+ <form method="dialog"><button aria-label="Close">×</button></form>
+ <h2 id="exportTitle">Export</h2>
+ <label>Still image size<select id="size">
+  <option value="">Current view</option><option value="1920x1080">Desktop · 1920 × 1080</option>
+  <option value="1080x1920">Phone · 1080 × 1920</option><option value="1080x1080">Square · 1080 × 1080</option>
+ </select></label>
+ <button id="png">Download PNG</button>
+ <button id="html">Download animated HTML</button>
+ <h3>3D files</h3>
+ <button id="gltf">glTF · .gltf</button>
+ <button id="glb">glTF binary · .glb</button>
+ <button id="obj">Wavefront · .obj</button>
+ <button id="ply">Point cloud · .ply</button>
+ <button id="gltfAnim">Animated glTF · 24 frames</button>
+ <h3>Scene data</h3>
+ <button id="sceneJson">Scene JSON</button>
+ <button id="windJson">Wind data JSON</button>
+ <button id="copy">Copy scene link</button>
+ <p class="note">glTF/GLB open in Godot, Blender, Unity, Unreal, three.js and Babylon.js. Vertex colours are baked in, and enabled ponds, streams and waterfalls export as separate transparent water primitives. Animated glTF uses morph targets on the blades; water stays static. For reproducible builds use <code>fieldwork build scene.json --out dist</code>.</p>
+</dialog>
+<dialog id="guideDialog" aria-labelledby="guideTitle">
+ <form method="dialog"><button aria-label="Close">×</button></form>
+ <h2 id="guideTitle">Fieldwork in 30 seconds</h2>
+ <p>Pick a scene, then shape the field. Drag on the canvas to bend stems. Press the corner icon for an immersive view and Escape to return.</p>
+ <h3>Take it anywhere</h3>
+ <p>Export a still, a self-contained animated page, or real 3D geometry. The same scene JSON and wind model work in any language and any engine.</p>
+ <code>node bin/fieldwork.js build lavender-dusk --out dist
+node bin/fieldwork.js build scene.json --format gltf,glb,obj
+node bin/fieldwork.js build moonlit-field --frames 24</code>
+ <p class="note">Open <b>index.html</b> offline, or run <code>node bin/fieldwork.js serve</code>. The renderer and core have no build step and no dependencies.</p>
 </dialog>
 <div role="status" id="msg"></div>
+<script src="fieldwork-core.js"></script>
 <script src="meadow.js"></script>
 <script>
-const $=s=>document.querySelector(s), canvas=$('canvas'), params=new URLSearchParams(location.hash.slice(1))
-const num=(k,d,min,max)=>params.has(k)&&Number.isFinite(+params.get(k))?Math.max(min,Math.min(max,+params.get(k))):d
-const o={seed:Math.round(num('seed',42,1,99999)),mode:['grass','wheat','lavender'].includes(params.get('mode'))?params.get('mode'):'grass',water:num('water',0,0,1),x:-10,y:0}
-let draw,t=num('t',0,0,1e7),running=!params.has('t')&&!matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true,prev=0,timer
-try{draw=window.meadow(canvas)}catch(e){document.body.innerHTML='<main style="max-width:700px;margin:10vh auto;padding:20px"><h1>Fieldwork</h1><p>The interactive editor needs WebGL 2. Enable hardware acceleration or try another browser. You can still use this meadow image.</p><a download href="preview.jpg"><img style="width:100%" src="preview.jpg" alt="Sunlit hills">Download meadow JPG</a></main>';console.warn(e)}
-if(draw){
-function resize(){
- const s=Math.min(devicePixelRatio,1.5,1920/canvas.clientWidth)
- canvas.width=Math.round(canvas.clientWidth*s);canvas.height=Math.round(canvas.clientHeight*s);dirty=true
-}
-resize();onresize=resize
-function update(){
- const tiles=[...document.querySelectorAll('[data-scene]')]
- const active=scenes.findIndex(([mode,seed])=>mode===o.mode&&seed===o.seed)
- tiles.forEach((el,i)=>el.setAttribute('aria-pressed',i===active))
- $('#title').textContent=tiles[active]?.textContent||'Custom '+o.mode
- $('small').textContent='SEED  '+String(o.seed).padStart(5,'0')
- $('#play').ariaLabel=running?'Pause animation':'Play animation'
- $('#play').innerHTML='<svg viewBox="0 0 24 24" style="fill:currentColor"><path d="'+(running?'M6 4H9V20H6ZM15 4H18V20H15Z':'M6 4L20 12L6 20Z')+'"/></svg>'
- dirty=true
-}
-$('#play').onclick=()=>{running=!running;update()}
-$('select').value=o.mode
-$('select').onchange=e=>{o.mode=e.target.value;update()}
-$('#seed').onclick=()=>{o.seed=1+Math.floor(Math.random()*99999);update()}
-for(const [name,min,max,value] of [['Wind',0,200,85],['Density',20,100,90],['Height',50,150,100],['Water',0,100,0]]){
- const key=name.toLowerCase(),label=document.createElement('label')
- label.innerHTML=name+'<output></output><input aria-label="'+name+'" type="range" min="'+min+'" max="'+max+'">'
- $('section').append(label)
- const input=label.lastChild
- input.value=Math.round(num(key,value/100,min/100,max/100)*100)
- input.oninput=()=>{o[key]=input.value/100;label.querySelector('output').value=input.value+'%';dirty=true}
- input.oninput()
-}
-canvas.onpointermove=canvas.onpointerdown=e=>{const r=canvas.getBoundingClientRect();o.x=(e.clientX-r.left)/r.width;o.y=(e.clientY-r.top)/r.height;dirty=true}
-canvas.onpointerleave=canvas.onpointercancel=()=>{o.x=-10;dirty=true}
-const scenes=[
- ['grass',42,.85,.9,1],['wheat',71,1.1,.86,1.04],
- ['lavender',18,.45,.94,1.16],['grass',902,1.8,.72,.83],
- ['grass',12345,.5,.92,1.02,0,.85]
-]
-function applyScene([mode,seed,wind,density,height,time=0,water=0]){
- Object.assign(o,{mode,seed,water,x:-10,y:0})
- $('select').value=mode
- document.querySelectorAll('section input').forEach((el,i)=>{
-  el.value=[wind,density,height,water][i]*100
-  el.oninput()
- })
- t=time
+const $ = (s, root = document) => root.querySelector(s)
+const $$ = (s, root = document) => [...root.querySelectorAll(s)]
+const core = window.Fieldwork
+const canvas = $('canvas')
+const params = new URLSearchParams(location.hash.slice(1))
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const STORE_KEY = 'fieldwork-v2'
+let draw, dirty = true, prev = 0, timer, pointer = { x: -10, y: 0 }
+let running = !params.has('t') && !reduced.matches
 
- update()
+function fingerprint(scene) {
+ const s = core.normalizeScene(scene).scene
+ return JSON.stringify([s.flora, s.seed, s.wind, s.density, s.height, s.terrain.hills, s.terrain.roughness, s.light, s.sun, s.water, s.fall])
 }
-function notice(message){
+
+function loadStore() {
+ let store = { version: 2, current: null, saves: [] }
+ try {
+  const raw = localStorage.getItem(STORE_KEY)
+  if (raw) {
+   const parsed = JSON.parse(raw)
+   if (parsed && Array.isArray(parsed.saves)) store = { ...store, ...parsed, saves: parsed.saves }
+  }
+ } catch {}
+ if (!store.current) {
+  try {
+   const legacy = JSON.parse(localStorage.getItem('fieldwork-v1'))
+   if (Array.isArray(legacy)) {
+    const scene = core.normalizeScene(core.fromLegacy(legacy)).scene
+    store.current = { id: 'legacy', name: scene.name, scene, time: Number(legacy[5]) || 0, savedAt: Date.now() }
+   }
+  } catch {}
+ }
+ return store
+}
+
+function saveStore() {
+ try { localStorage.setItem(STORE_KEY, JSON.stringify(store)) } catch {}
+}
+
+function sceneFromHash() {
+ return core.normalizeScene({
+  flora: params.get('flora') || params.get('mode'),
+  seed: params.get('seed'), wind: params.get('wind'), density: params.get('density'),
+  height: params.get('height'), hills: params.get('hills'), roughness: params.get('rough'),
+  light: params.get('light'), sun: params.get('sun'), water: params.get('water'), fall: params.get('fall'),
+  time: params.has('t') ? params.get('t') : undefined
+ }).scene
+}
+
+let store = loadStore()
+const hasSceneHash = [...params.keys()].some((key) => key !== 't')
+let state = core.normalizeScene(hasSceneHash ? sceneFromHash()
+ : store.current ? { ...store.current.scene, time: params.has('t') ? params.get('t') : store.current.time }
+ : core.presetScene('morning-meadow')).scene
+if (params.has('t')) state.time = core.number(params.get('t'), 0, 1e7, 0)
+
+function opts() {
+ return { ...state, mode: state.flora, x: pointer.x, y: pointer.y }
+}
+
+function notice(message) {
  clearTimeout(timer)
- $('#msg').textContent=message
- timer=setTimeout(()=>$('#msg').textContent='',2400)
+ $('#msg').textContent = message
+ timer = setTimeout(() => { $('#msg').textContent = '' }, 2400)
 }
-$('#focus').onclick=()=>{
- document.body.classList.toggle('focus')
- resize()
-}
-document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&document.body.classList.contains('focus')) $('#focus').click()
-})
-$('#export').onclick=()=>$('#downloads').showModal()
-document.querySelectorAll('[data-scene]').forEach(el=>{
- el.onclick=()=>applyScene(scenes[el.dataset.scene])
-})
-$('#reset').onclick=()=>applyScene(scenes[0])
-$('#save').onclick=()=>{
 
- try{
-  localStorage.setItem('fieldwork-v1',JSON.stringify([o.mode,o.seed,o.wind,o.density,o.height,t,o.water]))
+function download(filename, data, type) {
+ const blob = new Blob([data], { type })
+ const url = URL.createObjectURL(blob)
+ const link = document.createElement('a')
+ link.href = url
+ link.download = filename
+ link.click()
+ setTimeout(() => URL.revokeObjectURL(url), 30000)
+}
+
+function resize() {
+ const rect = canvas.getBoundingClientRect()
+ const scale = Math.min(devicePixelRatio || 1, 1.5, 1920 / Math.max(1, rect.width))
+ canvas.width = Math.max(1, Math.round(rect.width * scale))
+ canvas.height = Math.max(1, Math.round(rect.height * scale))
+ dirty = true
+}
+
+function activePreset() {
+ return core.PRESETS.findIndex((preset) => fingerprint(preset.scene) === fingerprint(state))
+}
+
+function formatSlider(key, value) {
+ if (key === 'hills' || key === 'roughness') return value.toFixed(2) + '×'
+ if (key === 'sun') return value.toFixed(2)
+ return Math.round(value * 100) + '%'
+}
+
+function syncControls() {
+ $('#plant').value = state.flora
+ $('#light').value = state.light
+ for (const input of $$('#sliders input')) {
+  const key = input.dataset.key
+  const value = key === 'hills' || key === 'roughness' ? state.terrain[key] : state[key]
+  input.value = Math.round(value * 100)
+  input.parentElement.querySelector('output').value = formatSlider(key, value)
+ }
+ const index = activePreset()
+ $$('[data-scene]').forEach((element, i) => element.setAttribute('aria-pressed', String(i === index)))
+ const label = core.FLORA[state.flora].label
+ $('#title').textContent = index >= 0 ? core.PRESETS[index].name : 'Custom ' + label.toLowerCase()
+ $('.bar small').textContent = 'SEED  ' + String(state.seed).padStart(5, '0') + '  ·  ' + core.LIGHTING[state.light].label.toUpperCase()
+ $('#play').ariaLabel = running ? 'Pause animation' : 'Play animation'
+ $('#play').innerHTML = '<svg viewBox="0 0 24 24" style="fill:currentColor"><path d="' + (running ? 'M6 4H9V20H6ZM15 4H18V20H15Z' : 'M6 4L20 12L6 20Z') + '"/></svg>'
+ dirty = true
+}
+
+function setScene(scene, time) {
+ state = core.normalizeScene(scene).scene
+ if (time !== undefined) state.time = core.number(time, 0, 1e7, 0)
+ syncControls()
+}
+
+function applyPreset(index) {
+ const scene = core.normalizeScene(core.PRESETS[index].scene).scene
+ state = { ...scene, time: 0 }
+ syncControls()
+}
+
+function applyEntry(entry) {
+ if (!entry) return false
+ setScene(entry.scene, entry.time)
+ notice('Loaded ' + entry.name)
+ return true
+}
+
+function renderSaves() {
+ const list = $('#saves')
+ list.innerHTML = ''
+ const entries = [...(store.current ? [store.current] : []), ...store.saves]
+ for (const entry of entries) {
+  const row = document.createElement('div')
+  row.className = 'save-row'
+  const load = document.createElement('button')
+  load.textContent = entry.name || 'Saved scene'
+  load.title = 'Load ' + load.textContent
+  load.onclick = () => applyEntry(entry)
+  const remove = document.createElement('button')
+  remove.dataset.del = entry.id
+  remove.setAttribute('aria-label', 'Delete ' + load.textContent)
+  remove.textContent = '×'
+  remove.onclick = () => {
+   if (store.current && store.current.id === entry.id) store.current = null
+   store.saves = store.saves.filter((save) => save.id !== entry.id)
+   saveStore()
+   renderSaves()
+  }
+  row.append(load, remove)
+  list.append(row)
+ }
+ $('#saveHint').textContent = entries.length ? entries.length + ' saved' : 'None yet'
+}
+
+try {
+ draw = window.meadow(canvas)
+} catch (error) {
+ $('figure').innerHTML = '<div style="padding:28px;max-width:560px;color:white"><h2>Fieldwork needs WebGL 2</h2><p style="color:#eaf3e6">Enable hardware acceleration or try a current browser. You can still use the CLI and the exported files.</p></div>'
+ console.warn(error)
+}
+
+if (draw) {
+ resize()
+ addEventListener('resize', resize)
+ if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(canvas)
+
+ $('#play').onclick = () => { running = !running; syncControls() }
+ $('#seed').onclick = () => { state.seed = 1 + Math.floor(Math.random() * 99999); syncControls() }
+ $('#focus').onclick = () => {
+  document.body.classList.toggle('focus')
+  requestAnimationFrame(resize)
+ }
+ addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && document.body.classList.contains('focus')) $('#focus').click()
+ })
+
+ $('#plant').onchange = (event) => { state.flora = event.target.value; syncControls() }
+ $('#light').onchange = (event) => {
+  state.light = event.target.value
+  state.sun = core.LIGHTING[state.light].sun[1]
+  syncControls()
+ }
+
+ for (const input of $$('#sliders input')) {
+  input.oninput = () => {
+   const key = input.dataset.key
+   const value = Number(input.value) / 100
+   if (key === 'hills' || key === 'roughness') state.terrain[key] = value
+   else state[key] = value
+   if (key === 'fall' && value > 0 && state.water === 0) {
+    state.water = 0.5
+    const water = $('[data-key=water]')
+    water.value = 50
+    water.parentElement.querySelector('output').value = '50%'
+   }
+   input.parentElement.querySelector('output').value = formatSlider(key, value)
+   dirty = true
+   const index = activePreset()
+   $$('[data-scene]').forEach((element, i) => element.setAttribute('aria-pressed', String(i === index)))
+  }
+ }
+
+ $$('[data-scene]').forEach((element) => {
+  element.onclick = () => applyPreset(Number(element.dataset.scene))
+ })
+ $('#reset').onclick = () => applyPreset(0)
+ $('#surprise').onclick = () => {
+  const index = Math.floor(Math.random() * core.PRESETS.length)
+  const scene = core.normalizeScene(core.PRESETS[index].scene).scene
+  scene.seed = 1 + Math.floor(Math.random() * 99999)
+  scene.wind = Math.max(0, Math.min(2, scene.wind + (Math.random() - 0.5) * 0.5))
+  scene.terrain.hills = Math.max(0, Math.min(2, scene.terrain.hills + (Math.random() - 0.5) * 0.6))
+  state = { ...scene, time: 0 }
+  syncControls()
+ }
+
+ canvas.onpointermove = canvas.onpointerdown = (event) => {
+  const rect = canvas.getBoundingClientRect()
+  pointer.x = (event.clientX - rect.left) / rect.width
+  pointer.y = (event.clientY - rect.top) / rect.height
+  dirty = true
+ }
+ canvas.onpointerleave = canvas.onpointercancel = () => { pointer.x = -10; dirty = true }
+
+ $('#export').onclick = () => $('#downloads').showModal()
+ $('#guide').onclick = () => $('#guideDialog').showModal()
+
+ $('#save').onclick = () => {
+  store.current = {
+   id: 'current', name: $('#title').textContent, scene: { ...state }, time: state.time, savedAt: Date.now()
+  }
+  saveStore()
+  renderSaves()
   notice('Scene saved on this device')
- }catch{notice('Storage unavailable. Try exporting HTML.')}
-}
-$('#restore').onclick=()=>{
- try{
-  const v=JSON.parse(localStorage.getItem('fieldwork-v1'))
-  if(!Array.isArray(v)||(v.length!==6&&v.length!==7)||!['grass','wheat','lavender'].includes(v[0])||
-    !v.slice(1).every(Number.isFinite)||!Number.isInteger(v[1])||v[1]<1||v[1]>99999)throw Error()
-  applyScene(v)
- }catch{;notice('No saved scene available')}
-}
-$('#png').onclick=()=>{
- $('#downloads').close()
- try{
-  const size=$('#size').value
-  if(size)[canvas.width,canvas.height]=size.split('x').map(Number)
-  draw(o,t)
-  const link=document.createElement('a')
-  link.href=canvas.toDataURL()
-  link.download=o.mode+'-'+o.seed+'.png'
-  link.click()
- }catch{notice('Try exporting at the current size')}
- finally{resize();draw(o,t)}
-}
-if(location.protocol==='file:')$('#copy').textContent='Copy scene JSON'
-$('#share').onclick=()=>$('#copy').click()
-if(location.protocol==='file:')$('#share').textContent='Copy JSON'
-$('#copy').onclick=async()=>{
- $('#downloads').close()
- const {x,y,...scene}=o
- const local=location.protocol==='file:'
- const query={...scene,t};if(!query.water)delete query.water
- const data=local?JSON.stringify({scene,time:t}):location.href.split('#')[0]+'#'+new URLSearchParams(query)
- try{await navigator.clipboard.writeText(data);$('#msg').textContent=local?'Scene JSON copied':'Scene link copied';clearTimeout(timer);timer=setTimeout(()=>$('#msg').textContent='',2000)}
- catch{prompt('Copy your scene',data)}
-}
-// Serialize only the renderer and numeric settings, leaving the editor behind.
-$('#html').onclick=()=>{
- $('#downloads').close()
- const scene={...o,x:-10,y:0}
- const source=`<!doctype html><html lang="en"><meta charset="utf-8">
+ }
+ $('#restore').onclick = () => {
+  if (applyEntry(store.current || store.saves[0])) return
+  notice('No saved scene available')
+ }
+ $('#saveAs').onclick = () => {
+  const name = prompt('Name this scene', $('#title').textContent)
+  if (!name) return
+  const entry = { id: 's-' + Date.now(), name: name.slice(0, 60), scene: { ...state }, time: state.time, savedAt: Date.now() }
+  store.saves.unshift(entry)
+  store.saves = store.saves.slice(0, 12)
+  store.current = entry
+  saveStore()
+  renderSaves()
+  notice('Saved “' + entry.name + '”')
+ }
+ $('#exportJson').onclick = () => {
+  download(core.slugify(state.name) + '.json', core.buildSceneJSON(state), 'application/json')
+  notice('Scene JSON downloaded')
+ }
+ $('#import').onclick = () => $('#file').click()
+ $('#file').onchange = async (event) => {
+  const file = event.target.files && event.target.files[0]
+  if (!file) return
+  try {
+   const parsed = JSON.parse(await file.text())
+   const scene = parsed.scene || parsed
+   setScene(scene, parsed.time !== undefined ? parsed.time : scene.time)
+   notice('Imported ' + file.name)
+  } catch {
+   notice('That file is not a Fieldwork scene')
+  }
+  event.target.value = ''
+ }
+
+ $('#share').onclick = async () => {
+  const local = location.protocol === 'file:'
+  const data = local ? JSON.stringify({ scene: state, time: state.time }, null, 2)
+   : location.href.split('#')[0] + '#' + core.sceneToQuery(state, state.time)
+  try {
+   await navigator.clipboard.writeText(data)
+   notice(local ? 'Scene JSON copied' : 'Scene link copied')
+  } catch {
+   prompt('Copy your scene', data)
+  }
+ }
+ $('#copy').onclick = async () => {
+  $('#downloads').close()
+  const local = location.protocol === 'file:'
+  const data = local ? JSON.stringify({ scene: state, time: state.time }, null, 2)
+   : location.href.split('#')[0] + '#' + core.sceneToQuery(state, state.time)
+  try {
+   await navigator.clipboard.writeText(data)
+   notice(local ? 'Scene JSON copied' : 'Scene link copied')
+  } catch {
+   prompt('Copy your scene', data)
+  }
+ }
+
+ $('#png').onclick = () => {
+  $('#downloads').close()
+  try {
+   const size = $('#size').value
+   if (size) [canvas.width, canvas.height] = size.split('x').map(Number)
+   draw(opts(), state.time)
+   const link = document.createElement('a')
+   link.href = canvas.toDataURL()
+   link.download = core.slugify(state.name) + '-' + state.seed + '.png'
+   link.click()
+   notice('PNG downloaded')
+  } catch {
+   notice('Try exporting at the current size')
+  } finally {
+   resize()
+   draw(opts(), state.time)
+  }
+ }
+
+ function standaloneHTML(scene, time) {
+  return `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fieldwork • ${scene.mode}</title>
-<style>body{margin:0}canvas{display:block;width:100vw;height:100vh}#export,dialog #png{color:white;background:#1c3023}
-dialog{color:#1c3023;background:#fbfaef;padding:24px;border:0;border-radius:22px;width:min(410px,94vw);box-shadow:0 16px 90px #10271155}
-dialog::backdrop{background:#08160955;backdrop-filter:blur(5px)}
-dialog h2{font:32px Georgia;margin:4px 0 20px}
-dialog p{line-height:1.5}
-dialog button,dialog select{background:#e4eadc;width:100%;margin:5px 0;justify-content:center}
-dialog form button{width:36px;float:right;padding:8px;font-size:18px}
-dialog span{display:inline}
-dialog button[data-scene]{justify-content:start;text-align:left}
-[data-scene]::before{content:'';width:24px;height:24px;background:var(--tone);border-radius:50%}
-#msg{z-index:5;pointer-events:none}
-aside{font-weight:bold;text-shadow:0 1px 4px black}
-@media(max-width:420px){header button{padding:12px 10px}}
-</style>
-<canvas aria-label="Animated ${scene.mode} landscape"></canvas>
+<title>${scene.name} • Fieldwork</title>
+<style>html,body{margin:0;height:100%;background:#0b1410}canvas{display:block;width:100vw;height:100vh}main{color:#e8f0e4;font:16px/1.5 Arial,sans-serif;max-width:640px;margin:12vh auto;padding:24px}a{color:#9fd18a}</style>
+<canvas aria-label="${scene.name} — animated Fieldwork scene"></canvas>
 <script>
 /* MIT License
 
@@ -255,44 +534,89 @@ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
- */
+SOFTWARE. */
 const canvas=document.querySelector('canvas')
-const render=(${window.meadow.toString()})(canvas)
+let render
+try{render=(${window.meadow.toString()})(canvas)}catch(error){
+ document.body.innerHTML='<main><h1>Fieldwork</h1><p>This scene needs WebGL 2 and hardware acceleration. Try another browser or enable graphics acceleration.</p><p><a href="https://github.com/lewodro/fieldwork">Get the editor</a></p></main>'
+ throw error
+}
 const scene=${JSON.stringify(scene)}
-let time=${t}, last=0
+let time=${time},last=0
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-function resize(){
- const scale=Math.min(devicePixelRatio,1.5,1920/innerWidth)
- canvas.width=Math.round(innerWidth*scale)
- canvas.height=Math.round(innerHeight*scale)
- render(scene,time)
-}
-onresize=resize
-resize()
-function tick(ms){
- if(!reduced.matches){
-  if(last) time+=Math.min(.1,(ms-last)/1000)
-  render(scene,time)
- }
- last=ms
- requestAnimationFrame(tick)
-}
+function resize(){const scale=Math.min(devicePixelRatio,1.5,1920/innerWidth);canvas.width=Math.round(innerWidth*scale);canvas.height=Math.round(innerHeight*scale);render(scene,time)}
+onresize=resize;resize()
+function tick(ms){if(!reduced.matches){if(last)time+=Math.min(.1,(ms-last)/1000);render(scene,time)}last=ms;requestAnimationFrame(tick)}
 requestAnimationFrame(tick)
 <\/script></html>`
- const a=document.createElement('a')
- a.download=scene.mode+'-'+scene.seed+'.html'
- a.href=URL.createObjectURL(new Blob([source],{type:'text/html'}))
- a.click()
- setTimeout(()=>URL.revokeObjectURL(a.href),30000)
-}
-function frame(ms){
- if(running&&prev)t+=Math.min(.1,(ms-prev)/1000)
- prev=ms
- if(running||dirty){draw(o,t);dirty=false}
+ }
+
+ $('#html').onclick = () => {
+  $('#downloads').close()
+  const scene = { ...state, x: -10, y: 0 }
+  download(core.slugify(scene.name) + '.html', standaloneHTML(scene, state.time), 'text/html')
+  notice('Animated HTML downloaded')
+ }
+
+ function bakeAndDownload(kind) {
+  $('#downloads').close()
+  notice('Baking ' + kind.toUpperCase() + '…')
+  setTimeout(() => {
+   try {
+    const animated = kind === 'anim'
+    const baked = core.bakeScene(state, {
+     blades: animated ? 1500 : 12000,
+     segments: 4,
+     frames: animated ? 24 : 0,
+     duration: 2,
+     ground: true
+    })
+    const slug = core.slugify(state.name)
+    if (kind === 'gltf') download(slug + '.gltf', JSON.stringify(core.buildGLTF(baked), null, 1), 'model/gltf+json')
+    else if (kind === 'glb') download(slug + '.glb', core.buildGLB(baked), 'model/gltf-binary')
+    else if (kind === 'obj') download(slug + '.obj', core.buildOBJ(baked), 'text/plain')
+    else if (kind === 'ply') download(slug + '.ply', core.buildPLY(baked), 'application/octet-stream')
+    else if (kind === 'anim') download(slug + '-animated.gltf', JSON.stringify(core.buildGLTF(baked), null, 1), 'model/gltf+json')
+    notice(kind === 'anim' ? 'Animated glTF downloaded' : kind.toUpperCase() + ' downloaded')
+   } catch (error) {
+    console.error(error)
+    notice('Could not bake this scene')
+   }
+  }, 30)
+ }
+
+ $('#gltf').onclick = () => bakeAndDownload('gltf')
+ $('#glb').onclick = () => bakeAndDownload('glb')
+ $('#obj').onclick = () => bakeAndDownload('obj')
+ $('#ply').onclick = () => bakeAndDownload('ply')
+ $('#gltfAnim').onclick = () => bakeAndDownload('anim')
+ $('#sceneJson').onclick = () => {
+  $('#downloads').close()
+  download(core.slugify(state.name) + '.json', core.buildSceneJSON(state), 'application/json')
+  notice('Scene JSON downloaded')
+ }
+ $('#windJson').onclick = () => {
+  $('#downloads').close()
+  download('wind.json', core.buildWindJSON(state, { frames: 60, duration: 2 }), 'application/json')
+  notice('Wind data downloaded')
+ }
+
+ function frame(ms) {
+  if (running && prev) state.time += Math.min(.1, (ms - prev) / 1000)
+  prev = ms
+  if (running || dirty) {
+   draw(opts(), state.time)
+   dirty = false
+  }
+  requestAnimationFrame(frame)
+ }
+
+ syncControls()
+ renderSaves()
  requestAnimationFrame(frame)
-}
-update();requestAnimationFrame(frame)
+} else {
+ syncControls()
+ renderSaves()
 }
 </script>
 </html>

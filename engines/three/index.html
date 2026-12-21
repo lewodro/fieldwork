@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fieldwork runtime wind in three.js</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1410; color: #eaf3e6; font: 14px/1.5 Arial, sans-serif; overflow: hidden; }
+  #note { position: fixed; left: 16px; bottom: 14px; max-width: 360px; padding: 10px 12px; border-radius: 10px; background: #0b1410cc; }
+  code { font-family: ui-monospace, Menlo, monospace; }
+</style>
+<div id="note">
+  Export <code>quiet-pond.glb</code> and <code>scene.json</code> next to this page, then serve the folder over HTTP.<br>
+  Drag to orbit · the grass sways with the Fieldwork wind model.
+</div>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { patchMaterial, updateWind } from './fieldwork-wind.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.append(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1410);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.05, 400);
+camera.position.set(0, 9, 26);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1, 6);
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334422, 2.2));
+const sun = new THREE.DirectionalLight(0xffe6c0, 2.4);
+sun.position.set(12, 24, 6);
+scene.add(sun);
+
+let wind = null;
+let sceneData = { seed: 42, wind: 0.85 };
+fetch('./scene.json').then((r) => r.json()).then((data) => {
+  sceneData = data.scene || data;
+}).catch(() => {});
+
+new GLTFLoader().load('./quiet-pond.glb', (gltf) => {
+  const box = new THREE.Box3().setFromObject(gltf.scene);
+  gltf.scene.traverse((object) => {
+    if (!object.isMesh) return;
+    object.material.vertexColors = true;
+    object.material.side = THREE.DoubleSide;
+    object.material.roughness = 0.9;
+    object.frustumCulled = false;
+    wind = patchMaterial(object.material, sceneData, {
+      baseY: box.min.y,
+      height: Math.max(0.001, box.max.y - box.min.y)
+    });
+  });
+  scene.add(gltf.scene);
+}, undefined, (error) => {
+  document.querySelector('#note').textContent = 'Add quiet-pond.glb next to index.html: ' + error;
+});
+
+let previous = 0;
+let time = 0;
+function frame(ms) {
+  if (previous) time += Math.min(0.1, (ms - previous) / 1000);
+  previous = ms;
+  if (wind) updateWind(wind, time);
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</html>

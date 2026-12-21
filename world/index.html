@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0a18">
+<title>Fieldwork World — a shared luminous meadow</title>
+<meta name="description" content="A quiet, shared 3D meadow at dusk. Wander with everyone online. No account, just a name.">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --ink: #f8efe2;
+    --muted: #c9b9c9;
+    --dim: #8c7d93;
+    --line: rgba(255, 232, 205, 0.18);
+    --glass: rgba(20, 16, 35, 0.62);
+    --glass-strong: rgba(20, 16, 35, 0.82);
+    --warm: #ffd6a5;
+    --rose: #ffadad;
+    --lilac: #bdb2ff;
+    --mint: #9bf6ff;
+    --serif: Georgia, 'Times New Roman', serif;
+    --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    color: var(--ink);
+    background: #0b0a18;
+    font: 15px/1.5 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: -20%;
+    z-index: 0;
+    background:
+      radial-gradient(38% 42% at 24% 18%, rgba(255, 173, 173, 0.22), transparent 68%),
+      radial-gradient(46% 52% at 76% 22%, rgba(155, 246, 255, 0.16), transparent 70%),
+      radial-gradient(52% 58% at 50% 96%, rgba(189, 178, 255, 0.24), transparent 72%),
+      linear-gradient(180deg, #100d24 0%, #17102b 48%, #1c1326 100%);
+    animation: drift 24s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  @keyframes drift {
+    from { transform: translate3d(-1.5%, -1%, 0) scale(1.02); }
+    to { transform: translate3d(1.5%, 1.5%, 0) scale(1.06); }
+  }
+  #world {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #17102b;
+    touch-action: none;
+    cursor: grab;
+  }
+  #world.dragging { cursor: grabbing; }
+  #vignette {
+    position: fixed;
+    z-index: 2;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 42%, transparent 42%, rgba(7, 4, 16, 0.34) 100%);
+  }
+  .hidden { display: none !important; }
+
+  /* Entry */
+  #entry {
+    position: fixed;
+    z-index: 10;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+  }
+  .card {
+    width: min(520px, 100%);
+    padding: 42px 38px 34px;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: linear-gradient(180deg, rgba(31, 24, 48, 0.78), rgba(16, 13, 30, 0.86));
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(18px) saturate(1.1);
+    -webkit-backdrop-filter: blur(18px) saturate(1.1);
+    text-align: center;
+  }
+  .mark {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 18px;
+    color: var(--warm);
+    filter: drop-shadow(0 0 18px rgba(255, 214, 165, 0.45));
+  }
+  .mark svg { width: 100%; height: 100%; }
+  h1 {
+    margin: 0;
+    font: normal 46px/1.02 var(--serif);
+    letter-spacing: -1.8px;
+    background: linear-gradient(120deg, #fff4df 10%, #ffd6a5 45%, #d8c7ff 90%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .lede {
+    max-width: 390px;
+    margin: 14px auto 26px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  #joinForm { text-align: left; }
+  label {
+    display: block;
+    margin: 0 0 7px 4px;
+    color: var(--dim);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  input {
+    width: 100%;
+    min-height: 50px;
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    outline: 0;
+    background: rgba(8, 6, 16, 0.5);
+    color: var(--ink);
+    font: 16px var(--sans);
+    user-select: text;
+    -webkit-user-select: text;
+    transition: border-color 160ms, box-shadow 160ms;
+  }
+  input::placeholder { color: #756780; }
+  input:focus {
+    border-color: rgba(255, 214, 165, 0.65);
+    box-shadow: 0 0 0 4px rgba(255, 214, 165, 0.12);
+  }
+  button {
+    font: 600 14px var(--sans);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .primary {
+    width: 100%;
+    min-height: 52px;
+    margin-top: 14px;
+    border: 0;
+    border-radius: 14px;
+    background: linear-gradient(120deg, #ffd6a5, #ffb7b7 55%, #c9b8ff);
+    color: #21152b;
+    font-size: 15px;
+    letter-spacing: 0.01em;
+    box-shadow: 0 12px 32px rgba(255, 183, 183, 0.22);
+    transition: transform 160ms, filter 160ms;
+  }
+  .primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .primary:active { transform: translateY(0); }
+  .primary:disabled { opacity: 0.55; cursor: wait; transform: none; }
+  .meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    margin-top: 20px;
+    color: var(--dim);
+    font-size: 12px;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--mint);
+    box-shadow: 0 0 10px var(--mint);
+  }
+  #entryStatus { min-height: 20px; margin: 10px 0 0; color: var(--rose); font-size: 13px; }
+  .fine {
+    margin: 22px 0 0;
+    color: #7d7087;
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+  kbd {
+    display: inline-block;
+    min-width: 19px;
+    padding: 1px 5px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--muted);
+    font: 11px var(--sans);
+  }
+
+  /* Loading */
+  #loading {
+    position: fixed;
+    z-index: 20;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(9, 7, 18, 0.72);
+    backdrop-filter: blur(8px);
+  }
+  .loader { text-align: center; }
+  .ring {
+    width: 46px;
+    height: 46px;
+    margin: 0 auto 16px;
+    border: 2px solid rgba(255, 214, 165, 0.2);
+    border-top-color: var(--warm);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loadingText { color: var(--muted); font-size: 13px; letter-spacing: 0.04em; }
+
+  /* HUD */
+  #hud {
+    position: fixed;
+    z-index: 5;
+    inset: 0;
+    pointer-events: none;
+  }
+  .topbar {
+    position: absolute;
+    top: max(14px, env(safe-area-inset-top));
+    left: max(14px, env(safe-area-inset-left));
+    right: max(14px, env(safe-area-inset-right));
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px 9px 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .brand svg { width: 21px; height: 21px; color: var(--warm); }
+  .brand b { font: normal 18px var(--serif); letter-spacing: -0.4px; }
+  .brand span { color: var(--dim); font-size: 11px; }
+  .tools { display: flex; gap: 8px; pointer-events: auto; }
+  .tool {
+    min-height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    font-size: 12px;
+    transition: background 150ms, border-color 150ms;
+  }
+  .tool:hover { background: rgba(40, 32, 58, 0.8); border-color: rgba(255, 214, 165, 0.4); }
+  .tool[aria-pressed="true"] { color: var(--warm); border-color: rgba(255, 214, 165, 0.5); }
+  .worldMeta {
+    position: absolute;
+    top: calc(max(14px, env(safe-area-inset-top)) + 52px);
+    left: max(14px, env(safe-area-inset-left));
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
+  }
+
+  #chatLog {
+    position: absolute;
+    left: max(14px, env(safe-area-inset-left));
+    bottom: calc(86px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: min(390px, calc(100vw - 28px));
+    max-height: 30vh;
+    overflow: hidden;
+    pointer-events: none;
+    mask-image: linear-gradient(180deg, transparent 0, #000 18%, #000 100%);
+  }
+  .chatLine {
+    padding: 6px 10px;
+    border-radius: 9px;
+    background: rgba(10, 8, 20, 0.5);
+    color: #efe6f2;
+    font-size: 13px;
+    line-height: 1.35;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+    animation: chatIn 220ms ease-out both;
+  }
+  .chatLine b { color: var(--warm); font-weight: 600; }
+  .chatLine.self b { color: var(--mint); }
+  @keyframes chatIn { from { opacity: 0; transform: translateY(5px); } }
+  #chatForm {
+    position: absolute;
+    left: max(14px, env(safe-area-inset-left));
+    bottom: calc(38px + env(safe-area-inset-bottom));
+    width: min(390px, calc(100vw - 28px));
+    pointer-events: auto;
+  }
+  #chatInput {
+    min-height: 38px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(10, 8, 20, 0.6);
+    font-size: 13px;
+    backdrop-filter: blur(10px);
+  }
+  #emotes {
+    position: absolute;
+    left: 50%;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    display: flex;
+    gap: 7px;
+    transform: translateX(-50%);
+    pointer-events: auto;
+  }
+  .emote {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--glass);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    font-size: 19px;
+    transition: transform 150ms, border-color 150ms, background 150ms;
+  }
+  .emote:hover { transform: translateY(-3px); border-color: rgba(255, 214, 165, 0.5); background: rgba(42, 33, 60, 0.8); }
+  .emote:active { transform: translateY(-1px) scale(0.96); }
+  #hint {
+    position: absolute;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    max-width: 280px;
+    color: rgba(248, 239, 226, 0.62);
+    font-size: 11.5px;
+    line-height: 1.55;
+    text-align: right;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+  }
+  #toast {
+    position: fixed;
+    z-index: 30;
+    top: 22%;
+    left: 50%;
+    max-width: min(440px, calc(100vw - 40px));
+    padding: 11px 18px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--glass-strong);
+    color: var(--ink);
+    font-size: 13px;
+    text-align: center;
+    transform: translate(-50%, -8px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 260ms, transform 260ms;
+    backdrop-filter: blur(12px);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #connection {
+    position: absolute;
+    top: calc(max(14px, env(safe-area-inset-top)) + 76px);
+    left: max(14px, env(safe-area-inset-left));
+    color: var(--rose);
+    font-size: 11px;
+    opacity: 0;
+    transition: opacity 200ms;
+  }
+  #connection.show { opacity: 1; }
+
+  /* Touch joystick */
+  #stick {
+    position: absolute;
+    left: max(22px, env(safe-area-inset-left));
+    bottom: calc(86px + env(safe-area-inset-bottom));
+    display: none;
+    width: 112px;
+    height: 112px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: rgba(12, 9, 24, 0.35);
+    backdrop-filter: blur(8px);
+    pointer-events: auto;
+    touch-action: none;
+  }
+  #knob {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 46px;
+    height: 46px;
+    margin: -23px 0 0 -23px;
+    border: 1px solid rgba(255, 232, 205, 0.3);
+    border-radius: 50%;
+    background: rgba(255, 214, 165, 0.18);
+    box-shadow: 0 0 22px rgba(255, 214, 165, 0.18);
+  }
+  @media (pointer: coarse) {
+    #stick { display: block; }
+    #hint { display: none; }
+    #emotes { bottom: calc(14px + env(safe-area-inset-bottom)); }
+  }
+  @media (max-width: 640px) {
+    .card { padding: 32px 24px 26px; border-radius: 24px; }
+    h1 { font-size: 38px; }
+    .lede { font-size: 14px; }
+    .brand span { display: none; }
+    .worldMeta { display: none; }
+    #chatLog { bottom: calc(178px + env(safe-area-inset-bottom)); max-height: 19vh; width: calc(100vw - 28px); }
+    #chatForm { left: auto; right: 14px; bottom: calc(70px + env(safe-area-inset-bottom)); width: calc(100vw - 140px); }
+    #stick { width: 92px; height: 92px; left: 14px; bottom: calc(70px + env(safe-area-inset-bottom)); }
+    #knob { width: 40px; height: 40px; margin: -20px 0 0 -20px; }
+    .emote { width: 42px; height: 42px; font-size: 17px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body::before { animation: none; }
+    .chatLine { animation: none; }
+    .ring { animation-duration: 2s; }
+  }
+</style>
+</head>
+<body>
+<canvas id="world" aria-label="A shared luminous meadow. Drag to look around, use W A S D to move."></canvas>
+<div id="vignette" aria-hidden="true"></div>
+
+<div id="entry">
+  <div class="card">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 36 36"><path d="M4 31Q4 19 1 15Q11 19 11 31ZM15 31Q16 11 29 4Q22 15 22 31ZM26 31Q28 21 35 18L32 31ZM10 16L8 5L15 10L13 19Z" fill="currentColor"/></svg>
+    </div>
+    <h1>Fieldwork World</h1>
+    <p class="lede">A quiet meadow at the edge of dusk. Wander with everyone online. No account, no score — just a name and a little light.</p>
+    <form id="joinForm" autocomplete="off">
+      <label for="name">Your name</label>
+      <input id="name" name="name" maxlength="20" placeholder="Wanderer" spellcheck="false" required>
+      <button class="primary" id="enter" type="submit">Enter the meadow</button>
+    </form>
+    <p id="entryStatus" role="status"></p>
+    <div class="meta"><span class="dot" aria-hidden="true"></span><span id="online">Looking for other wanderers…</span></div>
+    <p class="fine">Move with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, drag to look, <kbd>Space</kbd> to rise. Press <kbd>1</kbd>–<kbd>4</kbd> to bloom, wave, ripple or sparkle. Your session is ephemeral and lives only in this room.</p>
+  </div>
+</div>
+
+<div id="loading" class="hidden" role="status" aria-live="polite">
+  <div class="loader"><div class="ring"></div><div id="loadingText">Growing the meadow…</div></div>
+</div>
+
+<div id="hud" class="hidden">
+  <div class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M4 31Q4 19 1 15Q11 19 11 31ZM15 31Q16 11 29 4Q22 15 22 31ZM26 31Q28 21 35 18L32 31ZM10 16L8 5L15 10L13 19Z" fill="currentColor"/></svg>
+      <div><b>Fieldwork World</b><br><span id="onlineHud">1 wandering</span></div>
+    </div>
+    <div class="tools">
+      <button class="tool" id="sound" type="button" aria-pressed="true" title="Toggle ambient sound">Sound on</button>
+      <button class="tool" id="leave" type="button">Leave</button>
+    </div>
+  </div>
+  <div class="worldMeta" id="worldMeta">The Luminous Meadow · dusk</div>
+  <div id="connection">Reconnecting to the meadow…</div>
+  <div id="chatLog" aria-live="polite"></div>
+  <form id="chatForm" autocomplete="off">
+    <input id="chatInput" maxlength="140" placeholder="Say something…  (Enter)" spellcheck="false" aria-label="Chat message">
+  </form>
+  <div id="emotes" role="group" aria-label="Emotes">
+    <button class="emote" type="button" data-emote="bloom" title="Bloom (1)" aria-label="Bloom">✿</button>
+    <button class="emote" type="button" data-emote="wave" title="Wave (2)" aria-label="Wave">〰</button>
+    <button class="emote" type="button" data-emote="ripple" title="Ripple (3)" aria-label="Ripple">◌</button>
+    <button class="emote" type="button" data-emote="sparkle" title="Sparkle (4)" aria-label="Sparkle">✦</button>
+  </div>
+  <div id="hint">Drag to look · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to wander<br><kbd>Shift</kbd> to hurry · <kbd>Space</kbd> to rise · <kbd>Enter</kbd> to speak</div>
+  <div id="stick" aria-hidden="true"><div id="knob"></div></div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="/fieldwork-core.js"></script>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+<script type="module" src="./world.js"></script>
+</body>
+</html>
