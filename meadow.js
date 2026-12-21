@@ -473,7 +473,7 @@ window.meadow = function meadow(canvas) {
       float idd=length(idv);
       float imp=smoothstep(.01,.08,fall);
       slope+=(idv/max(idd,.001))*sin(idd*19.-t*7.5)*exp(-idd*1.5)*imp*.55;
-      vec2 md=project(vec3(vp.x,lvl,vp.y))-mouse;
+      vec2 md=project(vec3(vp.x,lvl,vp.y))-mouse; // Match the rendered water plane. Projecting the bed offsets the ripple (#1).
       float rd=length(md),hover=step(abs(mouse.x),8.);
       slope+=(md/max(rd,.0001))*cos(rd*78.-t*9.)*exp(-rd*13.)*hover*.3;
       vec3 N=normalize(vec3(-slope.x,1.,-slope.y));
