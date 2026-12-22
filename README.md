@@ -11,6 +11,7 @@ Sculpt procedural fields and islands, grow ecosystems, add weather and tiny inha
 [![License: MIT](https://img.shields.io/badge/license-MIT-1f4a3b?style=flat-square)](LICENSE)
 [![Runtime dependencies: 0](https://img.shields.io/badge/runtime%20dependencies-0-2c6a53?style=flat-square)](#run-locally)
 [![Build step: none](https://img.shields.io/badge/build%20step-none-e4c36d?style=flat-square)](#run-locally)
+[![CI](https://img.shields.io/github/actions/workflow/status/lewodro/fieldwork/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/lewodro/fieldwork/actions/workflows/ci.yml)
 [![Tests: 37 passing](https://img.shields.io/badge/tests-37%20passing-1f4a3b?style=flat-square)](#testing)
 [![GitHub stars](https://img.shields.io/github/stars/lewodro/fieldwork?style=flat-square&color=e4c36d)](https://github.com/lewodro/fieldwork/stargazers)
 
