@@ -11,6 +11,12 @@ Fieldwork helps someone make a wallpaper, a moving website background, or 3D fie
 - Read README.md, docs/SPEC.md, examples/README.md and world/README.md. Open index.html for offline studio testing, or run `node bin/fieldwork.js serve` from the root and open http://127.0.0.1:8080/. Run the game with `node world/server.js` and open http://127.0.0.1:8787/. The studio, core, CLI, tests and world server have no install or build step; core, CLI and world need Node 18+.
 - Verify the current checkout before relying on the notes below. Keep this file current when the layout, data contract, deployment or tests change.
 
+## Grove preview
+
+- Read ROADMAP.md. Grove is an optional HTTP-only editor with its own grove-1 JSON. Keep the v2 studio functional from disk. Use the existing Three.js module in world/vendor. Only that static dependency from World is staged by build-pages.cjs.
+- Run `npm run build` followed by `python test_grove.py` with Playwright Chromium. Check undo after a brush stroke, seed resets, JSON round trips, deterministic OBJ and mobile controls.
+- grove-weather.js contains the AllWeatherJS MIT notice. To rebuild, check out upstream 8e715ffa6f6e8761f96f9fff88a0ad16f54db00a and create entry.js with `export {createWeather} from './src/weather.js'`. Run `npx esbuild@0.28.2 entry.js --bundle --format=iife --global-name=GroveWeather --outfile=grove-weather.js` there. Prepend the original license and revision before replacing the bundle.
+
 ## Studio 2.1
 
 - Run `npm run build` to stage the Cloudflare Pages allowlist in `dist/studio`. Keep World separate. Add new static dependencies to build-pages.cjs.

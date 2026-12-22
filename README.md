@@ -6,6 +6,17 @@
 
 ![A sunlit meadow rendered by Fieldwork](preview.jpg)
 
+## [Try Grove](https://lewodro.github.io/fieldwork/grove.html) · experimental island editor
+
+[Living Worlds roadmap](ROADMAP.md) · [Weather source](https://github.com/maxliebscher/AllWeatherJS/tree/8e715ffa6f6e8761f96f9fff88a0ad16f54db00a)
+
+1. Orbit the island, then use **Raise** to build a ridge and **Plant** to cover it with pines. **Clear** removes the pine mask. **Undo** restores the last stroke.
+2. Pick a forecast and turn the wind. AllWeatherJS drives the grass, fog, lighting, precipitation and rain rings. Pause to inspect the landscape.
+3. **Save** writes a Grove JSON project with the seed, elevation grid, planting mask, weather preset and wind bearing. **Open** restores it. Changing the seed regenerates the terrain. Save before leaving the page.
+4. **Export OBJ** writes a static, untextured mesh in metres with ground, water, trunks and crowns. Animated grass and weather stay in the preview. Grove projects are separate from studio v2 files.
+
+Grove requires WebGL 2 and HTTP. Run `node bin/fieldwork.js serve` from the repository and visit http://127.0.0.1:8080/grove.html. It uses the Three.js module already bundled with World and a local MIT-licensed build of Max Liebscher's AllWeatherJS weather controller. No server-side simulation or CDN is required.
+
 ## New in 2.1.0
 
 Click **Design terrain**, type a seed, then drag across the contour map. Moving up raises the hills and moving right adds roughness. Brush the preview to send a wave through the stems or leave ripples in the pond. The brush is temporary. Save the scene JSON to keep the underlying settings. Without WebGL 2 the studio shows a static sample render and keeps the map and asset downloads available.
