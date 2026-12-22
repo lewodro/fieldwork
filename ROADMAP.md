@@ -10,10 +10,20 @@ The first milestone is one small landscape you can sculpt, plant, weather and ta
 | 2.5 · Exploration | First-person traversal and streamed chunks | Bound memory on long walks, match borders and preserve edits on return. |
 | 3.0 · Editor and SDK | Stable project schema, camera tracks and engine adapters | Publish migration tests, examples, compatibility matrix and measured budgets before tagging. |
 
-## First preview
+## Grove editor status
 
-Use Grove for terrain elevation and pine masks, local weather previews, project JSON and static OBJ geometry. Start with a rainy pond, lift a shoreline and plant a ridge. Export the same scene twice and compare the geometry. Keep animation separate from static assets.
+Grove is the living test bed for the roadmap. The 2.4 painting foundation is now in place:
 
-Grove now exports 513 × 513 R16 terrain and pine transforms. The Godot 4 test checks root placement against the original JSON grid. Flatten locks a stroke to its starting elevation.
+- **Terrain**: sparse 0.25 m heightfield with 4 m streaming chunks beyond the original 20 m core; time-based, interpolated strokes; immutable-snapshot Smooth; Flatten; Erode; Expand Land; configurable slope limit; stable raycast targeting; per-stroke undo/redo; dirty-chunk mesh updates and skirts.
+- **Living ecosystems (2.3)**: seed-deterministic mixed pines, deciduous trees, birch, bushes, rocks, tall grass, wildflowers and sandy beaches with slope/water exclusion, growth animation and wind.
+- **People**: original low-poly islanders with click/drag placement, density, remove mode, clear, optional initial population, procedural walk/idle/rest/social states, terrain following, water/obstacle avoidance, separation, relocation on terrain edits and project persistence.
+- **Weather (2.2)**: AllWeatherJS presets and wind bearing drive vegetation, water, lighting and precipitation.
+- **Editor and export**: floating tool palette, contextual brush settings, collapsible inspector, cinematic preview, keyboard shortcuts, responsive mobile layout; `grove-1` project JSON (core arrays preserved), R16 core tile, Pines CSV, static OBJ and complete static GLB with optional people. Metadata distinguishes static geometry from runtime animation/simulation.
 
-Next, add mixed species, slope exclusions and a GLB round trip. Keep the experimental project format separate while validating compatibility.
+The Godot 4 helper checks pine roots against the 20 m core heightmap; expanded worlds export their full geometry in GLB/OBJ and their chunk data in JSON.
+
+## Next targets
+
+- **2.5 Exploration**: first-person traversal and streamed chunks, memory bounds on long walks, matching borders and edit preservation on return.
+- **3.0 Editor and SDK**: stable project schema, camera tracks and engine adapters; publish migration tests, examples, compatibility matrix and measured budgets before tagging.
+- Grove polish: richer rock/cliff biomes, more flora variants, shared water/terrain interaction, islander schedules and a Godot/Unity import fixture for GLB.
