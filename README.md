@@ -6,7 +6,7 @@
 
 Sculpt procedural fields and islands, grow ecosystems, add weather and tiny inhabitants — then export real 3D assets for **Godot, Unity, Unreal, Blender, three.js** or the web. No account, no install, no build step.
 
-[Live Studio](https://lewodro.github.io/fieldwork/) · [Live Grove](https://lewodro.github.io/fieldwork/grove.html) · [Roadmap](ROADMAP.md) · [Scene spec](docs/SPEC.md) · [Engine packs](engines/README.md) · [Contributing](CONTRIBUTING.md)
+[Live Studio](https://lewodro.github.io/fieldwork/) · [Live Grove](https://lewodro.github.io/fieldwork/grove.html) · [Gallery](https://lewodro.github.io/fieldwork/gallery.html) · [Roadmap](ROADMAP.md) · [Scene spec](docs/SPEC.md) · [Engine packs](engines/README.md) · [Contributing](CONTRIBUTING.md)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-1f4a3b?style=flat-square)](LICENSE)
 [![Runtime dependencies: 0](https://img.shields.io/badge/runtime%20dependencies-0-2c6a53?style=flat-square)](#run-locally)
@@ -30,11 +30,19 @@ Sculpt procedural fields and islands, grow ecosystems, add weather and tiny inha
 - **Deterministic and hackable.** Seeded terrain and flora, documented physics, a dependency-free core, a CLI, and tests that compare the browser, exporters and game engines.
 - **Three projects in one repo.** [Fieldwork Studio](#fieldwork-studio), [Grove](#grove--procedural-island-editor) and [Fieldwork World](#fieldwork-world--a-shared-online-meadow).
 
+## Gallery — open a world in one click
+
+[**Open the Gallery →**](https://lewodro.github.io/fieldwork/gallery.html)
+
+Four hand-tuned Grove island starts (fair coast, rain, storm and snow) and all ten Studio presets live on one page as shareable links. Every card opens the editor with its seed, weather, wind, brush settings and optional island population already applied; **Copy link** gives you a URL to share. Make something great and send it in — the best worlds will be featured in the gallery.
+
 ## Fieldwork Studio
 
 [**Open the Studio →**](https://lewodro.github.io/fieldwork/)
 
 ![A sunlit meadow rendered by Fieldwork](preview.jpg)
+
+![Fieldwork Studio demo — switching presets and bending stems](docs/demo-studio.gif)
 
 Pick one of ten scenes, shape flora, wind, terrain, water, sun and lighting, then export a wallpaper, a self-contained animated page or game-ready geometry.
 
@@ -88,7 +96,7 @@ Pick one of ten scenes, shape flora, wind, terrain, water, sun and lighting, the
 
 [**Open Grove →**](https://lewodro.github.io/fieldwork/grove.html) · [Full Grove guide](docs/GROVE.md)
 
-![Grove island editor with islanders and rain](docs/grove/editor-people.png)
+![Grove demo — raise, expand land, paint forest, add islanders, change weather and enter cinematic preview](docs/grove/demo-grove.gif)
 
 Grove makes building a small world feel like drawing. A compact palette floats over the world; strokes are gentle, continuous and frame-rate independent; the island underneath has real beaches, forests, rocks, flowers, weather and little people.
 

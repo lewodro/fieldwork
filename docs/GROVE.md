@@ -1,6 +1,8 @@
 # Grove — the procedural island editor
 
-[**Open Grove**](https://lewodro.github.io/fieldwork/grove.html) · [Fieldwork README](../README.md) · [Roadmap](../ROADMAP.md) · [Weather source](https://github.com/maxliebscher/AllWeatherJS/tree/8e715ffa6f6e8761f96f9fff88a0ad16f54db00a)
+[**Open Grove**](https://lewodro.github.io/fieldwork/grove.html) · [Gallery](https://lewodro.github.io/fieldwork/gallery.html) · [Fieldwork README](../README.md) · [Roadmap](../ROADMAP.md) · [Weather source](https://github.com/maxliebscher/AllWeatherJS/tree/8e715ffa6f6e8761f96f9fff88a0ad16f54db00a)
+
+![Grove demo — sculpt, expand, plant, add islanders, rain and cinematic preview](grove/demo-grove.gif)
 
 ![Grove island editor](grove/editor-desktop.png)
 
@@ -24,6 +26,28 @@ Grove is Fieldwork's experimental Living Worlds workspace: an island editor buil
 Other controls: **Space** + drag orbits from any tool; right-drag orbits; middle-drag pans; left/right/zoom/recenter buttons sit in the view controls; `[` / `]` adjust radius; `F` toggles cinematic preview (`Esc` exits); `H` toggles the inspector; `P` pauses weather and simulation; `Ctrl/⌘ Z` and `Shift+Ctrl/⌘ Z` undo and redo; mouse, stylus pressure and touch/pinch are supported.
 
 The contextual brush panel starts at **Radius 2.2 m**, **Strength 15%**, **Hardness 25%**, **Falloff Smooth**. Hardness controls the flat inner plateau; Falloff switches between smooth and linear; **Slope limit** in the inspector defaults to **1.2** and caps how steep edits can become without making existing terrain steeper.
+
+## Share links
+
+The inspector's **Copy share link** button copies a URL carrying the seed, weather, wind bearing, brush settings and current islander count. Grove also reads those parameters on load, so templates and shared seeds open ready to play:
+
+| Parameter | Example | Meaning |
+| --- | --- | --- |
+| `seed` | `seed=42` | Procedural island seed, 1–99999 |
+| `weather` | `weather=rain` | `fair`, `rain`, `fog`, `storm` or `snow` |
+| `bearing` | `bearing=120` | Wind direction in degrees, 0–359 |
+| `radius` | `radius=2.8` | Brush radius in metres, 0.5–8 |
+| `strength` | `strength=20` | Brush strength percentage, 1–100 |
+| `hardness` | `hardness=40` | Brush hardness percentage, 0–100 |
+| `slope` | `slope=1.2` | Slope limit, 0.4–3 |
+| `falloff` | `falloff=linear` | `smooth` or `linear` |
+| `density` | `density=60` | People brush density percentage, 10–100 |
+| `initial` | `initial=1` | Start new islands with a small group of islanders |
+| `people` | `people=8` | Start with up to 40 islanders placed deterministically |
+
+Example: `grove.html?seed=7&weather=rain&bearing=120&radius=2.2&strength=15&hardness=25&slope=1.2&falloff=smooth&people=8`.
+
+Share links reproduce the seed, weather, brush settings and starting population count. Custom sculpted terrain, masks and exact islander positions live in the saved Grove JSON export.
 
 ## How strokes work
 

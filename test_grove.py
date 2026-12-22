@@ -296,6 +296,33 @@ with sync_playwright() as pw:
     page.screenshot(path='/tmp/grove-desktop.png')
     assert not errors, errors
 
+    # Share links: URL parameters restore seed, weather, brush and population; share URL mirrors them.
+    page.goto(url + '?seed=7&weather=rain&bearing=120&radius=2.8&strength=20&hardness=40&slope=1&falloff=linear&people=6')
+    page.wait_for_timeout(1500)
+    shared = state()
+    assert shared['seed'] == 7 and shared['weather'] == 'rain' and shared['bearing'] == 120
+    assert shared['people'] == 6, shared['people']
+    assert shared['settings']['radius'] == 2.8 and shared['settings']['falloff'] == 'linear'
+    assert abs(shared['settings']['strength'] - 0.2) < 1e-9 and shared['settings']['slopeLimit'] == 1.0
+    share_url = page.evaluate('window.Grove.getShareUrl()')
+    assert 'seed=7' in share_url and 'weather=rain' in share_url and 'people=6' in share_url
+    assert 'strength=20' in share_url and 'falloff=linear' in share_url
+    page.click('#share')
+    page.wait_for_timeout(250)
+    assert 'Share' in page.inner_text('#toast')
+
+    # Gallery: four Grove templates and ten Studio presets with working share links.
+    page.goto(url.replace('grove.html', 'gallery.html'))
+    page.wait_for_timeout(1000)
+    assert page.locator('#grove-grid .card').count() == 4
+    assert page.locator('#studio-grid .card').count() == 10
+    grove_href = page.locator('#grove-grid .card a.btn.primary').first.get_attribute('href')
+    assert grove_href.startswith('grove.html?seed=42&weather=fair')
+    studio_href = page.locator('#studio-grid .card a.btn.primary').first.get_attribute('href')
+    assert studio_href.startswith('index.html#flora=grass')
+    assert page.evaluate('document.body.scrollWidth <= innerWidth')
+    assert not errors, errors
+
     # Mobile: fresh load at phone width has collapsed inspector and no x-overflow.
     page.set_viewport_size({'width': 390, 'height': 760})
     page.goto(url)

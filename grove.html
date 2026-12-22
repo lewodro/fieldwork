@@ -235,7 +235,8 @@ body.cinematic #view:active{cursor:grabbing}
     <label>Seed<input id="seed" type="number" min="1" max="99999" step="1" value="42"></label>
     <label>Slope limit <output id="slopeText">1.2</output><input id="slope" type="range" min="0.4" max="3" step="0.05" value="1.2"></label>
     <button id="reset" class="chip soft wide" type="button">Reset landscape</button>
-    <p class="note">Slope limit caps how steep edits become. Existing terrain is never made steeper than it already is.</p>
+    <button id="share" class="chip soft wide" type="button" style="margin-top:7px" title="Copy a link to this seed, weather, brush settings and islander count">Copy share link</button>
+    <p class="note">Slope limit caps how steep edits become. Existing terrain is never made steeper than it already is. Share links reopen the seed, weather, brush settings and population count; edits live in the saved JSON.</p>
   </section>
   <section class="panel-section">
     <h2>Export</h2>

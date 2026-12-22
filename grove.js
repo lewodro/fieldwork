@@ -94,9 +94,38 @@ resize();
 /* -------------------------------------------------------------------------- */
 /* State                                                                       */
 
-let world = new GroveWorld(42);
-let weatherPreset = 'fair';
+const QUERY = new URLSearchParams(location.search);
+const WEATHER_VALUES = ['fair', 'rain', 'fog', 'storm', 'snow'];
+const queryNumber = key => {
+  if (!QUERY.has(key)) return null;
+  const value = Number(QUERY.get(key));
+  return Number.isFinite(value) ? value : null;
+};
+
+const seedQuery = queryNumber('seed');
+let world = new GroveWorld(seedQuery === null ? 42 : normalizeSeed(seedQuery));
+{
+  const overrides = {};
+  const radius = queryNumber('radius'); if (radius !== null) overrides.radius = radius;
+  const strength = queryNumber('strength'); if (strength !== null) overrides.strength = strength / 100;
+  const hardness = queryNumber('hardness'); if (hardness !== null) overrides.hardness = hardness / 100;
+  const slope = queryNumber('slope'); if (slope !== null) overrides.slopeLimit = slope;
+  const density = queryNumber('density'); if (density !== null) overrides.density = density / 100;
+  const falloff = QUERY.get('falloff'); if (falloff === 'smooth' || falloff === 'linear') overrides.falloff = falloff;
+  const initial = QUERY.get('initial');
+  if (initial === '1' || initial === 'true') overrides.initialPopulation = true;
+  if (initial === '0' || initial === 'false') overrides.initialPopulation = false;
+  world.settings = normalizeSettings({ ...world.settings, ...overrides });
+}
+const weatherQuery = QUERY.get('weather');
+let weatherPreset = WEATHER_VALUES.includes(weatherQuery) ? weatherQuery : 'fair';
 let bearing = 249;
+const bearingQuery = queryNumber('bearing');
+if (bearingQuery !== null) bearing = clamp(Math.round(bearingQuery), 0, 359);
+const peopleQuery = queryNumber('people');
+const initialPeople = peopleQuery !== null
+  ? clamp(Math.round(peopleQuery), 0, 40)
+  : (world.settings.initialPopulation ? 8 : 0);
 let lastWeatherSeed = world.seed;
 let paused = reducedMotion;
 let weather = createWeather();
@@ -787,6 +816,43 @@ function syncSeedUI() {
   $('seed').value = world.seed;
 }
 
+function buildShareUrl() {
+  const params = new URLSearchParams();
+  const s = world.settings;
+  params.set('seed', String(world.seed));
+  params.set('weather', weatherPreset);
+  params.set('bearing', String(bearing));
+  params.set('radius', s.radius.toFixed(2).replace(/\.?0+$/, ''));
+  params.set('strength', String(Math.round(s.strength * 100)));
+  params.set('hardness', String(Math.round(s.hardness * 100)));
+  params.set('slope', s.slopeLimit.toFixed(2).replace(/\.?0+$/, ''));
+  params.set('falloff', s.falloff);
+  if (s.initialPopulation) params.set('initial', '1');
+  const people = Math.min(40, sim.count());
+  if (people > 0) params.set('people', String(people));
+  return location.origin + location.pathname + '?' + params.toString();
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  area.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  area.remove();
+  return ok;
+}
+
 function setTool(next) {
   if (!TOOL_INFO[next]) return;
   if (activeStroke) finishStroke();
@@ -1247,6 +1313,16 @@ $('reset').addEventListener('click', () => {
   regenerate(world.seed);
   toast('Landscape reset');
 });
+$('share').addEventListener('click', async () => {
+  if (activeStroke) finishStroke();
+  sim.saveToWorld();
+  const url = buildShareUrl();
+  const copied = await copyText(url);
+  toast(copied ? 'Share link copied' : 'Share link ready in the address bar');
+  if (!copied) {
+    try { history.replaceState(null, '', url); } catch {}
+  }
+});
 function syncPauseUI() {
   $('pause').textContent = paused ? 'Play' : 'Pause';
   $('pause').setAttribute('aria-label', paused ? 'Play preview' : 'Pause preview');
@@ -1527,6 +1603,10 @@ setTool('orbit');
 setPeopleMode('add');
 syncTerrain(true);
 rebuildEcosystem({ animate: true });
+if (initialPeople > 0 && sim.count() === 0) {
+  sim.populate(world, initialPeople);
+  sim.saveToWorld();
+}
 updateHistoryButtons();
 updateStatus();
 applyCameraImmediate();
@@ -1552,6 +1632,7 @@ window.Grove = {
     };
   },
   getProject() { sim.saveToWorld(); return world.toProject({ weather: weatherPreset, bearing }); },
+  getShareUrl: buildShareUrl,
   selectTool: setTool,
   undo, redo
 };

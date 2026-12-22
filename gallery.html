@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gallery · Fieldwork</title>
+<meta name="description" content="Open a living Fieldwork world in one click: Grove island templates and ten studio field presets with shareable links.">
+<meta name="theme-color" content="#f5f1e4">
+<meta property="og:title" content="Fieldwork Gallery — open a world in one click">
+<meta property="og:description" content="Grove islands and studio field presets, ready to open, remix, share and export to your engine.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lewodro.github.io/fieldwork/gallery.html">
+<meta property="og:image" content="https://lewodro.github.io/fieldwork/docs/grove/template-rain-ridge.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231f4a3b'/%3E%3Cpath d='M12 20v-6M12 14c-3.8 0-6-2-6.3-5.8C9.2 8.2 11.5 10 12 14Zm0-2.2c.3-3.2 2.2-5.2 5.7-5.5-.2 3.4-2.2 5.2-5.7 5.5Z' fill='none' stroke='%23f5f1e4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--ivory:#f5f1e4;--paper:#fffdf7;--forest:#1f4a3b;--forest-2:#2c6a53;--ink:#22362f;--muted:#61736a;--line:rgba(34,54,47,.13);--gold:#e4c36d;--shadow:0 14px 34px rgba(20,42,33,.10)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ivory);color:var(--ink);font:14px/1.5 "Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--forest-2);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit;color:inherit;cursor:pointer}
+img{display:block;max-width:100%}
+.wrap{width:min(1180px,calc(100vw - 36px));margin:0 auto}
+header.site{position:sticky;top:0;z-index:20;background:rgba(245,241,228,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+header.site .wrap{display:flex;align-items:center;gap:18px;min-height:64px}
+.brand{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none!important}
+.brand svg{width:24px;height:24px;color:var(--forest)}
+.brand b{font:italic 26px/1 Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-.02em}
+.byline{font-size:9px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-left:-10px}
+nav{margin-left:auto;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+nav a{padding:7px 11px;border-radius:10px;font-size:12px;font-weight:600;color:var(--ink);text-decoration:none!important}
+nav a:hover{background:rgba(44,106,83,.09)}
+nav a.active{background:var(--forest);color:#f7f3e6}
+.hero{padding:58px 0 34px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(240px,.75fr);gap:38px;align-items:center}
+.eyebrow{font-size:10px;font-weight:700;letter-spacing:.17em;text-transform:uppercase;color:var(--forest-2);margin:0 0 12px}
+.hero h1{font:italic clamp(38px,5.4vw,62px)/.98 Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-.035em;margin:0 0 16px;max-width:13ch}
+.hero p.lede{font-size:16px;line-height:1.55;color:var(--muted);max-width:58ch;margin:0 0 22px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--paper);color:var(--forest);font-size:12px;font-weight:700;padding:10px 15px;border-radius:11px;text-decoration:none!important;transition:transform .14s ease,background .14s ease,border-color .14s ease;cursor:pointer}
+.btn:hover{border-color:rgba(44,106,83,.45);background:#fff;transform:translateY(-1px);text-decoration:none}
+.btn.primary{background:var(--forest);color:#f8f4e8;border-color:var(--forest)}
+.btn.primary:hover{background:#285b49}
+.btn.ghost{background:transparent}
+.hero-note{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:18px;font-size:11px;color:var(--muted)}
+.hero-note span{display:inline-flex;align-items:center;gap:6px}
+.hero-note span::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--forest-2);opacity:.7}
+.hero-art{position:relative;border-radius:22px;overflow:hidden;border:1px solid rgba(255,255,255,.7);box-shadow:var(--shadow);transform:rotate(1.3deg);background:#bfd7d5}
+.hero-art img{width:100%;aspect-ratio:16/10;object-fit:cover}
+.hero-art figcaption{position:absolute;left:12px;bottom:12px;background:rgba(20,42,33,.62);color:#f7f3e6;font-size:10px;font-weight:600;padding:6px 10px;border-radius:999px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+section.group{padding:34px 0 8px}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:18px}
+.section-head h2{font:italic 34px/1.05 Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-.025em;margin:0 0 5px}
+.section-head p{margin:0;color:var(--muted);font-size:13px;max-width:68ch}
+.section-head a{font-size:12px;font-weight:700;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 16px rgba(20,42,33,.05);transition:transform .18s ease,box-shadow .18s ease}
+.card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.card .thumb{position:relative;aspect-ratio:16/10;overflow:hidden;background:#c5d9d4}
+.card .thumb img{width:100%;height:100%;object-fit:cover}
+.card .thumb .studio-sprite{position:absolute;inset:0;background-image:url(presets.jpg);background-size:100% 1000%;background-repeat:no-repeat}
+.card .thumb .badge{position:absolute;top:9px;left:9px;background:rgba(20,42,33,.68);color:#f7f3e6;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:999px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.card .body{padding:13px 14px 14px;display:flex;flex-direction:column;gap:7px;flex:1}
+.card h3{margin:0;font:500 20px/1.1 Georgia,"Times New Roman",serif;letter-spacing:-.01em}
+.card p{margin:0;font-size:11.5px;line-height:1.45;color:var(--muted);flex:1}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--forest-2);background:rgba(44,106,83,.09);padding:3px 7px;border-radius:999px}
+.card .actions{display:flex;gap:6px;margin-top:3px}
+.card .actions .btn{flex:1;padding:8px 9px;font-size:11px;border-radius:9px}
+.card .actions .copy{flex:0 0 auto;background:transparent;color:var(--muted);padding:8px 10px}
+.card .actions .copy:hover{color:var(--forest);border-color:rgba(44,106,83,.45)}
+.card .actions .copy.copied{color:var(--forest);background:rgba(44,106,83,.1)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:18px 0 0}
+.step{border-top:1px solid var(--line);padding:16px 4px 4px}
+.step b{display:block;font:500 22px/1.1 Georgia,"Times New Roman",serif;margin-bottom:6px}
+.step p{margin:0;color:var(--muted);font-size:12px}
+.step .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--forest);color:#f7f3e6;font:700 10px/1 system-ui;margin-bottom:10px}
+.band{margin:42px 0 28px;background:var(--forest);color:#f5f1e4;border-radius:22px;padding:28px 30px;display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap}
+.band h2{font:italic 30px/1.1 Georgia,"Times New Roman",serif;font-weight:500;margin:0 0 6px}
+.band p{margin:0;color:rgba(245,241,228,.72);font-size:12.5px;max-width:60ch}
+.band .btn{background:#f7f3e6;color:var(--forest);border-color:#f7f3e6}
+.band .btn.ghost{background:transparent;color:#f7f3e6;border-color:rgba(255,255,255,.28)}
+.band .btn.ghost:hover{background:rgba(255,255,255,.1)}
+footer.site{border-top:1px solid var(--line);padding:24px 0 36px;color:var(--muted);font-size:11px}
+footer.site .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer.site a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,8px);background:var(--forest);color:#f7f3e6;padding:9px 15px;border-radius:999px;font-size:12px;font-weight:600;box-shadow:0 12px 28px rgba(20,42,33,.25);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:40}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:980px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{grid-template-columns:1fr;gap:24px}.hero-art{max-width:640px;transform:none}}
+@media(max-width:720px){header.site .wrap{min-height:56px;gap:8px}.byline{display:none}.brand b{font-size:22px}nav a{padding:6px 8px;font-size:11px}.hero{padding:34px 0 22px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.section-head h2{font-size:28px}.section-head{display:block}.section-head a{display:inline-block;margin-top:8px}.steps{grid-template-columns:1fr}.card h3{font-size:17px}.card .body{padding:10px 11px 11px}.card .actions{flex-wrap:wrap}.card .actions .copy{flex:1 1 100%}.band{padding:22px 20px;margin-top:30px}}
+@media(max-width:430px){.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="./index.html" aria-label="Fieldwork Studio">
+      <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 31Q4 19 1 15Q11 19 11 31ZM15 31Q16 11 29 4Q22 15 22 31ZM26 31Q28 21 35 18L32 31ZM10 16L8 5L15 10L13 19Z"/></svg>
+      <b>Fieldwork</b>
+    </a>
+    <span class="byline">Gallery</span>
+    <nav aria-label="Site">
+      <a href="./index.html">Studio</a>
+      <a href="./grove.html">Grove</a>
+      <a class="active" href="./gallery.html">Gallery</a>
+      <a href="https://github.com/lewodro/fieldwork" rel="noopener">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Fieldwork Gallery</p>
+      <h1>Open a world. Make it yours.</h1>
+      <p class="lede">Hand-tuned island starts and ten seeded studio fields. Every card is a live link: open it, reshape it like drawing, then share your own seed or take the world into Godot, Unity, Unreal, Blender or three.js.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="./grove.html">Open Grove</a>
+        <a class="btn" href="./index.html">Open Studio</a>
+        <a class="btn ghost" href="https://github.com/lewodro/fieldwork" rel="noopener">Star on GitHub ↗</a>
+      </div>
+      <div class="hero-note"><span>No install</span><span>No build step</span><span>Free &amp; MIT</span><span>GLB / R16 / CSV exports</span></div>
+    </div>
+    <figure class="hero-art">
+      <img src="docs/grove/template-rain-ridge.jpg" alt="A rainy Grove island with islanders and pines">
+      <figcaption>Grove · Rain on the ridge</figcaption>
+    </figure>
+  </section>
+
+  <section class="group" id="grove">
+    <div class="section-head">
+      <div>
+        <h2>Grove islands</h2>
+        <p>Sculpted starting points with weather, wind, brush settings and islanders stored in the link. Open one and start shaping.</p>
+      </div>
+      <a href="https://github.com/lewodro/fieldwork/blob/main/docs/GROVE.md" rel="noopener">Grove guide ↗</a>
+    </div>
+    <div class="grid" id="grove-grid"></div>
+  </section>
+
+  <section class="group" id="studio">
+    <div class="section-head">
+      <div>
+        <h2>Studio scenes</h2>
+        <p>Ten deterministic field presets. Open one, bend the stems, change the light and export a wallpaper, animated page or game asset.</p>
+      </div>
+      <a href="https://github.com/lewodro/fieldwork#fieldwork-studio" rel="noopener">Studio guide ↗</a>
+    </div>
+    <div class="grid" id="studio-grid"></div>
+  </section>
+
+  <div class="band">
+    <div>
+      <h2>Made something worth sharing?</h2>
+      <p>Publish your Grove JSON or a seed link in the Fieldwork repo, or send a screenshot. The best worlds from the community will be featured here.</p>
+    </div>
+    <div class="hero-actions">
+      <a class="btn" href="https://github.com/lewodro/fieldwork" rel="noopener">Open on GitHub</a>
+      <a class="btn ghost" href="https://github.com/lewodro/fieldwork/issues" rel="noopener">Share an idea</a>
+    </div>
+  </div>
+
+  <div class="steps" aria-label="How it works">
+    <div class="step"><span class="num">1</span><b>Open a link</b><p>Every card encodes its seed, weather, bearing and brush settings. No account, no project setup.</p></div>
+    <div class="step"><span class="num">2</span><b>Shape like drawing</b><p>Raise a ridge, expand the beach, paint a forest, add islanders and change the weather in Grove.</p></div>
+    <div class="step"><span class="num">3</span><b>Share or export</b><p>Copy a seed link from the inspector, or export a complete GLB, R16 heightmap, CSV or JSON project.</p></div>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>Fieldwork — procedural worlds for the web and every engine. MIT licensed.</span>
+    <span><a href="https://github.com/lewodro/fieldwork" rel="noopener">GitHub</a> · <a href="./grove.html">Grove</a> · <a href="./index.html">Studio</a> · Weather by <a href="https://github.com/maxliebscher/AllWeatherJS" rel="noopener">AllWeatherJS</a></span>
+  </div>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="fieldwork-core.js"></script>
+<script>
+(function(){
+  const GROVE = [
+    { id:'pine-coast', name:'Pine coast', img:'docs/grove/template-pine-coast.jpg', badge:'Fair · 25 pines',
+      desc:'The classic opening island. Sandy beaches, a quiet pond and wind over the pines.',
+      tags:['Seed 42','Breeze','249°'],
+      query:'?seed=42&weather=fair&bearing=249&radius=2.2&strength=15&hardness=25&slope=1.2&falloff=smooth' },
+    { id:'rain-ridge', name:'Rain on the ridge', img:'docs/grove/template-rain-ridge.jpg', badge:'Rain · 8 islanders',
+      desc:'A moist island with rain rings on the water and a small group of islanders already exploring.',
+      tags:['Seed 7','Rain','8 people','120°'],
+      query:'?seed=7&weather=rain&bearing=120&radius=2.2&strength=15&hardness=25&slope=1.2&falloff=smooth&people=8' },
+    { id:'storm-watch', name:'Storm watch', img:'docs/grove/template-storm-watch.jpg', badge:'Storm · wide brush',
+      desc:'Bigger brush, steeper light and a moody sky for building dramatic coastlines and cliffs.',
+      tags:['Seed 100','Storm','6 people','2.8 m brush'],
+      query:'?seed=100&weather=storm&bearing=300&radius=2.8&strength=20&hardness=40&slope=1.2&falloff=smooth&people=6' },
+    { id:'snowfall-hollow', name:'Snowfall hollow', img:'docs/grove/template-snowfall-hollow.jpg', badge:'Snow · gentle brush',
+      desc:'A quiet winter hollow under falling snow, tuned with a gentle brush and a small settlement.',
+      tags:['Seed 999','Snow','8 people','210°'],
+      query:'?seed=999&weather=snow&bearing=210&radius=2.4&strength=18&hardness=30&slope=1.2&falloff=smooth&people=8' }
+  ];
+  const toastEl = document.getElementById('toast');
+  let toastTimer = 0;
+  function toast(message){
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>toastEl.classList.remove('show'), 2100);
+  }
+  async function copyText(text){
+    try { if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(text); return true; } } catch(e) {}
+    const area = document.createElement('textarea');
+    area.value = text; area.setAttribute('readonly',''); area.style.position='fixed'; area.style.opacity='0';
+    document.body.appendChild(area); area.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch(e) {}
+    area.remove(); return ok;
+  }
+  function absolute(path){ return new URL(path, location.href).href; }
+  function makeCard(opts){
+    const card = document.createElement('article'); card.className = 'card';
+    const thumb = document.createElement('div'); thumb.className = 'thumb';
+    if(opts.sprite !== undefined){
+      const sprite = document.createElement('div'); sprite.className = 'studio-sprite';
+      sprite.style.backgroundPosition = '0 ' + (opts.sprite * 100 / 9) + '%';
+      sprite.setAttribute('role','img'); sprite.setAttribute('aria-label', opts.name + ' field');
+      thumb.appendChild(sprite);
+    } else {
+      const img = document.createElement('img'); img.src = opts.img; img.alt = opts.alt || opts.name; img.loading = 'lazy';
+      thumb.appendChild(img);
+    }
+    const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = opts.badge; thumb.appendChild(badge);
+    const body = document.createElement('div'); body.className = 'body';
+    const h3 = document.createElement('h3'); h3.textContent = opts.name;
+    const p = document.createElement('p'); p.textContent = opts.desc;
+    const tags = document.createElement('div'); tags.className = 'tags';
+    for(const t of opts.tags){ const s = document.createElement('span'); s.className='tag'; s.textContent=t; tags.appendChild(s); }
+    const actions = document.createElement('div'); actions.className = 'actions';
+    const open = document.createElement('a'); open.className='btn primary'; open.href = opts.href; open.textContent = opts.cta || 'Open';
+    const copy = document.createElement('button'); copy.type='button'; copy.className='btn copy'; copy.textContent='Copy link'; copy.title='Copy a shareable link to this world';
+    copy.addEventListener('click', async ()=>{
+      const url = absolute(opts.href);
+      const ok = await copyText(url);
+      copy.textContent = ok ? 'Copied' : 'Select URL';
+      copy.classList.add('copied');
+      toast(ok ? 'Link copied — open it anywhere' : url);
+      if(!ok){ window.prompt('Copy this link', url); }
+      setTimeout(()=>{ copy.textContent='Copy link'; copy.classList.remove('copied'); }, 1600);
+    });
+    actions.append(open, copy);
+    body.append(h3, p, tags, actions);
+    card.append(thumb, body);
+    return card;
+  }
+  const groveGrid = document.getElementById('grove-grid');
+  for(const t of GROVE){
+    groveGrid.appendChild(makeCard({
+      name:t.name, desc:t.desc, tags:t.tags, img:t.img, badge:t.badge,
+      alt:t.name + ' island in Grove', href:'grove.html' + t.query, cta:'Open in Grove'
+    }));
+  }
+  const studioGrid = document.getElementById('studio-grid');
+  const core = window.Fieldwork;
+  if(core && Array.isArray(core.PRESETS)){
+    core.PRESETS.forEach((preset, index)=>{
+      const scene = core.presetScene(preset.slug);
+      const query = core.sceneToQuery(scene, 0);
+      const flora = (core.FLORA[scene.flora] && core.FLORA[scene.flora].label) || scene.flora;
+      const light = (core.LIGHTING[scene.light] && core.LIGHTING[scene.light].label) || scene.light;
+      studioGrid.appendChild(makeCard({
+        name: preset.name, sprite: index, badge: flora + ' · ' + light,
+        desc: 'A seeded ' + flora.toLowerCase() + ' field in ' + light.toLowerCase() + ' light. Open it, bend the stems and export.',
+        tags: ['Seed ' + scene.seed, flora, light],
+        href: 'index.html#' + query, cta: 'Open in Studio'
+      }));
+    });
+  } else {
+    studioGrid.textContent = 'Studio presets could not load. Open the studio directly.';
+  }
+})();
+</script>
+</body>
+</html>
