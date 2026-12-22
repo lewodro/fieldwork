@@ -6,22 +6,41 @@
 
 ![A sunlit meadow rendered by Fieldwork](preview.jpg)
 
-## [Try Grove](https://lewodro.github.io/fieldwork/grove.html) · experimental island editor
+## [Try Grove](https://lewodro.github.io/fieldwork/grove.html) · procedural island editor
 
 [Living Worlds roadmap](ROADMAP.md) · [Weather source](https://github.com/maxliebscher/AllWeatherJS/tree/8e715ffa6f6e8761f96f9fff88a0ad16f54db00a)
 
-1. Orbit the island, then use **Raise** to build a ridge and **Plant** to cover it with pines. **Flatten** holds the height where your stroke begins. **Clear** removes the pine mask. **Undo** restores the last stroke.
-2. Pick a forecast and turn the wind. AllWeatherJS drives the grass, fog, lighting, precipitation and rain rings. Pause to inspect the landscape.
-3. **Save** writes a Grove JSON project with the seed, elevation grid, planting mask, weather preset and wind bearing. **Open** restores it. Changing the seed regenerates the terrain. Save before leaving the page.
-4. **Export OBJ** writes a static, untextured mesh in metres with ground, water, trunks and crowns. Animated grass and weather stay in the preview. Grove projects are separate from studio v2 files.
+![Grove island editor](docs/grove/editor-desktop.png)
+
+Grove makes building a small world feel like drawing: a compact floating palette, a world that fills the screen, gentle time-based strokes and a living island underneath.
+
+1. **Orbit** with a drag (or one finger); scroll or pinch to zoom; middle-drag or shift-drag to pan. Pick a brush from the palette: **Raise**, **Lower**, **Smooth**, **Flatten**, **Expand Land**, **Erode**, **Paint Forest**, **Clear Vegetation** or **People**. The brush panel shows Radius, Strength, Hardness and Falloff for the selected tool. Starting defaults are **2.2 m**, **15%**, **25%** and **Smooth**.
+2. **Strokes are continuous and time-based**, not per pointer event. Pointer input updates the cursor; the frame loop interpolates along the stroke at a fixed heightfield snapshot so the target stays stable while the terrain changes beneath it. **Smooth** blends toward an immutable stroke snapshot, **Flatten** locks to its starting elevation, and **Slope limit** in the inspector caps new steepness. A single stroke is one Undo/Redo step. Hold **Space**, right-drag or middle-drag to orbit or pan at any time; left/right buttons and a recenter button are in the view controls.
+3. **Expand Land** paints dry beach and low land out into the ocean. The original 20 m island is an 81 × 81 core tile; extra 4 m chunks are allocated on demand as you paint outward. New land supports grass, flowers, shrubs, rocks, forests, shadows, collision data and exports immediately.
+4. **Living ecosystems** are deterministic from the seed, masks and terrain: three pine forms, deciduous trees, birch, bushes, small rocks and boulders, tall grass, wildflowers and sandy shorelines. Trees, shrubs and rocks respect elevation, slope and water; painted trees grow in with a short animation and all vegetation reacts to wind.
+5. **People**: select **People** and click to place one islander or drag to populate an area. Adjust density, switch **Place / Remove**, **Add a small group** or **Clear islanders**; **Start new islands with islanders** is optional and off by default. Islanders are tiny original low-poly figures with procedural walking, idling, resting, socialising, water and obstacle avoidance, separation and terrain-following movement. Editing terrain recalculates paths and moves anyone left in the water. Population is saved in the project.
+6. Weather is still driven by AllWeatherJS — **Breeze**, **Rain**, **Mist**, **Storm** and **Snow**, with wind bearing. Use **F** for a clean cinematic preview (Esc exits), **H** to toggle the inspector, **P** to pause, **V** for Orbit and **1–9** for Raise through People. **Save** writes a Grove JSON project; **Open** restores it; changing the seed or **Reset landscape** grows a fresh island and is undoable.
+
+![Islanders and rain in Grove](docs/grove/editor-people.png)
 
 ### Rebuild an island in a game engine
 
-- **Terrain R16** samples the painted mesh at 513 × 513 points across 20 × 20 metres. Decode each unsigned little-endian sample as `(value - 32768) / 1024` metres. Grove uses a different scale from the studio. Columns go from x = −10 to +10, rows from z = −10 to +10. Water is at y = 0. The file includes the submerged bed.
-- **Pines CSV** gives one row per visible tree with root coordinates in metres, Y rotation in radians and uniform scale. Use a model with its origin at the trunk base. For exact root heights, use the original 81 × 81 JSON grid at 0.25 m spacing. Resampling to R16 can smooth sharp edges.
-- **Godot 4** can check a saved project against its matching tree list. From the repo run `godot --headless --script test_grove_collision.gd -- /path/island.json /path/pines.csv`. The test requires at least one pine. Run `npm run build` and `GODOT=godot python test_grove.py` to exercise the full browser-to-physics workflow with Playwright.
+- **Terrain R16** stays the 20 × 20 m core tile: 513 × 513 unsigned little-endian samples over columns x = −10…10 and rows z = −10…10. Decode with `(value − 32768) / 1024` metres; water is y = 0 and the submerged bed is included. Expanded land is in the JSON chunks, GLB and OBJ.
+- **Pines CSV** gives one row per pine root in metres: `x_m,y_m,z_m,yaw_rad,scale`. Roots sit on exact 0.25 m grid vertices; use the JSON `heights` (core) and `chunks` (expanded land) for exact heights. Broadleaf trees, birch, shrubs, rocks, grass and flowers are exported in GLB and via the JSON masks/seed.
+- **Scene GLB** is the complete static scene: terrain, water, pines, deciduous trees, birch, bushes, rocks, grass, wildflowers and optional islanders in their current pose. Colours are `COLOR_0` vertex colours; units are metres, +Y up. `scenes[0].extras` records seed, weather, counts and explicitly separates static geometry from preview/runtime effects (wind, weather, water ripples and walking are not baked).
+- **Static OBJ** carries ground, water and the major vegetation plus optional islanders in metres. Tiny ground cover is omitted to keep the file compact; use GLB for the complete scene.
+- **Godot 4** helper: `godot --headless --script test_grove_collision.gd -- /path/island.json /path/pines.csv`. It checks pine roots against the 20 m core heightmap built from `heights`; for expanded worlds use the GLB or read `chunks` in the JSON. Run `npm run build` and `GODOT=godot python -u test_grove.py` to exercise the full browser-to-physics workflow with Playwright.
 
-Grove requires WebGL 2 and HTTP. Run `node bin/fieldwork.js serve` from the repository and visit http://127.0.0.1:8080/grove.html. It uses the Three.js module already bundled with World and a local MIT-licensed build of Max Liebscher's AllWeatherJS weather controller. No server-side simulation or CDN is required.
+### Project format and migration
+
+Grove projects remain `format: "grove-1"` and keep the original 81 × 81 `heights` and `trees` arrays at 0.25 m spacing, so older builds and importers can still read the core island. New saves add optional fields: `revision: 2`, `cleared` (ground-cover clear mask), `chunks` (only modified 4 m expansion chunks outside the core), `people` and `settings` (brush defaults, slope limit, initial population). Old `grove-1` files without those fields load unchanged and their core heights/trees are restored exactly. Saving a loaded old project writes the new fields with defaults.
+
+### Tests, limits and performance
+
+- `npm test` runs 16 Grove Node tests alongside the existing core, engine-pack and world suites: frame-rate and pointer-sampling independence, repeated raise/lower/smooth stability, slope limits, flatten and erode, Expand Land and chunk persistence, chunk/core boundaries, clear masks, undo/redo, legacy project loading, byte-stable save/reopen, deterministic vegetation, islander navigation and relocation, and R16/CSV/OBJ/GLB agreement.
+- `npm run build` stages `dist/studio` (including `grove/` modules); `CHROME=/path/to/chrome .venv/bin/python -u test_grove.py` drives the built editor in a real browser, including exports, round trips, cinematic mode, people and the 390 px mobile layout.
+- Grove requires WebGL 2 and HTTP for the editor. Run `node bin/fieldwork.js serve` and visit http://127.0.0.1:8080/grove.html. The preview uses only the Three.js module already bundled with World and a local MIT-licensed AllWeatherJS build; no CDN, account or server-side simulation is required.
+- Limits: the world is a heightfield (no caves, overhangs or water bodies above sea level); Expand Land allocates chunk memory as you paint; islanders are capped at 220 per project and stay on dry, walkable ground; R16 and the Godot helper cover the 20 m core tile; OBJ omits grass/flowers. Measured on Apple M1 (Chrome 159, ANGLE Metal, 1280 × 800): **60 FPS** with 32 islanders and storm weather, about 44k triangles and 58 draw calls. A 390 × 760 viewport measured 60 FPS on the same machine, which is a layout/performance smoke check rather than a phone benchmark.
 
 ## New in 2.1.0
 
