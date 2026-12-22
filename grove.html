@@ -1,47 +1,267 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Grove · Fieldwork</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231f4a3b'/%3E%3Cpath d='M12 20v-6M12 14c-3.8 0-6-2-6.3-5.8C9.2 8.2 11.5 10 12 14Zm0-2.2c.3-3.2 2.2-5.2 5.7-5.5-.2 3.4-2.2 5.2-5.7 5.5Z' fill='none' stroke='%23f5f1e4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#dae5dc;color:#223c35;font:14px system-ui;height:100dvh;display:grid;grid-template-rows:auto 1fr}
-header,section,.row{display:flex;align-items:center;gap:7px}header{padding:13px 20px;background:#f9faf5;border-bottom:1px solid #29483922}
-h1{font:italic 32px Georgia;margin:0 6px}small{letter-spacing:1.4px;font-size:10px;text-transform:uppercase;font-weight:700}
-button,a,select,input{color:inherit;font:inherit;accent-color:#24604b;min-width:0}button,a,select,input[type=number]{cursor:pointer;background:#fff;border:1px solid #d7ded5;padding:9px 11px;border-radius:10px;text-decoration:none}
-button:hover,a:hover{border-color:#809883}button[aria-pressed=true],#obj{background:#204d40;color:white}button:disabled{opacity:.45}
-main{position:relative;min-height:0;display:grid;grid-template-columns:1fr 270px}article{position:relative;min-width:0;min-height:0}
-canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
-aside{overflow:auto;background:#f9faf5;padding:20px}h2{margin:0 0 10px;font:23px Georgia}
-section{display:grid;grid-template-columns:1fr 1fr}label{display:grid;grid-template-columns:1fr auto;margin:12px 0;align-items:center}
-input[type=range]{grid-column:1/-1;width:100%}input[type=number]{width:90px}hr{border:0;border-top:1px solid #dce4db;margin:20px 0}
-p{font-size:12px;line-height:1.55;color:#537068}#status,#view{position:absolute;left:15px;padding:9px 13px;border-radius:12px;background:#15352bd9;color:white;font-size:12px}
-#status{bottom:14px;pointer-events:none}#view{top:14px;background:#ffffffdc;color:inherit;display:flex;gap:6px;padding:5px}#view button{padding:7px}
-@media(max-width:700px){main{grid-template-columns:1fr;grid-template-rows:54% 46%}header{padding:8px;gap:4px}h1{font-size:24px}header small{display:none}header button,header a{padding:9px 6px;font-size:12px}aside{padding:12px 16px}section{grid-template-columns:repeat(3,1fr)}h2{font-size:20px}#status{bottom:7px;left:7px}#view{left:7px;top:7px}}
+:root{
+  --ivory:#f5f1e4;--ivory-2:#ebe4d2;--panel:rgba(250,247,238,.88);--panel-solid:#fbf8ee;
+  --forest:#1f4a3b;--forest-2:#2c6a53;--ink:#22362f;--muted:#64766d;--line:rgba(34,54,47,.13);
+  --edge:rgba(255,255,255,.65);--gold:#e4c36d;--shadow:0 12px 34px rgba(20,42,33,.14),0 1px 0 rgba(255,255,255,.55) inset;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#bfd7d5;color:var(--ink);font:13px/1.35 "Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+button,a,select,input{color:inherit;font:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel-solid);border-radius:11px;padding:8px 11px;min-width:0;transition:background .16s ease,border-color .16s ease,color .16s ease,transform .12s ease}
+button:hover{border-color:rgba(44,106,83,.45);background:#fffdf6}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default;transform:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--forest-2);outline-offset:2px}
+select,input[type=number]{background:#fffdf7;border:1px solid var(--line);border-radius:9px;padding:7px 9px;min-width:0}
+input[type=range]{width:100%;accent-color:var(--forest-2);height:18px;margin:2px 0 0;cursor:pointer}
+a{color:var(--forest-2)}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;outline:none}
+.floating{position:absolute;background:var(--panel);border:1px solid var(--edge);border-radius:18px;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(18px) saturate(1.12);backdrop-filter:blur(18px) saturate(1.12)}
+.chrome{transition:opacity .28s ease,visibility .28s ease}
+/* Top bar */
+.topbar{position:absolute;top:14px;left:16px;right:16px;display:flex;align-items:center;gap:10px;pointer-events:none;z-index:12}
+.topbar>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:15px;padding:7px 13px 7px 10px;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.brand svg{width:24px;height:24px;color:var(--forest)}
+.wordmark{font:italic 25px/1 Georgia,"Times New Roman",serif;letter-spacing:-.02em}
+.byline{font-size:9px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);padding-left:2px;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:3px;padding:4px;background:var(--panel);border:1px solid var(--edge);border-radius:15px;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.top-actions .sep{width:1px;height:22px;background:var(--line);margin:0 3px}
+.chip{border-radius:10px;padding:7px 10px;font-size:12px;font-weight:600;background:transparent;border-color:transparent}
+.chip:hover{background:rgba(44,106,83,.09);border-color:transparent}
+.chip.primary{background:var(--forest);color:#f9f6ea;border-color:var(--forest)}
+.chip.primary:hover{background:#285b49;border-color:#285b49}
+.chip.soft{background:#fffdf7;border-color:var(--line)}
+.chip.wide{width:100%}
+.icon-btn{width:36px;height:36px;padding:0;display:grid;place-items:center;background:transparent;border-color:transparent;border-radius:10px}
+.icon-btn:hover{background:rgba(44,106,83,.09);border-color:transparent}
+.icon-btn.small{width:28px;height:28px;border-radius:8px}
+.icon-btn svg,.tool-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* Tool palette */
+.palette{left:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;padding:6px;z-index:11;max-height:calc(100dvh - 150px);overflow-y:auto;scrollbar-width:none}
+.palette::-webkit-scrollbar{display:none}
+.tool-btn{width:56px;height:46px;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:transparent;border-color:transparent;border-radius:12px;color:var(--ink)}
+.tool-btn:hover{background:rgba(44,106,83,.09);border-color:transparent}
+.tool-btn[aria-pressed="true"]{background:var(--forest);color:#f7f3e6;box-shadow:0 3px 10px rgba(24,62,49,.25)}
+.tool-btn[aria-pressed="true"] svg{stroke:#f7f3e6}
+.tool-label{font-size:8px;font-weight:700;letter-spacing:.01em;line-height:1;text-align:center;white-space:nowrap}
+/* Brush settings */
+.settings{left:100px;right:316px;bottom:20px;margin:0 auto;max-width:560px;padding:11px 14px 12px;z-index:10;display:flex;flex-direction:column;gap:8px}
+body.inspector-collapsed .settings{right:16px}
+.settings.is-hidden{display:none}
+.settings-title{display:flex;align-items:baseline;gap:10px;min-width:0}
+.settings-title strong{font:italic 17px/1.1 Georgia,"Times New Roman",serif;font-weight:500;white-space:nowrap}
+.settings-title span{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(84px,.7fr);gap:7px 14px;align-items:end}
+.settings-grid label{display:grid;gap:2px;font-size:11px;color:var(--muted);font-weight:600}
+.settings-grid label span{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.settings-grid output{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.settings-grid select{width:100%;padding:5px 7px;font-size:11px;border-radius:8px}
+.settings-grid label.is-hidden,.people-settings.is-hidden{display:none}
+.people-settings{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;border-top:1px solid var(--line);padding-top:9px}
+.people-settings .slider{display:grid;gap:2px;font-size:11px;color:var(--muted);font-weight:600;flex:1 1 130px;min-width:110px}
+.people-settings .slider span{display:flex;justify-content:space-between}
+.people-settings .slider output{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.segmented{display:flex;padding:2px;background:rgba(34,54,47,.07);border-radius:10px;gap:2px}
+.segmented button{padding:5px 10px;border:0;background:transparent;border-radius:8px;font-size:11px;font-weight:600;color:var(--muted)}
+.segmented button[aria-pressed="true"]{background:#fffdf7;color:var(--forest);box-shadow:0 1px 3px rgba(20,40,30,.12)}
+.check{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted);line-height:1.3}
+.check input{accent-color:var(--forest-2);width:15px;height:15px;margin:0}
+/* Inspector */
+.inspector{top:74px;right:16px;bottom:16px;width:280px;padding:0;overflow:auto;scrollbar-width:thin;z-index:9}
+.inspector.is-collapsed{opacity:0;visibility:hidden;transform:translateX(16px);pointer-events:none}
+.inspector-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:13px 14px 10px 18px;background:linear-gradient(var(--panel-solid) 75%,rgba(251,248,238,0));border-radius:18px 18px 0 0}
+.eyebrow{font-size:9px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.panel-section{padding:4px 18px 16px;border-top:1px solid var(--line);margin-top:4px}
+.panel-section h2{margin:12px 0 8px;font:600 10px/1 "Avenir Next","Segoe UI",system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.panel-section>label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 10px;margin:9px 0;font-size:12px;font-weight:600}
+.panel-section>label select,.panel-section>label input[type=number]{width:112px}
+.panel-section>label input[type=range]{grid-column:1/-1;margin-top:1px}
+.panel-section>label output{font-weight:700;font-variant-numeric:tabular-nums}
+.panel-section>label.check{display:flex;margin:10px 0;font-weight:500}
+.note{font-size:10.5px;line-height:1.5;color:var(--muted);margin:9px 0 0}
+.export-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0 10px}
+.export-grid .chip{padding:8px 6px;font-size:11px;text-align:center;border:1px solid var(--line);background:#fffdf7}
+.export-grid .chip.primary{background:var(--forest);color:#f9f6ea;border-color:var(--forest)}
+.export-grid .chip:hover{border-color:rgba(44,106,83,.45)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:rgba(34,54,47,.07);padding:1px 4px;border-radius:4px}
+.credits{padding-bottom:18px}
+/* View controls */
+.view-controls{right:308px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;padding:4px;z-index:8}
+body.inspector-collapsed .view-controls{right:16px}
+.view-controls .icon-btn{width:34px;height:34px}
+.view-controls .icon-btn.text{width:auto;min-width:34px;padding:0 7px;font-size:9.5px;font-weight:700;letter-spacing:.02em}
+.view-controls .sep{height:1px;background:var(--line);margin:2px 5px}
+/* Status, toast, loading */
+.status{top:66px;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:999px;font-size:10.5px;font-weight:600;letter-spacing:.02em;color:var(--ink);white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis;z-index:7;pointer-events:none;box-shadow:0 6px 18px rgba(20,42,33,.1)}
+#toast{position:absolute;top:102px;left:50%;transform:translate(-50%,-6px);padding:8px 14px;border-radius:999px;background:var(--forest);color:#f7f3e6;font-size:11px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;z-index:30;box-shadow:0 10px 24px rgba(20,42,33,.22)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#loading{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:var(--ivory);transition:opacity .45s ease,visibility .45s;pointer-events:none}
+#loading span{display:flex;align-items:center;gap:10px;font:italic 24px Georgia,"Times New Roman",serif;color:var(--forest)}
+#loading i{width:18px;height:18px;border-radius:50%;border:2px solid rgba(31,74,59,.2);border-top-color:var(--forest);animation:spin 1s linear infinite}
+#loading.is-hidden{opacity:0;visibility:hidden}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cinematic-exit{position:absolute;top:16px;right:16px;z-index:40;opacity:0;visibility:hidden;pointer-events:none;background:rgba(20,42,33,.55);color:#f7f3e6;border-color:rgba(255,255,255,.25);font-size:11px;padding:8px 12px;border-radius:999px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.cinematic-exit:hover{background:rgba(20,42,33,.68);color:#fff;border-color:rgba(255,255,255,.35)}
+body.cinematic .chrome{opacity:0;visibility:hidden;pointer-events:none}
+body.cinematic .palette,body.cinematic .settings{opacity:0;visibility:hidden;pointer-events:none}
+body.cinematic #toast{opacity:0}
+body.cinematic .cinematic-exit{opacity:1;visibility:visible;pointer-events:auto}
+body.cinematic #view{cursor:grab}
+body.cinematic #view:active{cursor:grabbing}
+/* Responsive */
+@media(max-width:760px){
+  .topbar{top:8px;left:8px;right:8px;gap:6px}
+  .brand{padding:6px 10px 6px 8px;border-radius:13px}
+  .wordmark{font-size:21px}
+  .byline{display:none}
+  .top-actions{padding:3px;border-radius:13px}
+  .top-actions #open,.top-actions #save{padding:6px 7px;font-size:11px}
+  .top-actions .icon-btn{width:34px;height:34px}
+  .top-actions .sep{display:none}
+  .palette{left:6px;right:6px;top:auto;bottom:8px;transform:none;flex-direction:row;max-height:none;overflow-x:auto;overflow-y:hidden;padding:4px;gap:1px;border-radius:16px}
+  .tool-btn{flex:1 1 0;min-width:0;height:44px;padding:0;gap:0}
+  .tool-label{display:none}
+  .settings{left:6px;right:6px;bottom:66px;max-width:none;margin:0;padding:9px 11px;gap:7px;border-radius:16px}
+  body.inspector-collapsed .settings{right:8px}
+  .settings-title strong{font-size:15px}
+  .settings-grid{grid-template-columns:1fr 1fr;gap:4px 12px}
+  .settings-grid label[data-for="falloff"]{grid-column:1/-1;max-width:130px}
+  .people-settings{padding-top:7px;gap:6px 8px}
+  .view-controls{right:8px;top:56px;bottom:auto;transform:none;flex-direction:row;padding:3px;border-radius:13px}
+  .view-controls .icon-btn{width:31px;height:31px}
+  .view-controls .sep{width:1px;height:20px;margin:0 2px}
+  body.inspector-collapsed .view-controls{right:8px}
+  .status{top:96px;left:8px;right:8px;transform:none;text-align:center;max-width:none;font-size:10px}
+  #toast{top:126px;max-width:calc(100vw - 24px);text-align:center}
+  .inspector{top:8px;right:8px;bottom:auto;width:min(300px,calc(100vw - 16px));max-height:calc(100dvh - 140px);border-radius:16px;z-index:20}
+  .inspector.is-collapsed{transform:translateY(-8px) scale(.985)}
+  .inspector-head{border-radius:16px 16px 0 0}
+}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 </style>
-<header><a href="./index.html">← Studio</a><h1>Grove</h1><small>Preview</small><span style="flex:1"></span><button id="open">Open</button><input id="file" hidden type="file" accept=".json"><button id="save">Save</button><button id="obj">Export OBJ</button></header>
-<main>
-<article><canvas aria-label="3D island. Drag to use the selected tool."></canvas>
-<div id="view"><button id="left" aria-label="Rotate left">↶</button><button id="right" aria-label="Rotate right">↷</button><button id="near" aria-label="Zoom in">＋</button><button id="far" aria-label="Zoom out">−</button><button id="pause">Pause</button></div>
-<div id="status" role="status">Loading island…</div></article>
-<aside>
-<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>Landscape</h2><button id="undo" disabled>Undo</button></div>
-<section id="tools"><button>Orbit</button><button>Raise</button><button>Lower</button><button>Smooth</button><button>Flatten</button><button>Plant</button><button>Clear</button></section>
-<label>Brush radius<output id="radiusText">2.0 m</output><input id="radius" type="range" min=".5" max="5" value="2" step=".1"></label>
-<p id="hint">Drag to orbit. Scroll to zoom. Select a brush to edit the island.</p>
-<hr><h2>Weather</h2>
-<label>Forecast<select id="sky"><option value="fair">Breeze</option><option value="rain">Rain</option><option value="fog">Mist</option><option value="storm">Storm</option><option value="snow">Snow</option></select></label>
-<label>Wind bearing<output id="bearingText"></output><input type="range" id="bearing" max="359"></label>
-<hr><h2>Island</h2>
-<label>Seed<input id="seed" type="number" min="1" max="99999" step="1"></label>
-<button id="reset">Reset landscape</button>
-<hr><h2>Engine data</h2>
-<div class="row"><button id="r16">Terrain R16</button><button id="csv">Pines CSV</button></div>
-<p>513 × 513 · 20 m square · unsigned little-endian. Set the height range to 64 m with the base at −32 m. Tree roots use the same centred coordinates.</p>
-<p>Save a Grove JSON to keep your edits. OBJ includes static ground, pines and water in metres. Weather and grass are preview effects.</p>
-<p>Weather by <a style="padding:0;border:0;text-decoration:underline" href="https://github.com/maxliebscher/AllWeatherJS">AllWeatherJS</a></p>
-</aside></main>
+</head>
+<body class="inspector-open">
+<canvas id="view" aria-label="3D island. Drag to orbit or sculpt with the selected tool."></canvas>
+
+<header class="topbar chrome">
+  <a class="brand" href="./index.html" aria-label="Back to Fieldwork Studio" title="Back to Fieldwork Studio">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-7"/><path d="M12 14c-4.4 0-7-2.3-7.3-6.6 4 0 6.6 2.1 7.3 6.6Z"/><path d="M12 11.6c.4-3.7 2.6-6 6.6-6.3-.2 3.9-2.5 6-6.6 6.3Z"/></svg>
+    <span class="wordmark">Grove</span>
+  </a>
+  <span class="byline">Fieldwork Living Worlds</span>
+  <div class="top-actions" role="group" aria-label="Project">
+    <button id="open" class="chip" type="button" title="Open a Grove JSON project">Open</button>
+    <input id="file" hidden type="file" accept=".json">
+    <button id="save" class="chip" type="button" title="Download the Grove JSON project">Save</button>
+    <span class="sep"></span>
+    <button id="undo" class="icon-btn" type="button" aria-label="Undo" title="Undo (Ctrl/⌘ Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5"/><path d="M4 12h9.5a5.5 5.5 0 0 1 0 11H12" transform="translate(0 -2)"/></svg></button>
+    <button id="redo" class="icon-btn" type="button" aria-label="Redo" title="Redo (Shift+Ctrl/⌘ Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 5 5-5 5"/><path d="M20 12h-9.5a5.5 5.5 0 0 0 0 11H12" transform="translate(0 -2)"/></svg></button>
+    <span class="sep"></span>
+    <button id="cinematic" class="icon-btn" type="button" aria-label="Cinematic preview" title="Cinematic preview (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg></button>
+    <button id="inspectorToggle" class="icon-btn" type="button" aria-label="Toggle inspector" title="Inspector (H)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M14.5 4.5v15"/><path d="M6.5 9h5M6.5 12h4M6.5 15h5"/></svg></button>
+  </div>
+</header>
+
+<div id="tools" class="floating palette chrome" role="toolbar" aria-label="Terrain tools">
+  <button class="tool-btn" type="button" data-tool="orbit" aria-pressed="true" title="Orbit · V"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5V8h-3.5"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/></svg><span class="tool-label">Orbit</span></button>
+  <button class="tool-btn" type="button" data-tool="raise" aria-pressed="false" title="Raise · 1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 19 9 11l3.4 4.4L16 9l4.5 10"/><path d="M12 3v7M9.5 5.5 12 3l2.5 2.5"/></svg><span class="tool-label">Raise</span></button>
+  <button class="tool-btn" type="button" data-tool="lower" aria-pressed="false" title="Lower · 2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18.5h16"/><path d="M8 6.5 12 10l4-3.5M12 4v5.5"/></svg><span class="tool-label">Lower</span></button>
+  <button class="tool-btn" type="button" data-tool="smooth" aria-pressed="false" title="Smooth · 3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5c3-3.2 6 3.2 9 0s6 3.2 9 0"/><path d="M3 15c3-3.2 6 3.2 9 0s6 3.2 9 0" opacity=".55"/></svg><span class="tool-label">Smooth</span></button>
+  <button class="tool-btn" type="button" data-tool="flatten" aria-pressed="false" title="Flatten · 4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16"/><path d="M7 6.5h10"/><path d="M12 8.5v5M9.8 11.3 12 13.5l2.2-2.2"/></svg><span class="tool-label">Flatten</span></button>
+  <button class="tool-btn" type="button" data-tool="expand" aria-pressed="false" title="Expand Land · 5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 17c2.2-2.2 4.4 1.2 6.6 0s4.4-3.2 6.6-1.2 4.4 1.2 6.2.2"/><path d="M6.5 13.2c1.8-3.2 3.7-4.8 5.5-4.8s3.7 1.6 5.5 4.8"/><path d="M12 3.5v4M10 5.5h4"/></svg><span class="tool-label">Expand</span></button>
+  <button class="tool-btn" type="button" data-tool="erode" aria-pressed="false" title="Erode · 6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 19.5 19 5.5"/><path d="M8 19.5 19.5 9"/><circle cx="7" cy="6.2" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="10.4" r="1" fill="currentColor" stroke="none"/><circle cx="16.2" cy="7.4" r=".9" fill="currentColor" stroke="none"/></svg><span class="tool-label">Erode</span></button>
+  <button class="tool-btn" type="button" data-tool="plant" aria-pressed="false" title="Paint Forest · 7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 16.2 9h-2.4l3 5H7l3-5H7.8z"/><path d="M12 14v6.5"/></svg><span class="tool-label">Forest</span></button>
+  <button class="tool-btn" type="button" data-tool="clear" aria-pressed="false" title="Clear Vegetation · 8"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 15.7 10h-2.1l2.7 4.6H7.7L10.4 10H8.3z"/><path d="M12 14.6v5"/><path d="M4.5 4.5l15 15"/></svg><span class="tool-label">Clear</span></button>
+  <button class="tool-btn" type="button" data-tool="people" aria-pressed="false" title="People · 9"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7.2" r="2.2"/><path d="M4.8 19.5V18c0-2.1 1.9-3.7 4.2-3.7s4.2 1.6 4.2 3.7v1.5"/><circle cx="17" cy="8.2" r="1.6"/><path d="M15.2 19.5v-1.2c0-1.5 1.1-2.6 2.7-2.6.8 0 1.5.3 2.1.8"/></svg><span class="tool-label">People</span></button>
+</div>
+
+<div id="brushPanel" class="floating settings chrome is-hidden" aria-live="polite">
+  <div class="settings-title"><strong id="toolName">Raise</strong><span id="hint"></span></div>
+  <div class="settings-grid">
+    <label data-for="radius"><span>Radius <output id="radiusText">2.2 m</output></span><input id="radius" type="range" min="0.5" max="8" step="0.1" value="2.2"></label>
+    <label data-for="strength"><span>Strength <output id="strengthText">15%</output></span><input id="strength" type="range" min="1" max="100" step="1" value="15"></label>
+    <label data-for="hardness"><span>Hardness <output id="hardnessText">25%</output></span><input id="hardness" type="range" min="0" max="100" step="1" value="25"></label>
+    <label data-for="falloff"><span>Falloff</span><select id="falloff"><option value="smooth">Smooth</option><option value="linear">Linear</option></select></label>
+  </div>
+  <div id="peopleSettings" class="people-settings is-hidden">
+    <div class="segmented" role="group" aria-label="People brush mode">
+      <button id="peopleAdd" type="button" data-people-mode="add" aria-pressed="true">Place</button>
+      <button id="peopleRemove" type="button" data-people-mode="remove" aria-pressed="false">Remove</button>
+    </div>
+    <label class="slider"><span>Density <output id="densityText">50%</output></span><input id="density" type="range" min="10" max="100" step="5" value="50"></label>
+    <label class="check"><input id="initialPopulation" type="checkbox"><span>Start new islands with islanders</span></label>
+    <button id="populatePeople" class="chip soft" type="button">Add a small group</button>
+    <button id="clearPeople" class="chip soft" type="button">Clear islanders</button>
+  </div>
+</div>
+
+<div id="viewControls" class="floating view-controls chrome" role="group" aria-label="Camera and preview">
+  <button id="left" class="icon-btn" type="button" aria-label="Rotate left" title="Rotate left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.5 7.5V11H8"/></svg></button>
+  <button id="right" class="icon-btn" type="button" aria-label="Rotate right" title="Rotate right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 0-2.2 5.3"/><path d="M19.5 7.5V11H16"/></svg></button>
+  <span class="sep"></span>
+  <button id="near" class="icon-btn" type="button" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="far" class="icon-btn" type="button" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+  <button id="recenter" class="icon-btn" type="button" aria-label="Recenter camera" title="Recenter camera"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></button>
+  <span class="sep"></span>
+  <button id="pause" class="icon-btn text" type="button" aria-label="Pause preview" title="Pause / play preview (P)">Pause</button>
+</div>
+
+<aside id="inspector" class="floating inspector chrome" aria-label="Inspector">
+  <div class="inspector-head"><span class="eyebrow">World inspector</span><button id="closeInspector" class="icon-btn small" type="button" aria-label="Collapse inspector" title="Collapse inspector">×</button></div>
+  <section class="panel-section">
+    <h2>Weather</h2>
+    <label>Forecast<select id="sky"><option value="fair">Breeze</option><option value="rain">Rain</option><option value="fog">Mist</option><option value="storm">Storm</option><option value="snow">Snow</option></select></label>
+    <label>Wind bearing <output id="bearingText">249°</output><input id="bearing" type="range" min="0" max="359" value="249"></label>
+  </section>
+  <section class="panel-section">
+    <h2>Island</h2>
+    <label>Seed<input id="seed" type="number" min="1" max="99999" step="1" value="42"></label>
+    <label>Slope limit <output id="slopeText">1.2</output><input id="slope" type="range" min="0.4" max="3" step="0.05" value="1.2"></label>
+    <button id="reset" class="chip soft wide" type="button">Reset landscape</button>
+    <p class="note">Slope limit caps how steep edits become. Existing terrain is never made steeper than it already is.</p>
+  </section>
+  <section class="panel-section">
+    <h2>Export</h2>
+    <div class="export-grid">
+      <button id="glb" class="chip primary" type="button">Scene GLB</button>
+      <button id="obj" class="chip soft" type="button">Static OBJ</button>
+      <button id="r16" class="chip soft" type="button">Terrain R16</button>
+      <button id="csv" class="chip soft" type="button">Pines CSV</button>
+    </div>
+    <label class="check"><input id="includePeople" type="checkbox" checked><span>Include islanders in GLB / OBJ</span></label>
+    <p class="note">GLB carries terrain, water and full static vegetation. OBJ carries terrain, water and major vegetation. R16 stays a 513² core tile: 20 m square, 64 m range from −32 m, scale <code>(value − 32768) / 1024</code>. Wind, weather, ripples and walking are preview / runtime effects.</p>
+  </section>
+  <section class="panel-section credits">
+    <p class="note">Weather by <a href="https://github.com/maxliebscher/AllWeatherJS" target="_blank" rel="noopener">AllWeatherJS</a>. Saved projects stay <code>grove-1</code> compatible; land painted beyond the 20 m core is stored as optional expansion chunks.</p>
+  </section>
+</aside>
+
+<div id="status" class="floating status chrome" role="status">Loading island…</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<button id="cinematicExit" class="cinematic-exit" type="button">Exit preview · Esc</button>
+<div id="loading"><span><i></i>Growing the island…</span></div>
+
 <script src="fieldwork-core.js"></script><script src="grove-weather.js"></script>
 <script>
-if(location.protocol==='file:')document.querySelector('#status').textContent='Use the hosted Grove preview or run node bin/fieldwork.js serve'
-else import('./grove.js').catch(error=>{console.error(error);document.querySelector('#status').textContent='Could not load Grove. Check WebGL 2 support or return to Studio.'})
-</script></html>
+if(location.protocol==='file:') {
+  document.querySelector('#status').textContent='Use the hosted Grove preview or run node bin/fieldwork.js serve';
+  document.querySelector('#loading').classList.add('is-hidden');
+} else {
+  import('./grove.js').catch(error=>{
+    console.error(error);
+    document.querySelector('#status').textContent='Could not load Grove. Check WebGL 2 support or return to Studio.';
+    document.querySelector('#loading').classList.add('is-hidden');
+  });
+}
+</script>
+</body>
+</html>
