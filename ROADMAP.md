@@ -14,4 +14,6 @@ The first milestone is one small landscape you can sculpt, plant, weather and ta
 
 Use Grove for terrain elevation and pine masks, local weather previews, project JSON and static OBJ geometry. Start with a rainy pond, lift a shoreline and plant a ridge. Export the same scene twice and compare the geometry. Keep animation separate from static assets.
 
-Next, share the terrain sampler with the v2 heightmap and mesh exporters. Add a fixture that loads a painted island in Godot and checks tree roots against the collision surface. Keep the experimental project format separate until the round trip is verified.
+Grove now exports 513 × 513 R16 terrain and pine transforms. The Godot 4 test checks root placement against the original JSON grid. Flatten locks a stroke to its starting elevation.
+
+Next, add mixed species, slope exclusions and a GLB round trip. Keep the experimental project format separate while validating compatibility.

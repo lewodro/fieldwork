@@ -1,4 +1,7 @@
 """Exercise the built preview with a local HTTP server and Chromium."""
+import csv
+import struct
+import subprocess
 import json
 import os
 import threading
@@ -24,7 +27,7 @@ with sync_playwright() as pw:
             page.click('#' + button)
         return download.value.path()
     initial = json.loads(save().read_text())
-    for tool, key in [('Raise', 'heights'), ('Plant', 'trees')]:
+    for tool, key in [('Raise', 'heights'), ('Flatten', 'heights'), ('Plant', 'trees')]:
         page.get_by_text(tool, exact=True).click()
         page.locator('canvas').click()
         edited = save()
@@ -36,6 +39,22 @@ with sync_playwright() as pw:
     for preset in ['storm', 'snow', 'fog', 'rain']:
         page.select_option('#sky', preset)
         page.wait_for_timeout(160)
+    project = json.loads(save().read_text())
+    raw = save('r16').read_bytes()
+    assert len(raw) == 513 * 513 * 2
+    for x, z in [(0, 0), (80, 80), (40, 40), (15, 55)]:
+        offset = 2 * (z * 512 // 80 * 513 + x * 512 // 80)
+        height = (struct.unpack_from('<H', raw, offset)[0] - 32768) / 1024
+        assert abs(height - project['heights'][z * 81 + x]) <= 1 / 2048
+    csv_path = save('csv')
+    if os.getenv('GODOT'):
+        subprocess.run([os.environ['GODOT'], '--headless', '--script', 'test_grove_collision.gd',
+                        '--', str(save()), str(csv_path)], check=True, timeout=30)
+    roots = list(csv.DictReader(csv_path.read_text().splitlines()))
+    assert len(roots) == int(page.inner_text('#status').split()[0]) > 0
+    for root in roots:
+        x, y, z = (float(root[axis + '_m']) for axis in 'xyz')
+        assert y == project['heights'][int(z * 4 + 40) * 81 + int(x * 4 + 40)]
     obj = save('obj').read_text()
     assert 'NaN' not in obj and 'o Pines\nv ' in obj and 'o Water' in obj
     assert obj == save('obj').read_text()

@@ -54,6 +54,7 @@ function island(seed){
 }
 let project, weather
 const history=[]
+const roots=[]
 function remember(){
  history.push(structuredClone(project))
  if(history.length>24)history.shift()
@@ -101,6 +102,7 @@ function place(m,x,y,z,size,angle,color){
 function rebuild(){
  renderer.shadowMap.needsUpdate=true
  const {heights:h,trees,seed}=project
+ roots.length=0
  trunks.count=crowns.count=grass.count=0
  for(let i=0;i<cells;i++){
   const x=xAt(i),z=zAt(i),y=h[i]
@@ -110,6 +112,7 @@ function rebuild(){
   if(y<.14)continue
   if(trees[i] && i%N%4===0 && Math.floor(i/N)%4===0 && a>.17){
    const k=.62+a*.62
+   roots.push([x,y,z,a,k])
    place(trunks,x,y+.35*k,z,k,a)
    for(let j=0;j<3;j++)place(crowns,x,y+(1.07+j*.48)*k,z,k*(1-j*.16),a*6,[0x1d5548,0x347254,0x599355][j])
   }else place(grass,x,y-.04,z,.52+a*.87,a*6,trees[i]?0x678842:0xbfd767)
@@ -164,17 +167,22 @@ for(const button of $('tools').children){
   tool=button.textContent
   for(const b of $('tools').children)b.setAttribute('aria-pressed',String(b===button))
   ring.visible=false
-  $('hint').textContent=tool==='Orbit'?'Drag to orbit. Scroll to zoom.':tool==='Plant'?'Paint pines on dry land. Raise submerged areas to reveal planted trees.':'Drag across the terrain. Undo restores the last stroke.'
+  $('hint').textContent=tool==='Orbit'?'Drag to orbit. Scroll to zoom.':tool==='Flatten'?'Drag from the target height to level a building site.':tool==='Plant'?'Paint pines on dry land. Raise submerged areas to reveal planted trees.':'Drag across the terrain. Undo restores the last stroke.'
  }
 }
 $('tools').firstElementChild.click()
 function paint(point){
  const {heights:h,trees}=project, radius=+$('radius').value
+ if(tool==='Flatten')stroke.level??=point.y
  const old=tool==='Smooth'?h.slice():h
  for(let i=0;i<cells;i++){
   const d=((xAt(i)-point.x)**2+(zAt(i)-point.z)**2)/radius**2
   if(d>=1)continue
   if(tool==='Plant'||tool==='Clear'){trees[i]=Number(tool==='Plant');continue}
+  if(tool==='Flatten'){
+   h[i]=clamp(old[i]+(stroke.level-old[i])*Math.min(1,(1-d)*2),-30,7)
+   continue
+  }
   const delta=tool==='Smooth' ? ((i%N===0?old[i]:old[i-1])+(i%N===N-1?old[i]:old[i+1])+(old[i-N]??old[i])+(old[i+N]??old[i]))/4-old[i]:tool==='Raise' ? .24 : -.24
   h[i]=clamp(old[i]+delta*(1-d)**2,-30,7)
  }
@@ -218,7 +226,7 @@ canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
 
 function download(suffix,text){
  const link=document.createElement('a')
- link.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}))
+ link.href=URL.createObjectURL(new Blob([text],{type:typeof text==='string'?'text/plain':'application/octet-stream'}))
  link.download='grove-'+project.seed+suffix
  link.click()
  setTimeout(()=>URL.revokeObjectURL(link.href),5000)
@@ -240,6 +248,26 @@ $('file').onchange=async e=>{
     !grid(p.trees,v=>v===0||v===1))throw Error()
   remember(); load(p)
  }catch{ $('status').textContent='Open a valid Grove JSON project.' }
+}
+// Follow the same diagonal as Three.js PlaneGeometry, including at the far edges.
+function sampleGrid(h,u,v){
+ const col=Math.min(N-2,Math.floor(u)), row=Math.min(N-2,Math.floor(v))
+ const i=row*N+col, x=u-col, z=v-row
+ if(x+z<=1)return h[i]*(1-x-z)+h[i+1]*x+h[i+N]*z
+ return h[i+N+1]*(x+z-1)+h[i+1]*(1-z)+h[i+N]*(1-x)
+}
+$('r16').onclick=()=>{
+ const bytes=new Uint8Array(513*513*2)
+ const view=new DataView(bytes.buffer)
+ for(let row=0;row<=512;row++)for(let col=0;col<=512;col++){
+  const y=sampleGrid(project.heights,col*(N-1)/512,row*(N-1)/512)
+  view.setUint16(2*(row*513+col),Math.round(32768+y*1024),true)
+ }
+ download('-513.r16',bytes)
+}
+$('csv').onclick=()=>{
+ const lines=['x_m,y_m,z_m,yaw_rad,scale',...roots.map(root=>root.join(','))]
+ download('-pines.csv',lines.join('\n')+'\n')
 }
 $('obj').onclick=()=>{
  const lines=['# Fieldwork Grove · metres · Y up']

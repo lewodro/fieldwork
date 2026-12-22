@@ -25,7 +25,7 @@ p{font-size:12px;line-height:1.55;color:#537068}#status,#view{position:absolute;
 <div id="status" role="status">Loading island…</div></article>
 <aside>
 <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>Landscape</h2><button id="undo" disabled>Undo</button></div>
-<section id="tools"><button>Orbit</button><button>Raise</button><button>Lower</button><button>Smooth</button><button>Plant</button><button>Clear</button></section>
+<section id="tools"><button>Orbit</button><button>Raise</button><button>Lower</button><button>Smooth</button><button>Flatten</button><button>Plant</button><button>Clear</button></section>
 <label>Brush radius<output id="radiusText">2.0 m</output><input id="radius" type="range" min=".5" max="5" value="2" step=".1"></label>
 <p id="hint">Drag to orbit. Scroll to zoom. Select a brush to edit the island.</p>
 <hr><h2>Weather</h2>
@@ -34,6 +34,9 @@ p{font-size:12px;line-height:1.55;color:#537068}#status,#view{position:absolute;
 <hr><h2>Island</h2>
 <label>Seed<input id="seed" type="number" min="1" max="99999" step="1"></label>
 <button id="reset">Reset landscape</button>
+<hr><h2>Engine data</h2>
+<div class="row"><button id="r16">Terrain R16</button><button id="csv">Pines CSV</button></div>
+<p>513 × 513 · 20 m square · unsigned little-endian. Set the height range to 64 m with the base at −32 m. Tree roots use the same centred coordinates.</p>
 <p>Save a Grove JSON to keep your edits. OBJ includes static ground, pines and water in metres. Weather and grass are preview effects.</p>
 <p>Weather by <a style="padding:0;border:0;text-decoration:underline" href="https://github.com/maxliebscher/AllWeatherJS">AllWeatherJS</a></p>
 </aside></main>
