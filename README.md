@@ -10,10 +10,16 @@
 
 [Living Worlds roadmap](ROADMAP.md) · [Weather source](https://github.com/maxliebscher/AllWeatherJS/tree/8e715ffa6f6e8761f96f9fff88a0ad16f54db00a)
 
-1. Orbit the island, then use **Raise** to build a ridge and **Plant** to cover it with pines. **Clear** removes the pine mask. **Undo** restores the last stroke.
+1. Orbit the island, then use **Raise** to build a ridge and **Plant** to cover it with pines. **Flatten** holds the height where your stroke begins. **Clear** removes the pine mask. **Undo** restores the last stroke.
 2. Pick a forecast and turn the wind. AllWeatherJS drives the grass, fog, lighting, precipitation and rain rings. Pause to inspect the landscape.
 3. **Save** writes a Grove JSON project with the seed, elevation grid, planting mask, weather preset and wind bearing. **Open** restores it. Changing the seed regenerates the terrain. Save before leaving the page.
 4. **Export OBJ** writes a static, untextured mesh in metres with ground, water, trunks and crowns. Animated grass and weather stay in the preview. Grove projects are separate from studio v2 files.
+
+### Rebuild an island in a game engine
+
+- **Terrain R16** samples the painted mesh at 513 × 513 points across 20 × 20 metres. Decode each unsigned little-endian sample as `(value - 32768) / 1024` metres. Grove uses a different scale from the studio. Columns go from x = −10 to +10, rows from z = −10 to +10. Water is at y = 0. The file includes the submerged bed.
+- **Pines CSV** gives one row per visible tree with root coordinates in metres, Y rotation in radians and uniform scale. Use a model with its origin at the trunk base. For exact root heights, use the original 81 × 81 JSON grid at 0.25 m spacing. Resampling to R16 can smooth sharp edges.
+- **Godot 4** can check a saved project against its matching tree list. From the repo run `godot --headless --script test_grove_collision.gd -- /path/island.json /path/pines.csv`. The test requires at least one pine. Run `npm run build` and `GODOT=godot python test_grove.py` to exercise the full browser-to-physics workflow with Playwright.
 
 Grove requires WebGL 2 and HTTP. Run `node bin/fieldwork.js serve` from the repository and visit http://127.0.0.1:8080/grove.html. It uses the Three.js module already bundled with World and a local MIT-licensed build of Max Liebscher's AllWeatherJS weather controller. No server-side simulation or CDN is required.
 
