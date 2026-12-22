@@ -1,353 +1,1626 @@
-import * as T from './world/vendor/three.module.min.js'
+import * as T from './world/vendor/three.module.min.js';
+import {
+  GroveWorld, CELL, CHUNK_CELLS, WATER_LEVEL,
+  normalizeSeed, normalizeSettings, validateProjectFile, smoothstep, hashCell
+} from './grove/world.js';
+import { placeEcosystem } from './grove/ecosystem.js';
+import { PeopleSim, OUTFITS, SKINS, HAIRS, PEOPLE_LIMITS } from './grove/people.js';
+import { buildVegetationGeometries, buildPeopleGeometries } from './grove/meshes.js';
+import {
+  exportR16, exportPinesCSV, exportOBJ, encodeGLB, mergePrimitives, buildMetadata
+} from './grove/export.js';
 
-const $ = id => document.getElementById(id)
-const canvas = document.querySelector('canvas')
-const renderer = new T.WebGLRenderer({canvas, antialias:true})
-renderer.setPixelRatio(Math.min(1.6, devicePixelRatio))
-const scene = new T.Scene(), camera = new T.PerspectiveCamera(40,1,.1,150)
-const sky = new T.Color(0xc9e0df), grey = new T.Color(0x71828d)
-scene.background = sky.clone()
-scene.fog = new T.FogExp2(sky, .015)
-const sun = new T.DirectionalLight(0xffedca,2.3)
-sun.position.set(-12,16,5)
-renderer.shadowMap.enabled=true
-renderer.shadowMap.type=T.PCFSoftShadowMap
-renderer.shadowMap.autoUpdate=false
-sun.castShadow=true
-Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:.1,far:52})
-sun.shadow.camera.updateProjectionMatrix()
-sun.shadow.mapSize.set(1024,1024)
-sun.shadow.normalBias=.035
-scene.add(sun,new T.HemisphereLight(0xfffbea,0x878477,1.65))
-let yaw=.56, pitch=.65, distance=31, paused=matchMedia('(prefers-reduced-motion: reduce)').matches
-function orbit(){
- camera.position.setFromSphericalCoords(distance,Math.PI/2-pitch,yaw)
- camera.lookAt(0,0,0)
- camera.updateMatrixWorld()
-}
-new ResizeObserver(()=>{
- renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)
- camera.aspect=canvas.clientWidth/canvas.clientHeight
- camera.updateProjectionMatrix()
-}).observe(canvas)
-const clamp=T.MathUtils.clamp
-function zoom(d){ distance=clamp(distance+d,11,62); orbit() }
-$('left').onclick=()=>{ yaw-=.3; orbit() }
-$('right').onclick=()=>{ yaw+=.3; orbit() }
-$('near').onclick=()=>zoom(-3)
-$('far').onclick=()=>zoom(3)
-canvas.onwheel=e=>{ e.preventDefault(); zoom(Math.sign(e.deltaY)*2) }
-orbit()
+const $ = id => document.getElementById(id);
+const $$ = selector => [...document.querySelectorAll(selector)];
+const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+const TAU = Math.PI * 2;
+const mobile = matchMedia('(max-width: 760px)').matches;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const N=81, cells=N*N, step=.25
-const xAt=i=>(i%N-40)*step, zAt=i=>(Math.floor(i/N)-40)*step
-function island(seed){
- const heights=[], trees=[]
- for(let i=0;i<cells;i++){
-  const x=xAt(i),z=zAt(i)
-  const hill=Fieldwork.terrainHeight(x,z+13,seed,{hills:1.35,roughness:1.3},0,0)
-  const rim=Math.hypot(x,z)+.5*Math.sin(x+seed)+.42*Math.cos(z*1.5)
-  heights.push(clamp(1.45+hill-.35*Math.max(0,rim-6)**2-2.15*Math.exp(-((x-1)**2/10+(z-1)**2/6)),-30,7))
-  trees.push(Math.sin(x*.7+seed)+Math.cos(z*.8)>.7 && z<4 ? 1 : 0)
- }
- return {format:'grove-1',seed,heights,trees,weather:'fair',bearing:249}
-}
-let project, weather
-const history=[]
-const roots=[]
-function remember(){
- history.push(structuredClone(project))
- if(history.length>24)history.shift()
- $('undo').disabled=false
-}
-const mesh=(geometry,color)=>{
- const m=new T.Mesh(geometry,new T.MeshStandardMaterial({color,flatShading:true,roughness:.85}))
- scene.add(m)
- return m
-}
-const ground=mesh(new T.PlaneGeometry(20,20,N-1,N-1).rotateX(-Math.PI/2),0xffffff)
-ground.receiveShadow=true
-const geometry=ground.geometry, pos=geometry.attributes.position
-const colors=new T.BufferAttribute(new Float32Array(cells*3),3)
-geometry.setAttribute('color',colors)
-ground.material.vertexColors=true
-const water=mesh(new T.PlaneGeometry(28,28).rotateX(-Math.PI/2),0x419caa)
-water.material.roughness=.28
-// Fade the preview into the horizon, keeping the exported tile compact.
-const horizon=mesh(new T.PlaneGeometry(240,240).rotateX(-Math.PI/2),0x419caa)
-horizon.position.y=-.01
-horizon.material=water.material
-water.receiveShadow=true
-const pool=(shape,color,max)=>{
- const m=new T.InstancedMesh(shape,new T.MeshStandardMaterial({color,flatShading:true}),max)
- m.frustumCulled=false
- scene.add(m)
- return m
-}
-const trunks=pool(new T.CylinderGeometry(.055,.095,1,6),0x805538,cells)
-const crowns=pool(new T.ConeGeometry(.55,1.4,8),0xffffff,cells*3)
-const grass=pool(new T.ConeGeometry(.054,.36,3).translate(0,.18,0),0xffffff,cells)
-trunks.castShadow=crowns.castShadow=true
-grass.receiveShadow=true
-const dummy=new T.Object3D(), tint=new T.Color()
-function place(m,x,y,z,size,angle,color){
- dummy.position.set(x,y,z)
- dummy.rotation.set(0,angle,0)
- dummy.scale.setScalar(size)
- dummy.updateMatrix()
- m.setMatrixAt(m.count,dummy.matrix)
- if(color)m.setColorAt(m.count,tint.set(color))
- m.count++
-}
-function rebuild(){
- renderer.shadowMap.needsUpdate=true
- const {heights:h,trees,seed}=project
- roots.length=0
- trunks.count=crowns.count=grass.count=0
- for(let i=0;i<cells;i++){
-  const x=xAt(i),z=zAt(i),y=h[i]
-  pos.setY(i,y)
-  const a=Fieldwork.fract(Math.sin(i*7.3+seed)*3821)
-  tint.set(y<.22?0xd6be88:y>2.7?0x879475:trees[i]?0x59794d:0x9eb957).multiplyScalar(.88+a*.2).toArray(colors.array,i*3)
-  if(y<.14)continue
-  if(trees[i] && i%N%4===0 && Math.floor(i/N)%4===0 && a>.17){
-   const k=.62+a*.62
-   roots.push([x,y,z,a,k])
-   place(trunks,x,y+.35*k,z,k,a)
-   for(let j=0;j<3;j++)place(crowns,x,y+(1.07+j*.48)*k,z,k*(1-j*.16),a*6,[0x1d5548,0x347254,0x599355][j])
-  }else place(grass,x,y-.04,z,.52+a*.87,a*6,trees[i]?0x678842:0xbfd767)
- }
- pos.needsUpdate=colors.needsUpdate=true
- geometry.computeVertexNormals()
- geometry.computeBoundingSphere()
- for(const m of [trunks,crowns,grass]){
-  m.instanceMatrix.needsUpdate=true
-  if(m.instanceColor)m.instanceColor.needsUpdate=true
- }
- $('status').textContent=trunks.count+' pines  ·  Seed '+seed+'  ·  '+project.weather
-}
-function load(p){
- project=p
- $('seed').value=p.seed
- $('sky').value=p.weather
- $('bearing').value=p.bearing
- $('bearingText').value=p.bearing+'°'
- weather=GroveWeather.createWeather({preset:p.weather,direction:p.bearing,seed:p.seed,transition:.6,flashes:false})
- rebuild()
-}
-$('undo').onclick=()=>{ if(history.length)load(history.pop()); $('undo').disabled=!history.length }
-$('seed').onchange=()=>{
- if(!$('seed').value||!$('seed').validity.valid){ $('seed').value=project.seed; return }
- remember()
- load({...island(+$('seed').value),weather:project.weather,bearing:project.bearing})
-}
-$('reset').onclick=()=>{remember(); load(island(project.seed))}
-$('sky').onchange=e=>{
- project.weather=e.target.value
- weather.set(project.weather,{immediate:paused})
- weather.update(0)
- rebuild()
-}
-$('bearing').oninput=e=>{
- project.bearing=+e.target.value
- weather.setDirection(project.bearing)
- $('bearingText').value=project.bearing+'°'
-}
-load(island(42))
+/* -------------------------------------------------------------------------- */
+/* Renderer, scene, camera                                                     */
 
-let tool='Orbit', stroke=null
-const ray=new T.Raycaster()
-const ring=mesh(new T.RingGeometry(.96,1,64).rotateX(-Math.PI/2),0xffffff)
-ring.material=new T.MeshBasicMaterial({color:0xfff3b6,depthTest:false,transparent:true,opacity:.85})
-ring.renderOrder=10
-ring.visible=false
-$('radius').oninput=e=>{ $('radiusText').value=Number(e.target.value).toFixed(1)+' m' }
-for(const button of $('tools').children){
- button.onclick=()=>{
-  tool=button.textContent
-  for(const b of $('tools').children)b.setAttribute('aria-pressed',String(b===button))
-  ring.visible=false
-  $('hint').textContent=tool==='Orbit'?'Drag to orbit. Scroll to zoom.':tool==='Flatten'?'Drag from the target height to level a building site.':tool==='Plant'?'Paint pines on dry land. Raise submerged areas to reveal planted trees.':'Drag across the terrain. Undo restores the last stroke.'
- }
+const canvas = $('view');
+const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.25 : 1.6));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.toneMapping = T.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
+renderer.outputColorSpace = T.SRGBColorSpace;
+
+const scene = new T.Scene();
+const sky = new T.Color(0xc9e0df);
+const grey = new T.Color(0x71828d);
+scene.background = sky.clone();
+scene.fog = new T.FogExp2(sky.clone(), 0.015);
+
+const camera = new T.PerspectiveCamera(40, 1, 0.1, 320);
+const sun = new T.DirectionalLight(0xffedca, 2.3);
+sun.position.set(-14, 22, 9);
+sun.castShadow = true;
+const shadowSpan = mobile ? 20 : 30;
+Object.assign(sun.shadow.camera, { left: -shadowSpan, right: shadowSpan, top: shadowSpan, bottom: -shadowSpan, near: 0.1, far: 80 });
+sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
+sun.shadow.normalBias = 0.035;
+scene.add(sun, sun.target, new T.HemisphereLight(0xfffbea, 0x878477, 1.65));
+
+const cameraState = {
+  yaw: 0.56, pitch: 0.62, dist: 31,
+  target: new T.Vector3(0, 0.4, 0),
+  desired: { yaw: 0.56, pitch: 0.62, dist: 31, tx: 0, ty: 0.4, tz: 0 }
+};
+
+function applyCameraImmediate() {
+  const d = cameraState.desired;
+  cameraState.yaw = d.yaw; cameraState.pitch = d.pitch; cameraState.dist = d.dist;
+  cameraState.target.set(d.tx, d.ty, d.tz);
+  updateCameraTransform();
 }
-$('tools').firstElementChild.click()
-function paint(point){
- const {heights:h,trees}=project, radius=+$('radius').value
- if(tool==='Flatten')stroke.level??=point.y
- const old=tool==='Smooth'?h.slice():h
- for(let i=0;i<cells;i++){
-  const d=((xAt(i)-point.x)**2+(zAt(i)-point.z)**2)/radius**2
-  if(d>=1)continue
-  if(tool==='Plant'||tool==='Clear'){trees[i]=Number(tool==='Plant');continue}
-  if(tool==='Flatten'){
-   h[i]=clamp(old[i]+(stroke.level-old[i])*Math.min(1,(1-d)*2),-30,7)
-   continue
+function updateCameraTransform() {
+  const c = cameraState;
+  const cp = Math.cos(c.pitch);
+  camera.position.set(
+    c.target.x + c.dist * cp * Math.sin(c.yaw),
+    c.target.y + c.dist * Math.sin(c.pitch),
+    c.target.z + c.dist * cp * Math.cos(c.yaw)
+  );
+  camera.lookAt(c.target);
+  camera.updateMatrixWorld();
+}
+function dampCamera(dt) {
+  const c = cameraState, d = c.desired;
+  const k = 1 - Math.exp(-Math.min(0.05, Math.max(0.001, dt)) * 10);
+  c.yaw += (d.yaw - c.yaw) * k;
+  c.pitch += (d.pitch - c.pitch) * k;
+  c.dist += (d.dist - c.dist) * k;
+  c.target.x += (d.tx - c.target.x) * k;
+  c.target.y += (d.ty - c.target.y) * k;
+  c.target.z += (d.tz - c.target.z) * k;
+  updateCameraTransform();
+}
+
+function resize() {
+  const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(1, h);
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(canvas);
+resize();
+
+/* -------------------------------------------------------------------------- */
+/* State                                                                       */
+
+let world = new GroveWorld(42);
+let weatherPreset = 'fair';
+let bearing = 249;
+let lastWeatherSeed = world.seed;
+let paused = reducedMotion;
+let weather = createWeather();
+let sim = new PeopleSim(world);
+let ecosystem = placeEcosystem(world);
+let tool = 'orbit';
+let peopleMode = 'add';
+let cinematic = false;
+let activeStroke = null;
+let gesture = null;
+let spaceHeld = false;
+let currentFps = 60;
+let frameStamp = 0;
+let started = false;
+
+const pointer = { x: 0, y: 0, inside: false, pressure: 1, type: 'mouse' };
+const activePointers = new Map();
+
+const TOOL_INFO = {
+  orbit: { label: 'Orbit', hint: 'Drag to orbit, scroll to zoom, middle-drag to pan.' },
+  raise: { label: 'Raise', hint: 'Build hills with gentle, time-based strokes.' },
+  lower: { label: 'Lower', hint: 'Carve valleys without sudden spikes.' },
+  smooth: { label: 'Smooth', hint: 'Soften bumps toward an immutable stroke snapshot.' },
+  flatten: { label: 'Flatten', hint: 'The stroke locks to the height where it begins.' },
+  expand: { label: 'Expand Land', hint: 'Paint new beach and land out into the ocean.' },
+  erode: { label: 'Erode', hint: 'Wear down ridges and gather material downhill.' },
+  plant: { label: 'Paint Forest', hint: 'Paint a seed mask for pines, birch and broadleaf trees.' },
+  clear: { label: 'Clear Vegetation', hint: 'Clear trees, grass, flowers and shrubs in the brush.' },
+  people: { label: 'People', hint: 'Click to place an islander, drag to grow a small group.' }
+};
+const TOOL_ORDER = ['orbit', 'raise', 'lower', 'smooth', 'flatten', 'expand', 'erode', 'plant', 'clear', 'people'];
+
+function createWeather() {
+  return GroveWeather.createWeather({
+    preset: weatherPreset, direction: bearing, seed: world.seed,
+    transition: paused ? 0 : 0.6, flashes: false
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Terrain rendering                                                           */
+
+const terrainGroup = new T.Group();
+scene.add(terrainGroup);
+const terrainMaterial = new T.MeshStandardMaterial({
+  vertexColors: true, roughness: 0.94, metalness: 0, side: T.DoubleSide
+});
+const terrainMeshes = new Map();
+
+const PALETTE = {
+  sand: new T.Color(0xd9c68f),
+  wetSand: new T.Color(0xb8a776),
+  grass: new T.Color(0x92ae5c),
+  grassDark: new T.Color(0x76984d),
+  forest: new T.Color(0x68894a),
+  rock: new T.Color(0x8d897a),
+  seabed: new T.Color(0x4a8174),
+  deep: new T.Color(0x23545a),
+  cleared: new T.Color(0x9e9a6d),
+  skirt: new T.Color(0x4b5545)
+};
+const _c1 = new T.Color(), _c2 = new T.Color();
+
+function terrainColor(ix, iz) {
+  const h = world.getHeightCell(ix, iz);
+  const slope = world.slopeAtCell(ix, iz);
+  const forest = world.getTreeCell(ix, iz);
+  const cleared = world.getClearedCell(ix, iz);
+  const x = ix * CELL, z = iz * CELL;
+  const variation = hashCell(ix, iz, world.seed, 301);
+  const patch = hashCell(Math.floor(ix / 5), Math.floor(iz / 5), world.seed, 302);
+
+  if (h < 0) {
+    const depth = smoothstep(0, 3.2, -h);
+    _c1.copy(PALETTE.seabed).lerp(PALETTE.deep, depth);
+    _c1.lerp(PALETTE.wetSand, (1 - smoothstep(0, 0.18, -h)) * 0.55);
+    _c1.multiplyScalar(0.9 + variation * 0.16);
+    return _c1;
   }
-  const delta=tool==='Smooth' ? ((i%N===0?old[i]:old[i-1])+(i%N===N-1?old[i]:old[i+1])+(old[i-N]??old[i])+(old[i+N]??old[i]))/4-old[i]:tool==='Raise' ? .24 : -.24
-  h[i]=clamp(old[i]+delta*(1-d)**2,-30,7)
- }
- rebuild()
-}
-function move(e){
- if(stroke && stroke.id!==e.pointerId)return
- if(tool==='Orbit'){
-  if(stroke){
-   yaw-=(e.clientX-stroke.x)*.01
-   pitch=clamp(pitch+(e.clientY-stroke.y)*.008,.22,1.53)
-   stroke.x=e.clientX; stroke.y=e.clientY
-   orbit()
-  }
-  return
- }
- const r=canvas.getBoundingClientRect()
- ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},camera)
- const hit=ray.intersectObject(ground)[0]
- ring.visible=!!hit
- if(!hit)return
- ring.position.copy(hit.point)
- ring.position.y=Math.max(.01,ring.position.y)
- ring.scale.setScalar(+$('radius').value)
- if(stroke){
-  if(!stroke.started){remember();stroke.started=true}
-  paint(hit.point)
- }
-}
-canvas.onpointerdown=e=>{
- if(stroke)return
- canvas.setPointerCapture(e.pointerId)
- stroke={id:e.pointerId,x:e.clientX,y:e.clientY}
- move(e)
-}
-canvas.onpointermove=move
-canvas.onpointerleave=()=>{ring.visible=false}
-canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
- if(stroke?.id===e.pointerId){stroke=null;ring.visible=false}
+  const shore = 1 - smoothstep(0.1, 0.62, h + (variation - 0.5) * 0.12);
+  _c1.copy(PALETTE.grass).lerp(PALETTE.grassDark, patch * 0.55 + variation * 0.2);
+  if (cleared > 0.5) _c1.lerp(PALETTE.cleared, 0.45);
+  if (forest > 0.5) _c1.lerp(PALETTE.forest, 0.62);
+  _c1.lerp(PALETTE.sand, shore);
+  const rockWeight = smoothstep(1.4, 2.4, slope + (variation - 0.5) * 0.16) * smoothstep(0.08, 0.4, h);
+  _c1.lerp(PALETTE.rock, rockWeight * 0.88);
+  _c1.multiplyScalar(0.88 + variation * 0.2 + Math.sin((x + z) * 0.35 + world.seed) * 0.025);
+  return _c1;
 }
 
-function download(suffix,text){
- const link=document.createElement('a')
- link.href=URL.createObjectURL(new Blob([text],{type:typeof text==='string'?'text/plain':'application/octet-stream'}))
- link.download='grove-'+project.seed+suffix
- link.click()
- setTimeout(()=>URL.revokeObjectURL(link.href),5000)
-}
-$('save').onclick=()=>download('.json',JSON.stringify(project))
-$('open').onclick=()=>$('file').click()
-$('file').onchange=async e=>{
- const file=e.target.files[0]
- if(!file)return
- e.target.value=''
- try{
-  if(file.size>1000000)throw Error()
-  const p=JSON.parse(await file.text())
-  const grid=(a,test)=>Array.isArray(a)&&a.length===cells&&a.every(test)
-  if(p.format!=='grove-1'||!Number.isInteger(p.seed)||p.seed<1||p.seed>99999||
-    !Number.isInteger(p.bearing)||p.bearing<0||p.bearing>359||
-    !Array.from($('sky').options).some(o=>o.value===p.weather)||
-    !grid(p.heights,y=>Number.isFinite(y)&&y>=-30&&y<=7)||
-    !grid(p.trees,v=>v===0||v===1))throw Error()
-  remember(); load(p)
- }catch{ $('status').textContent='Open a valid Grove JSON project.' }
-}
-// Follow the same diagonal as Three.js PlaneGeometry, including at the far edges.
-function sampleGrid(h,u,v){
- const col=Math.min(N-2,Math.floor(u)), row=Math.min(N-2,Math.floor(v))
- const i=row*N+col, x=u-col, z=v-row
- if(x+z<=1)return h[i]*(1-x-z)+h[i+1]*x+h[i+N]*z
- return h[i+N+1]*(x+z-1)+h[i+1]*(1-z)+h[i+N]*(1-x)
-}
-$('r16').onclick=()=>{
- const bytes=new Uint8Array(513*513*2)
- const view=new DataView(bytes.buffer)
- for(let row=0;row<=512;row++)for(let col=0;col<=512;col++){
-  const y=sampleGrid(project.heights,col*(N-1)/512,row*(N-1)/512)
-  view.setUint16(2*(row*513+col),Math.round(32768+y*1024),true)
- }
- download('-513.r16',bytes)
-}
-$('csv').onclick=()=>{
- const lines=['x_m,y_m,z_m,yaw_rad,scale',...roots.map(root=>root.join(','))]
- download('-pines.csv',lines.join('\n')+'\n')
-}
-$('obj').onclick=()=>{
- const lines=['# Fieldwork Grove · metres · Y up']
- let start=1
- const v=new T.Vector3(), matrix=new T.Matrix4()
- for(const [name,m] of Object.entries({Ground:ground,Water:water,Trunks:trunks,Pines:crowns})){
-  lines.push('o '+name)
-  const {attributes:{position},index}=m.geometry
-  for(let k=0;k<(m.isInstancedMesh?m.count:1);k++){
-   if(m.isInstancedMesh)m.getMatrixAt(k,matrix)
-   else matrix.identity()
-   for(let i=0;i<position.count;i++){
-    v.fromBufferAttribute(position,i).applyMatrix4(matrix)
-    lines.push('v '+v.x.toFixed(5)+' '+v.y.toFixed(5)+' '+v.z.toFixed(5))
-   }
-   for(let i=0;i<index.count;i+=3)lines.push('f '+(start+index.getX(i))+' '+(start+index.getX(i+1))+' '+(start+index.getX(i+2)))
-   start+=position.count
+function buildChunkGeometry(chunk) {
+  const S = CHUNK_CELLS + 1;
+  const topCount = S * S;
+  const ring = [];
+  for (let lx = 0; lx < S; lx++) ring.push(lx);
+  for (let lz = 1; lz < S; lz++) ring.push(lz * S + S - 1);
+  for (let lx = S - 2; lx >= 0; lx--) ring.push((S - 1) * S + lx);
+  for (let lz = S - 2; lz >= 1; lz--) ring.push(lz * S);
+  const vertexCount = topCount + ring.length;
+  const positions = new Float32Array(vertexCount * 3);
+  const normals = new Float32Array(vertexCount * 3);
+  const colors = new Float32Array(vertexCount * 3);
+  const indices = [];
+  const baseIx = chunk.cx * CHUNK_CELLS, baseIz = chunk.cz * CHUNK_CELLS;
+
+  for (let lz = 0; lz < S; lz++) {
+    for (let lx = 0; lx < S; lx++) {
+      const ix = baseIx + lx, iz = baseIz + lz;
+      const i = lz * S + lx;
+      const y = world.getHeightCell(ix, iz);
+      positions[i * 3] = ix * CELL;
+      positions[i * 3 + 1] = y;
+      positions[i * 3 + 2] = iz * CELL;
+      const n = world.normalAtCell(ix, iz);
+      normals[i * 3] = n.x; normals[i * 3 + 1] = n.y; normals[i * 3 + 2] = n.z;
+      const c = terrainColor(ix, iz);
+      colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+    }
   }
- }
- download('.obj',lines.join('\n')+'\n')
+  for (let lz = 0; lz < CHUNK_CELLS; lz++) {
+    for (let lx = 0; lx < CHUNK_CELLS; lx++) {
+      const a = lz * S + lx, b = a + 1, c = a + S, d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  // Skirt hides any seam at chunk borders and keeps exposed edges closed.
+  const skirtDepth = 2.4;
+  const ringTop = [];
+  for (let k = 0; k < ring.length; k++) {
+    const top = ring[k];
+    const bottom = topCount + k;
+    ringTop.push(top);
+    positions[bottom * 3] = positions[top * 3];
+    positions[bottom * 3 + 1] = positions[top * 3 + 1] - skirtDepth;
+    positions[bottom * 3 + 2] = positions[top * 3 + 2];
+    normals[bottom * 3] = normals[top * 3] * 0.5;
+    normals[bottom * 3 + 1] = 0.2;
+    normals[bottom * 3 + 2] = normals[top * 3 + 2] * 0.5;
+    colors[bottom * 3] = PALETTE.skirt.r; colors[bottom * 3 + 1] = PALETTE.skirt.g; colors[bottom * 3 + 2] = PALETTE.skirt.b;
+  }
+  for (let k = 0; k < ring.length; k++) {
+    const next = (k + 1) % ring.length;
+    const t0 = ringTop[k], t1 = ringTop[next];
+    const b0 = topCount + k, b1 = topCount + next;
+    indices.push(t0, b0, b1, t0, b1, t1);
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new T.BufferAttribute(normals, 3));
+  geometry.setAttribute('color', new T.BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeBoundingSphere();
+  geometry.computeBoundingBox();
+  return geometry;
 }
 
-// Only the preview animates. Exports always use the rest pose.
-const breeze={value:new T.Vector3()}
-grass.material.onBeforeCompile=shader=>{
- shader.uniforms.breeze=breeze
- shader.vertexShader='uniform vec3 breeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-  #include <begin_vertex>
-  transformed.xz+=breeze.xy*position.y*position.y*(.32+.14*sin(instanceMatrix[3].x+breeze.z));
- `)
+function syncTerrain(force = false) {
+  const dirty = world.consumeDirty();
+  const full = force || dirty.full;
+  if (full) {
+    for (const [key, entry] of [...terrainMeshes]) {
+      if (!world.chunks.has(key)) {
+        terrainGroup.remove(entry.mesh);
+        entry.mesh.geometry.dispose();
+        terrainMeshes.delete(key);
+      }
+    }
+  }
+  const keys = full ? [...world.chunks.keys()] : dirty.keys;
+  let built = 0;
+  for (const key of keys) {
+    const chunk = world.chunks.get(key);
+    const entry = terrainMeshes.get(key);
+    if (!chunk) {
+      if (entry) {
+        terrainGroup.remove(entry.mesh);
+        entry.mesh.geometry.dispose();
+        terrainMeshes.delete(key);
+      }
+      continue;
+    }
+    const geometry = buildChunkGeometry(chunk);
+    if (entry) {
+      entry.mesh.geometry.dispose();
+      entry.mesh.geometry = geometry;
+    } else {
+      const mesh = new T.Mesh(geometry, terrainMaterial);
+      mesh.receiveShadow = true;
+      mesh.castShadow = true;
+      terrainGroup.add(mesh);
+      terrainMeshes.set(key, { mesh, cx: chunk.cx, cz: chunk.cz });
+    }
+    built++;
+  }
+  if (built || full) renderer.shadowMap.needsUpdate = true;
 }
-const rain={value:new T.Vector2()}
-water.material.onBeforeCompile=shader=>{
- shader.uniforms.rain=rain
- shader.vertexShader='varying vec2 sea;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n sea=position.xz;')
- shader.fragmentShader='varying vec2 sea; uniform vec2 rain;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-  #include <color_fragment>
-  float wave=sin(sea.x*2.8+sea.y*8.+sin(sea.x*4.+rain.y)+rain.y*1.4);
-  float shallows=1.-smoothstep(7.,14.,length(sea));
-  diffuseColor.rgb=mix(vec3(.028,.17,.22),diffuseColor.rgb,shallows);
-  diffuseColor.rgb+=.022*wave+.085*smoothstep(.93,1.,wave)*max(0.,sin(sea.y*4.+sea.x));
-  vec2 p=sea*2.5;
-  vec2 cell=floor(p);
-  float age=fract(rain.y*1.6+fract(sin(dot(cell,vec2(37.,91.)))*4157.));
-  float ring=abs(length(fract(p)-.5)-age*.48);
-  diffuseColor.rgb+=rain.x*(1.-smoothstep(.01,.05,ring))*(1.-age)*.32;
- `)
+
+/* -------------------------------------------------------------------------- */
+/* Water                                                                       */
+
+const rainUniform = { value: new T.Vector2() };
+const waterMaterial = new T.MeshStandardMaterial({
+  color: 0x3e97a6, roughness: 0.3, metalness: 0.04, transparent: true, opacity: 0.91, depthWrite: false
+});
+waterMaterial.onBeforeCompile = shader => {
+  shader.uniforms.rain = rainUniform;
+  shader.vertexShader = 'varying vec2 sea;\n' + shader.vertexShader.replace(
+    '#include <begin_vertex>', '#include <begin_vertex>\n sea=position.xz;'
+  );
+  shader.fragmentShader = 'varying vec2 sea; uniform vec2 rain;\n' + shader.fragmentShader.replace(
+    '#include <color_fragment>',
+    `#include <color_fragment>
+     float wave=sin(sea.x*2.8+sea.y*8.+sin(sea.x*4.+rain.y)+rain.y*1.4);
+     diffuseColor.rgb+=.018*wave+.07*smoothstep(.93,1.,wave)*max(0.,sin(sea.y*4.+sea.x));
+     vec2 rp=sea*2.5;
+     vec2 rcell=floor(rp);
+     float rage=fract(rain.y*1.6+fract(sin(dot(rcell,vec2(37.,91.)))*4157.));
+     float ring=abs(length(fract(rp)-.5)-rage*.48);
+     diffuseColor.rgb+=rain.x*(1.-smoothstep(.01,.05,ring))*(1.-rage)*.30;`
+  );
+};
+const oceanFloor = new T.Mesh(
+  new T.PlaneGeometry(600, 600).rotateX(-Math.PI / 2),
+  new T.MeshStandardMaterial({ color: 0x23545a, roughness: 0.96, metalness: 0 })
+);
+oceanFloor.position.y = -5.98;
+oceanFloor.receiveShadow = true;
+scene.add(oceanFloor);
+const water = new T.Mesh(new T.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), waterMaterial);
+water.position.y = WATER_LEVEL;
+water.receiveShadow = true;
+water.renderOrder = -1;
+scene.add(water);
+
+/* -------------------------------------------------------------------------- */
+/* Ecosystem                                                                   */
+
+const vegGeos = buildVegetationGeometries();
+const breeze = { value: new T.Vector3() };
+
+function makeSwayMaterial(height, strength, doubleSided = false) {
+  const mat = new T.MeshStandardMaterial({
+    vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0,
+    side: doubleSided ? T.DoubleSide : T.FrontSide
+  });
+  mat.onBeforeCompile = shader => {
+    shader.uniforms.breeze = breeze;
+    shader.uniforms.uSwayHeight = { value: height };
+    shader.uniforms.uSwayStrength = { value: strength };
+    shader.vertexShader = 'uniform vec3 breeze; uniform float uSwayHeight; uniform float uSwayStrength;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+       #ifdef USE_INSTANCING
+         vec3 groveOrigin = vec3(instanceMatrix[3].x, instanceMatrix[3].y, instanceMatrix[3].z);
+       #else
+         vec3 groveOrigin = vec3(0.0);
+       #endif
+       float groveH = clamp(position.y / uSwayHeight, 0.0, 1.0);
+       float groveWave = 0.55 + 0.45 * sin(breeze.z * 1.6 + groveOrigin.x * .55 + groveOrigin.z * .72);
+       transformed.x += breeze.x * groveWave * uSwayStrength * groveH * groveH;
+       transformed.z += breeze.y * groveWave * uSwayStrength * groveH * groveH;`
+    );
+  };
+  mat.customProgramCacheKey = () => 'grove-sway-' + height + '-' + strength + '-' + (doubleSided ? 1 : 0);
+  return mat;
 }
-const drops=new T.BufferGeometry()
-const xyz=new Float32Array(2200*3)
-for(let i=0;i<xyz.length;i++)xyz[i]=(Math.random()-.5)*24
-drops.setAttribute('position',new T.BufferAttribute(xyz,3))
-const particles=new T.Points(drops,new T.PointsMaterial({color:0xffffff,transparent:true,opacity:.7}))
-scene.add(particles)
-function syncPause(){ $('pause').textContent=paused?'Play':'Pause' }
-$('pause').onclick=()=>{paused=!paused;syncPause()}
-syncPause()
-let last=0
-function frame(ms){
- const dt=paused?0:Math.min(.05,(ms-last)/1000)
- last=ms
- if(dt)weather.update(dt)
- const s=weather.state
- breeze.value.set(s.windX,s.windZ,s.time*3)
- rain.value.set(s.rain,s.time)
- scene.background.copy(sky).lerp(grey,s.clouds*.83)
- scene.fog.color.copy(scene.background)
- scene.fog.density=.011+s.fog*.032
- sun.intensity=2.85-2*s.clouds
- water.material.roughness=.26+.42*s.rain
- ground.material.color.setScalar(1-.24*s.wetness)
- particles.material.size=.04+.065*s.snow
- drops.setDrawRange(0,Math.floor(2200*Math.max(s.rain,s.snow)))
- for(let i=0;i<drops.drawRange.count*3;i+=3){
-  xyz[i]=(xyz[i]+36+dt*s.windX)%24-12
-  xyz[i+1]=(xyz[i+1]+36-dt*(12-10*s.snow))%24-12
-  xyz[i+2]=(xyz[i+2]+36+dt*s.windZ)%24-12
- }
- drops.attributes.position.needsUpdate=true
- renderer.render(scene,camera)
- requestAnimationFrame(frame)
+const materials = {
+  tree: makeSwayMaterial(1.8, 0.032),
+  bush: makeSwayMaterial(0.55, 0.018),
+  grass: makeSwayMaterial(0.42, 0.05, true),
+  flower: makeSwayMaterial(0.36, 0.03, true),
+  rock: new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0 })
+};
+
+const pools = new Map();
+const growthActive = [];
+const births = new Map();
+
+function ensurePool(key, geometry, material, needed, options = {}) {
+  let pool = pools.get(key);
+  if (pool && pool.capacity >= needed) return pool;
+  if (pool) {
+    scene.remove(pool.mesh);
+    pool.mesh.dispose();
+  }
+  const capacity = Math.max(24, Math.ceil(Math.max(1, needed) * 1.35));
+  const mesh = new T.InstancedMesh(geometry, material, capacity);
+  mesh.count = 0;
+  mesh.frustumCulled = false;
+  mesh.castShadow = Boolean(options.shadow);
+  mesh.receiveShadow = Boolean(options.receive);
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  mesh.name = key;
+  scene.add(mesh);
+  pool = { key, mesh, capacity, geometry, material };
+  pools.set(key, pool);
+  return pool;
 }
-requestAnimationFrame(frame)
+
+const TINTS = {
+  tree: [0xffffff, 0xf7f5e8, 0xecf4e2, 0xfff4e1, 0xe9f1ec],
+  rock: [0xffffff, 0xf0efe9, 0xe2e2dc, 0xf5f1e6],
+  grass: [0xffffff, 0xf6f7dc, 0xe7f2c8, 0xfff5d6, 0xdfeecf]
+};
+const _dummy = new T.Object3D();
+const _color = new T.Color();
+
+function poolSpec(kind, p) {
+  switch (kind) {
+    case 'pines': return { key: 'pine-' + p.variant, geometry: vegGeos.pine[p.variant], material: materials.tree, shadow: true, receive: true, tint: TINTS.tree[p.tint % TINTS.tree.length], scale: [p.scale, p.scale, p.scale], rotX: 0, rotZ: 0 };
+    case 'deciduous': return { key: 'deciduous', geometry: vegGeos.deciduous, material: materials.tree, shadow: true, receive: true, tint: TINTS.tree[p.tint % TINTS.tree.length], scale: [p.scale, p.scale, p.scale], rotX: 0, rotZ: 0 };
+    case 'birch': return { key: 'birch', geometry: vegGeos.birch, material: materials.tree, shadow: true, receive: true, tint: TINTS.tree[p.tint % TINTS.tree.length], scale: [p.scale, p.scale, p.scale], rotX: 0, rotZ: 0 };
+    case 'bushes': return { key: 'bush-' + p.variant, geometry: vegGeos.bush[p.variant], material: materials.bush, shadow: true, receive: true, tint: TINTS.tree[p.tint % TINTS.tree.length], scale: [p.scale, p.scale, p.scale], rotX: 0, rotZ: 0 };
+    case 'rocks': return { key: 'rock-' + p.variant, geometry: vegGeos.rock[p.variant], material: materials.rock, shadow: true, receive: true, tint: TINTS.rock[p.tint % TINTS.rock.length], scale: [p.scale, p.scale, p.scale], rotX: p.rotX, rotZ: p.rotZ };
+    case 'grass': {
+      const sy = (0.2 + p.height * 0.34) / 0.36;
+      return { key: 'grass', geometry: vegGeos.grass, material: materials.grass, shadow: false, receive: true, tint: TINTS.grass[p.tint % TINTS.grass.length], scale: [p.scale * 0.8, sy, p.scale * 0.8], rotX: 0, rotZ: 0 };
+    }
+    case 'flowers': return { key: 'flower', geometry: vegGeos.flowerHead, material: materials.flower, shadow: false, receive: true, tint: p.color, scale: [p.scale * 0.95, p.scale * 0.95, p.scale * 0.95], rotX: 0, rotZ: 0 };
+    case 'flowerStem': return { key: 'flower-stem', geometry: vegGeos.flowerStem, material: materials.flower, shadow: false, receive: true, tint: null, scale: [p.scale * 0.95, p.scale * 0.95, p.scale * 0.95], rotX: 0, rotZ: 0 };
+    default: return null;
+  }
+}
+
+function growthFactor(entry, now) {
+  const t = clamp((now - entry.birth - entry.delay) / entry.duration, 0, 1);
+  return t * t * (3 - 2 * t);
+}
+function setInstanceMatrix(entry, factor) {
+  _dummy.position.set(entry.x, entry.y, entry.z);
+  _dummy.rotation.set(entry.rotX, entry.rotY, entry.rotZ);
+  _dummy.scale.set(entry.sx * factor, entry.sy * factor, entry.sz * factor);
+  _dummy.updateMatrix();
+  entry.mesh.setMatrixAt(entry.index, _dummy.matrix);
+}
+
+function rebuildEcosystem(options = {}) {
+  const now = performance.now() / 1000;
+  const animate = options.animate !== false && !(options.instant === true);
+  const instant = options.instant === true;
+  ecosystem = placeEcosystem(world);
+  sim.setObstacles(ecosystem);
+
+  const placementsByKind = [
+    ['pines', ecosystem.pines], ['deciduous', ecosystem.deciduous], ['birch', ecosystem.birch],
+    ['bushes', ecosystem.bushes], ['rocks', ecosystem.rocks], ['grass', ecosystem.grass],
+    ['flowers', ecosystem.flowers], ['flowerStem', ecosystem.flowers]
+  ];
+  const nextKeys = new Set();
+  for (const [, list] of placementsByKind) for (const p of list) {
+    nextKeys.add(p.key + (list === ecosystem.flowers ? ':head' : ''));
+    if (list === ecosystem.flowers) nextKeys.add(p.key + ':stem');
+  }
+  for (const key of [...births.keys()]) if (!nextKeys.has(key)) births.delete(key);
+  for (const key of nextKeys) {
+    if (instant) births.set(key, now - 30);
+    else if (!births.has(key)) births.set(key, now);
+  }
+
+  // Count required capacity per pool, then fill deterministically.
+  const buckets = new Map();
+  for (const [kind, list] of placementsByKind) {
+    for (const p of list) {
+      const spec = poolSpec(kind, p);
+      if (!spec) continue;
+      let bucket = buckets.get(spec.key);
+      if (!bucket) { bucket = { spec, items: [] }; buckets.set(spec.key, bucket); }
+      bucket.items.push({ p, kind, spec });
+    }
+  }
+  for (const [key, pool] of pools) {
+    if (!bucketHas(buckets, key)) pool.mesh.count = 0;
+  }
+  growthActive.length = 0;
+  const touchedMeshes = new Set();
+
+  for (const [key, bucket] of buckets) {
+    const { spec, items } = bucket;
+    const pool = ensurePool(key, spec.geometry, spec.material, items.length, { shadow: spec.shadow, receive: spec.receive });
+    pool.mesh.count = 0;
+    for (const { p } of items) {
+      const index = pool.mesh.count++;
+      const suffix = key === 'flower' ? ':head' : key === 'flower-stem' ? ':stem' : '';
+      const birthKey = p.key + suffix;
+      const birth = births.get(birthKey) ?? now;
+      let keySalt = 515;
+      for (let ci = 0; ci < key.length; ci++) keySalt = (keySalt * 31 + key.charCodeAt(ci)) | 0;
+      const seedHash = hashCell(Math.round(p.x * 4), Math.round(p.z * 4), world.seed, keySalt);
+      const delay = (key === 'grass' || key === 'flower' || key === 'flower-stem') ? seedHash * 0.22 : seedHash * 0.16;
+      const duration = (key === 'grass' || key === 'flower' || key === 'flower-stem') ? 0.62 : 0.78;
+      const entry = {
+        pool, mesh: pool.mesh, index, birth, delay, duration,
+        x: p.x, y: p.y, z: p.z, rotX: spec.rotX, rotY: p.rot, rotZ: spec.rotZ,
+        sx: spec.scale[0], sy: spec.scale[1], sz: spec.scale[2]
+      };
+      const factor = animate ? growthFactor(entry, now) : 1;
+      setInstanceMatrix(entry, factor);
+      if (spec.tint !== null) {
+        _color.setHex(spec.tint);
+        pool.mesh.setColorAt(index, _color);
+      }
+      if (animate && birth + delay + duration > now + 0.001) growthActive.push(entry);
+    }
+    touchedMeshes.add(pool.mesh);
+  }
+  for (const mesh of touchedMeshes) {
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+  renderer.shadowMap.needsUpdate = true;
+  updateStatus();
+}
+
+function bucketHas(buckets, key) { return buckets.has(key); }
+
+function updateGrowth(now) {
+  if (!growthActive.length) return;
+  const touched = new Set();
+  for (let i = growthActive.length - 1; i >= 0; i--) {
+    const entry = growthActive[i];
+    const f = growthFactor(entry, now);
+    setInstanceMatrix(entry, f);
+    touched.add(entry.mesh);
+    if (now >= entry.birth + entry.delay + entry.duration) growthActive.splice(i, 1);
+  }
+  for (const mesh of touched) mesh.instanceMatrix.needsUpdate = true;
+  if (frameStamp % 2 === 0) renderer.shadowMap.needsUpdate = true;
+}
+
+function finishGrowth() {
+  if (!growthActive.length) return;
+  const touched = new Set();
+  for (const entry of growthActive) {
+    setInstanceMatrix(entry, 1);
+    touched.add(entry.mesh);
+  }
+  for (const mesh of touched) mesh.instanceMatrix.needsUpdate = true;
+  growthActive.length = 0;
+  renderer.shadowMap.needsUpdate = true;
+}
+
+/* -------------------------------------------------------------------------- */
+/* People rendering                                                            */
+
+const peopleGeos = buildPeopleGeometries();
+const peopleMaterial = new T.MeshStandardMaterial({
+  color: 0xffffff, flatShading: true, roughness: 0.9, metalness: 0
+});
+const personPools = {
+  torso: new T.InstancedMesh(peopleGeos.torso, peopleMaterial, PEOPLE_LIMITS.max),
+  head: new T.InstancedMesh(peopleGeos.head, peopleMaterial, PEOPLE_LIMITS.max),
+  hair: new T.InstancedMesh(peopleGeos.hair, peopleMaterial, PEOPLE_LIMITS.max),
+  legL: new T.InstancedMesh(peopleGeos.leg, peopleMaterial, PEOPLE_LIMITS.max),
+  legR: new T.InstancedMesh(peopleGeos.leg, peopleMaterial, PEOPLE_LIMITS.max),
+  armL: new T.InstancedMesh(peopleGeos.arm, peopleMaterial, PEOPLE_LIMITS.max),
+  armR: new T.InstancedMesh(peopleGeos.arm, peopleMaterial, PEOPLE_LIMITS.max)
+};
+for (const [key, mesh] of Object.entries(personPools)) {
+  mesh.count = 0;
+  mesh.frustumCulled = false;
+  mesh.castShadow = true;
+  mesh.receiveShadow = false;
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  mesh.name = 'person-' + key;
+  scene.add(mesh);
+}
+const _pQ = { yaw: new T.Quaternion(), part: new T.Quaternion(), final: new T.Quaternion(), up: new T.Vector3(0, 1, 0), v: new T.Vector3(), e: new T.Euler(), m: new T.Matrix4(), s: new T.Vector3(), c: new T.Color() };
+
+function setPersonPart(mesh, index, px, py, pz, lx, ly, lz, yaw, rx, rz, scale, colorHex) {
+  const t = _pQ;
+  t.e.set(rx, 0, rz);
+  t.part.setFromEuler(t.e);
+  t.yaw.setFromAxisAngle(t.up, yaw);
+  t.final.multiplyQuaternions(t.yaw, t.part);
+  t.v.set(lx, ly, lz).applyQuaternion(t.yaw);
+  t.v.set(px + t.v.x * scale, py + t.v.y * scale, pz + t.v.z * scale);
+  t.s.setScalar(scale);
+  t.m.compose(t.v, t.final, t.s);
+  mesh.setMatrixAt(index, t.m);
+  if (colorHex !== undefined) {
+    t.c.setHex(colorHex);
+    mesh.setColorAt(index, t.c);
+  }
+}
+
+function updatePeopleMeshes(now) {
+  const list = sim.people;
+  const n = Math.min(list.length, PEOPLE_LIMITS.max);
+  const poolsList = Object.values(personPools);
+  for (const mesh of poolsList) mesh.count = n;
+  for (let i = 0; i < n; i++) {
+    const p = list[i];
+    const grow = smoothstep(0, 0.38, p.age);
+    const s = p.scale * (0.04 + 0.96 * grow);
+    const y = world.heightAt(p.x, p.z) + 0.004;
+    const outfit = OUTFITS[p.look[0] % OUTFITS.length];
+    const pants = OUTFITS[p.look[1] % OUTFITS.length];
+    const skin = SKINS[p.look[2] % SKINS.length];
+    const hair = HAIRS[p.look[3] % HAIRS.length];
+    const walk = p.state === 'walk';
+    const rest = p.state === 'rest';
+    const social = p.state === 'social';
+    const bob = walk ? Math.abs(Math.sin(p.phase)) * 0.018 : (rest ? 0 : Math.sin(p.phase) * 0.006);
+    const drop = rest ? -0.115 : 0;
+    const swing = walk ? Math.sin(p.phase) * 0.62 : 0;
+    const legL = rest ? 1.28 : swing;
+    const legR = rest ? 1.28 : -swing;
+    const armL = rest ? 0.22 : -swing * 0.82;
+    const armR = rest ? 0.22 : swing * 0.82;
+    const armLZ = rest ? -0.35 : -0.1;
+    const armRZ = social ? 2.05 + Math.sin(p.phase * 4) * 0.25 : (rest ? 0.35 : 0.1);
+    const rootY = y;
+    setPersonPart(personPools.torso, i, p.x, rootY, p.z, 0, bob + drop, 0, p.yaw, rest ? -0.12 : 0, 0, s, outfit.shirt);
+    setPersonPart(personPools.head, i, p.x, rootY, p.z, 0, 0.555 + bob + drop, 0, p.yaw, rest ? 0.08 : 0, 0, s, skin);
+    setPersonPart(personPools.hair, i, p.x, rootY, p.z, 0, 0.56 + bob + drop, 0, p.yaw, rest ? 0.08 : 0, 0, s, hair);
+    setPersonPart(personPools.legL, i, p.x, rootY, p.z, -0.052, 0.25 + drop, 0, p.yaw, legL, 0, s, pants.pants);
+    setPersonPart(personPools.legR, i, p.x, rootY, p.z, 0.052, 0.25 + drop, 0, p.yaw, legR, 0, s, pants.pants);
+    setPersonPart(personPools.armL, i, p.x, rootY, p.z, -0.132, 0.452 + bob + drop, 0, p.yaw, armL, armLZ, s, outfit.shirt);
+    setPersonPart(personPools.armR, i, p.x, rootY, p.z, 0.132, 0.452 + bob + drop, 0, p.yaw, armR, armRZ, s, outfit.shirt);
+  }
+  for (const mesh of poolsList) {
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+  void now;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Brush preview                                                               */
+
+const previewGroup = new T.Group();
+scene.add(previewGroup);
+const PREVIEW_SEG = 64, PREVIEW_RINGS = 5;
+const previewDiscGeo = new T.BufferGeometry();
+const previewPositions = new Float32Array(PREVIEW_SEG * PREVIEW_RINGS * 3);
+const previewIndices = [];
+for (let r = 0; r < PREVIEW_RINGS - 1; r++) {
+  for (let i = 0; i < PREVIEW_SEG; i++) {
+    const j = (i + 1) % PREVIEW_SEG;
+    const a = r * PREVIEW_SEG + i, b = r * PREVIEW_SEG + j;
+    const c = (r + 1) * PREVIEW_SEG + i, d = (r + 1) * PREVIEW_SEG + j;
+    previewIndices.push(a, c, b, b, c, d);
+  }
+}
+previewDiscGeo.setAttribute('position', new T.BufferAttribute(previewPositions, 3));
+previewDiscGeo.setIndex(previewIndices);
+previewDiscGeo.computeBoundingSphere();
+const previewDisc = new T.Mesh(previewDiscGeo, new T.MeshBasicMaterial({
+  color: 0xffe7a0, transparent: true, opacity: 0.14, depthWrite: false, side: T.DoubleSide,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+}));
+previewDisc.frustumCulled = false;
+previewDisc.renderOrder = 15;
+previewGroup.add(previewDisc);
+
+function makePreviewLine(color, opacity) {
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(new Float32Array(PREVIEW_SEG * 3), 3));
+  const line = new T.LineLoop(g, new T.LineBasicMaterial({ color, transparent: true, opacity, depthTest: false }));
+  line.frustumCulled = false;
+  line.renderOrder = 20;
+  previewGroup.add(line);
+  return line;
+}
+const previewOutline = makePreviewLine(0xfff1be, 0.96);
+const previewInner = makePreviewLine(0xffffff, 0.42);
+previewGroup.visible = false;
+
+function updatePreview(target) {
+  if (!target || tool === 'orbit' || cinematic) { previewGroup.visible = false; return; }
+  const radius = world.settings.radius;
+  const hardness = world.settings.hardness;
+  const flatWater = target.water || (tool === 'expand' && world.heightAt(target.x, target.z) < 0.03);
+  const discPos = previewDiscGeo.attributes.position.array;
+  for (let r = 0; r < PREVIEW_RINGS; r++) {
+    const rr = (r / (PREVIEW_RINGS - 1)) * radius;
+    for (let i = 0; i < PREVIEW_SEG; i++) {
+      const a = (i / PREVIEW_SEG) * TAU;
+      const x = target.x + Math.cos(a) * rr, z = target.z + Math.sin(a) * rr;
+      const idx = (r * PREVIEW_SEG + i) * 3;
+      discPos[idx] = x;
+      discPos[idx + 1] = flatWater ? WATER_LEVEL + 0.035 : Math.max(world.heightAt(x, z) + 0.055, 0.045);
+      discPos[idx + 2] = z;
+    }
+  }
+  previewDiscGeo.attributes.position.needsUpdate = true;
+  previewDiscGeo.computeBoundingSphere();
+  const outline = previewOutline.geometry.attributes.position.array;
+  const inner = previewInner.geometry.attributes.position.array;
+  const innerR = radius * clamp(hardness, 0.04, 0.96);
+  for (let i = 0; i < PREVIEW_SEG; i++) {
+    const a = (i / PREVIEW_SEG) * TAU;
+    for (const [arr, rr] of [[outline, radius], [inner, innerR]]) {
+      const x = target.x + Math.cos(a) * rr, z = target.z + Math.sin(a) * rr;
+      arr[i * 3] = x;
+      arr[i * 3 + 1] = flatWater ? WATER_LEVEL + 0.075 : Math.max(world.heightAt(x, z) + 0.095, 0.075);
+      arr[i * 3 + 2] = z;
+    }
+  }
+  previewOutline.geometry.attributes.position.needsUpdate = true;
+  previewInner.geometry.attributes.position.needsUpdate = true;
+  previewOutline.geometry.computeBoundingSphere();
+  previewInner.geometry.computeBoundingSphere();
+  previewInner.visible = hardness > 0.06;
+  previewGroup.visible = true;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Weather particles                                                           */
+
+const drops = new T.BufferGeometry();
+const dropPositions = new Float32Array(2200 * 3);
+for (let i = 0; i < dropPositions.length; i += 3) {
+  const idx = i / 3;
+  dropPositions[i] = (hashCell(idx, 1, 7, 1) - 0.5) * 24;
+  dropPositions[i + 1] = (hashCell(idx, 2, 7, 2) - 0.5) * 24;
+  dropPositions[i + 2] = (hashCell(idx, 3, 7, 3) - 0.5) * 24;
+}
+drops.setAttribute('position', new T.BufferAttribute(dropPositions, 3));
+const particles = new T.Points(drops, new T.PointsMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false }));
+particles.frustumCulled = false;
+scene.add(particles);
+
+function syncWeatherVisuals(s) {
+  breeze.value.set(s.windX, s.windZ, s.time * 3);
+  rainUniform.value.set(s.rain, s.time);
+  scene.background.copy(sky).lerp(grey, s.clouds * 0.83);
+  scene.fog.color.copy(scene.background);
+  scene.fog.density = 0.011 + s.fog * 0.032;
+  sun.intensity = 2.85 - 2 * s.clouds;
+  waterMaterial.roughness = 0.26 + 0.42 * s.rain;
+  terrainMaterial.color.setScalar(1 - 0.2 * s.wetness);
+  for (const mat of [materials.tree, materials.bush, materials.grass, materials.flower]) mat.color.setScalar(1 - 0.08 * s.wetness);
+  particles.material.size = 0.04 + 0.065 * s.snow;
+  const count = Math.floor(2200 * Math.max(s.rain, s.snow));
+  drops.setDrawRange(0, count);
+  particles.visible = count > 0;
+}
+syncWeatherVisuals(weather.state);
+
+/* -------------------------------------------------------------------------- */
+/* UI helpers                                                                  */
+
+let toastTimer = 0;
+function toast(message) {
+  const el = $('toast');
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function updateStatus() {
+  const c = ecosystem.counts;
+  const plants = c.grass + c.flowers + c.bushes + c.rocks;
+  const el = $('status');
+  el.textContent = `${c.pines} pines · ${c.trees} trees · ${plants} plants · ${sim.count()} islanders · Seed ${world.seed} · ${weatherPreset}`;
+}
+
+function updateHistoryButtons() {
+  $('undo').disabled = !world.canUndo();
+  $('redo').disabled = !world.canRedo();
+}
+
+function syncSettingsUI() {
+  const s = world.settings;
+  $('radius').value = s.radius;
+  $('radiusText').value = s.radius.toFixed(1) + ' m';
+  $('strength').value = Math.round(s.strength * 100);
+  $('strengthText').value = Math.round(s.strength * 100) + '%';
+  $('hardness').value = Math.round(s.hardness * 100);
+  $('hardnessText').value = Math.round(s.hardness * 100) + '%';
+  $('falloff').value = s.falloff;
+  $('density').value = Math.round(s.density * 100);
+  $('densityText').value = Math.round(s.density * 100) + '%';
+  $('slope').value = s.slopeLimit;
+  $('slopeText').value = s.slopeLimit.toFixed(2);
+  $('initialPopulation').checked = s.initialPopulation;
+}
+
+function syncWeatherUI() {
+  $('sky').value = weatherPreset;
+  $('bearing').value = bearing;
+  $('bearingText').value = bearing + '°';
+}
+
+function syncSeedUI() {
+  $('seed').value = world.seed;
+}
+
+function setTool(next) {
+  if (!TOOL_INFO[next]) return;
+  if (activeStroke) finishStroke();
+  tool = next;
+  for (const b of $$('#tools [data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
+  const info = TOOL_INFO[tool];
+  $('toolName').textContent = info.label;
+  $('hint').textContent = info.hint;
+  const panel = $('brushPanel');
+  panel.classList.toggle('is-hidden', tool === 'orbit');
+  const sliders = $$('#brushPanel .settings-grid label');
+  for (const label of sliders) {
+    const key = label.dataset.for;
+    let show = true;
+    if (tool === 'people') show = key === 'radius';
+    else if (tool === 'plant' || tool === 'clear') show = key !== 'strength';
+    label.classList.toggle('is-hidden', !show);
+  }
+  $('peopleSettings').classList.toggle('is-hidden', tool !== 'people');
+  $('hint').textContent = tool === 'people' && peopleMode === 'remove'
+    ? 'Drag across islanders to clear a path through the population.'
+    : info.hint;
+  canvas.style.cursor = tool === 'orbit' || cinematic ? 'grab' : (tool === 'people' ? 'pointer' : 'crosshair');
+  if (tool === 'orbit' || cinematic) previewGroup.visible = false;
+}
+
+function setPeopleMode(mode) {
+  peopleMode = mode === 'remove' ? 'remove' : 'add';
+  $('peopleAdd').setAttribute('aria-pressed', String(peopleMode === 'add'));
+  $('peopleRemove').setAttribute('aria-pressed', String(peopleMode === 'remove'));
+  if (tool === 'people') {
+    $('hint').textContent = peopleMode === 'remove'
+      ? 'Drag across islanders to clear a path through the population.'
+      : TOOL_INFO.people.hint;
+  }
+}
+
+function setInspector(open) {
+  const inspector = $('inspector');
+  inspector.classList.toggle('is-collapsed', !open);
+  document.body.classList.toggle('inspector-open', open);
+  document.body.classList.toggle('inspector-collapsed', !open);
+  $('inspectorToggle').setAttribute('aria-expanded', String(open));
+}
+
+function setCinematic(on) {
+  if (on === cinematic) return;
+  if (activeStroke) finishStroke();
+  cinematic = on;
+  document.body.classList.toggle('cinematic', on);
+  $('cinematicExit').setAttribute('aria-hidden', String(!on));
+  if (on) {
+    previewGroup.visible = false;
+    canvas.style.cursor = 'grab';
+    if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  } else {
+    canvas.style.cursor = tool === 'orbit' ? 'grab' : (tool === 'people' ? 'pointer' : 'crosshair');
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  }
+}
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && cinematic) setCinematic(false);
+});
+
+/* -------------------------------------------------------------------------- */
+/* History and world replacement                                               */
+
+function afterRestore() {
+  syncSeedUI();
+  syncSettingsUI();
+  if (lastWeatherSeed !== world.seed) {
+    lastWeatherSeed = world.seed;
+    weather = createWeather();
+  }
+  syncTerrain(true);
+  sim.load(world.people);
+  rebuildEcosystem({ animate: false, instant: true });
+  updateHistoryButtons();
+  updateStatus();
+}
+
+function undo() {
+  if (activeStroke) return;
+  sim.saveToWorld();
+  if (world.undo()) {
+    afterRestore();
+    toast('Undone');
+  }
+}
+function redo() {
+  if (activeStroke) return;
+  sim.saveToWorld();
+  if (world.redo()) {
+    afterRestore();
+    toast('Redone');
+  }
+}
+
+function regenerate(seed) {
+  if (activeStroke) finishStroke();
+  sim.saveToWorld();
+  const before = world.snapshot();
+  const settings = { ...world.settings };
+  const nw = new GroveWorld(normalizeSeed(seed));
+  nw.settings = normalizeSettings(settings);
+  nw.undoStack.push(before);
+  if (nw.undoStack.length > 40) nw.undoStack.shift();
+  nw.redoStack = [];
+  nw.fullDirty = true;
+  world = nw;
+  sim = new PeopleSim(world);
+  if (world.settings.initialPopulation) {
+    sim.populate(world, 8);
+    sim.saveToWorld();
+  }
+  lastWeatherSeed = world.seed;
+  weather = createWeather();
+  syncSeedUI();
+  syncSettingsUI();
+  syncTerrain(true);
+  rebuildEcosystem({ animate: true });
+  if (sim.count()) {
+    sim.terrainChanged(world);
+    sim.saveToWorld();
+  }
+  updateHistoryButtons();
+  updateStatus();
+}
+
+function loadProject(project) {
+  if (activeStroke) finishStroke();
+  weatherPreset = project.weather;
+  bearing = project.bearing;
+  syncWeatherUI();
+  world = GroveWorld.fromProject(project);
+  world.settings = normalizeSettings(project.settings);
+  sim = new PeopleSim(world);
+  lastWeatherSeed = world.seed;
+  weather = createWeather();
+  syncSeedUI();
+  syncSettingsUI();
+  syncWeatherUI();
+  syncTerrain(true);
+  rebuildEcosystem({ animate: false, instant: true });
+  sim.load(world.people);
+  sim.setObstacles(ecosystem);
+  updateHistoryButtons();
+  updateStatus();
+}
+
+/* -------------------------------------------------------------------------- */
+/* Brush stroke input and stable targeting                                     */
+
+function pointerNDC(clientX, clientY) {
+  const r = canvas.getBoundingClientRect();
+  return {
+    x: 2 * (clientX - r.left) / Math.max(1, r.width) - 1,
+    y: 1 - 2 * (clientY - r.top) / Math.max(1, r.height)
+  };
+}
+const raycaster = new T.Raycaster();
+function pickAt(clientX, clientY, source, pickTool) {
+  const ndc = pointerNDC(clientX, clientY);
+  raycaster.setFromCamera(ndc, camera);
+  return world.pick(raycaster.ray, { source, tool: pickTool });
+}
+
+function updatePointer(e) {
+  const r = canvas.getBoundingClientRect();
+  pointer.x = e.clientX;
+  pointer.y = e.clientY;
+  pointer.inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  pointer.type = e.pointerType || 'mouse';
+  pointer.pressure = pointer.type === 'pen' ? clamp(e.pressure || 0.5, 0.05, 1) : 1;
+}
+
+function peopleTarget() {
+  return pickAt(pointer.x, pointer.y, null, 'people');
+}
+
+function removePeopleAt(target) {
+  const radius = Math.max(0.5, world.settings.radius * 0.68);
+  const removed = sim.removeArea(target.x, target.z, radius);
+  if (removed) return removed;
+  const nearest = sim.findNearest(target.x, target.z, 1.6);
+  if (nearest) {
+    sim.people = sim.people.filter(p => p !== nearest);
+    return 1;
+  }
+  return 0;
+}
+
+function startStroke(e) {
+  sim.saveToWorld();
+  const before = world.snapshot();
+  const source = tool === 'people' ? null : before;
+  const target = pickAt(e.clientX, e.clientY, source, tool);
+  if (!target) return;
+  const st = {
+    id: e.pointerId, tool, before, source: tool === 'people' ? null : source,
+    level: target.y, lastX: target.x, lastZ: target.z, lastTime: performance.now() / 1000,
+    lastTarget: target, currentTarget: target, changed: false, ecoNext: 0, pressure: 1,
+    spawned: new Set(), tried: new Set(), spawnCredit: 0
+  };
+  if (tool === 'people') {
+    if (peopleMode === 'remove') {
+      const n = removePeopleAt(target);
+      st.changed = n > 0;
+    } else {
+      const p = sim.spawnOne(target.x, target.z, { searchRadius: 1.6 });
+      st.changed = Boolean(p);
+    }
+    sim.saveToWorld();
+    updateStatus();
+    renderer.shadowMap.needsUpdate = true;
+  } else {
+    const res = world.applyBrush(tool, target, world.settings, 0.085, st);
+    st.changed = res.changed;
+    if (res.changed) syncTerrain();
+  }
+  st.lastTime = performance.now() / 1000;
+  activeStroke = st;
+}
+
+function stepStroke(now) {
+  const st = activeStroke;
+  if (!st) return;
+  const dt = clamp(now - st.lastTime, 0, 0.05);
+  const pressure = pointer.type === 'pen' ? pointer.pressure : 1;
+
+  if (st.tool === 'people') {
+    const target = peopleTarget();
+    if (!target) { st.lastTime = now; return; }
+    st.currentTarget = target;
+    const radius = world.settings.radius;
+    const dist = Math.hypot(target.x - st.lastTarget.x, target.z - st.lastTarget.z);
+    const steps = Math.max(1, Math.min(8, Math.ceil(dist / Math.max(0.35, radius * 0.55))));
+    let added = 0;
+    if (st.tool === 'people' && peopleMode === 'add') {
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps;
+        const px = st.lastTarget.x + (target.x - st.lastTarget.x) * t;
+        const pz = st.lastTarget.z + (target.z - st.lastTarget.z) * t;
+        added += sim.paint(px, pz, radius, world.settings.density, dt / steps, st);
+      }
+      if (added) { st.changed = true; sim.saveToWorld(); updateStatus(); renderer.shadowMap.needsUpdate = true; }
+    } else {
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps;
+        const px = st.lastTarget.x + (target.x - st.lastTarget.x) * t;
+        const pz = st.lastTarget.z + (target.z - st.lastTarget.z) * t;
+        const removed = sim.removeArea(px, pz, Math.max(0.45, radius * 0.62));
+        if (removed) added += removed;
+      }
+      if (added) { st.changed = true; sim.saveToWorld(); updateStatus(); renderer.shadowMap.needsUpdate = true; }
+    }
+    st.lastTarget = target;
+    st.lastTime = now;
+    return;
+  }
+
+  const target = pickAt(pointer.x, pointer.y, st.source, st.tool);
+  if (!target) { st.lastTime = now; return; }
+  st.currentTarget = target;
+  const radius = world.settings.radius;
+  const dist = Math.hypot(target.x - st.lastTarget.x, target.z - st.lastTarget.z);
+  const steps = Math.max(1, Math.min(12, Math.ceil(dist / Math.max(0.35, radius * 0.28))));
+  let changed = false;
+  for (let k = 1; k <= steps; k++) {
+    const t = k / steps;
+    const px = st.lastTarget.x + (target.x - st.lastTarget.x) * t;
+    const pz = st.lastTarget.z + (target.z - st.lastTarget.z) * t;
+    const point = { x: px, z: pz, y: target.y };
+    const res = world.applyBrush(st.tool, point, world.settings, (dt / steps) * pressure, st);
+    if (res.changed) changed = true;
+    if (st.tool === 'flatten' && !Number.isFinite(st.level)) st.level = target.y;
+  }
+  if (changed) {
+    st.changed = true;
+    syncTerrain();
+    if (now > st.ecoNext) {
+      rebuildEcosystem({ animate: true });
+      st.ecoNext = now + 0.22;
+    }
+  }
+  st.lastTarget = target;
+  st.lastTime = now;
+}
+
+function finishStroke() {
+  const st = activeStroke;
+  if (!st) return;
+  stepStroke(performance.now() / 1000);
+  activeStroke = null;
+  if (st.tool === 'people') {
+    sim.saveToWorld();
+  } else if (st.changed) {
+    rebuildEcosystem({ animate: true });
+    sim.terrainChanged(world);
+    sim.saveToWorld();
+  }
+  if (st.changed) {
+    world.commitStroke(st.before, true);
+    updateStatus();
+  }
+  updateHistoryButtons();
+  previewGroup.visible = false;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Pointer, camera gestures                                                    */
+
+function beginGesture(e, mode) {
+  gesture = { mode, id: e.pointerId, x: e.clientX, y: e.clientY, pitch0: cameraState.desired.pitch };
+}
+function updateGesture(e) {
+  if (!gesture) return;
+  if (gesture.mode === 'pinch') {
+    if (activePointers.size < 2) return;
+    const pts = [...activePointers.values()];
+    const dx = pts[0].x - pts[1].x, dy = pts[0].y - pts[1].y;
+    const curDist = Math.hypot(dx, dy);
+    const midX = (pts[0].x + pts[1].x) * 0.5, midY = (pts[0].y + pts[1].y) * 0.5;
+    if (gesture.d0 > 1) cameraState.desired.dist = clamp(gesture.dist0 * gesture.d0 / Math.max(1, curDist), 10, 75);
+    const mdx = midX - gesture.midX, mdy = midY - gesture.midY;
+    cameraState.desired.yaw -= mdx * 0.005;
+    cameraState.desired.pitch = clamp(gesture.pitch0 - mdy * 0.004, 0.16, 1.46);
+    gesture.midX = midX; gesture.midY = midY; gesture.pitch0 = cameraState.desired.pitch;
+    return;
+  }
+  if (gesture.id !== e.pointerId) return;
+  const dx = e.clientX - gesture.x, dy = e.clientY - gesture.y;
+  gesture.x = e.clientX; gesture.y = e.clientY;
+  const d = cameraState.desired;
+  if (gesture.mode === 'pan') {
+    const scale = d.dist * 0.0014;
+    const rx = Math.cos(cameraState.yaw), rz = -Math.sin(cameraState.yaw);
+    d.tx = clamp(d.tx - rx * dx * scale - Math.sin(cameraState.yaw) * dy * scale, -60, 60);
+    d.tz = clamp(d.tz - rz * dx * scale - Math.cos(cameraState.yaw) * dy * scale, -60, 60);
+  } else {
+    d.yaw -= dx * 0.006;
+    d.pitch = clamp(d.pitch - dy * 0.005, 0.16, 1.46);
+  }
+}
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+  if (e.button === 2 || e.button === 1) e.preventDefault();
+  canvas.setPointerCapture(e.pointerId);
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType, button: e.button });
+  updatePointer(e);
+  if (e.pointerType === 'touch' && activePointers.size === 2) {
+    if (activeStroke) finishStroke();
+    const pts = [...activePointers.values()];
+    const midX = (pts[0].x + pts[1].x) * 0.5, midY = (pts[0].y + pts[1].y) * 0.5;
+    gesture = {
+      mode: 'pinch', d0: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+      dist0: cameraState.desired.dist, midX, midY, pitch0: cameraState.desired.pitch
+    };
+    return;
+  }
+  if (activePointers.size > 1) return;
+  if (cinematic) { beginGesture(e, 'orbit'); return; }
+  const cameraGesture = tool === 'orbit' || spaceHeld || e.button === 2 || e.button === 1 || (e.shiftKey && e.button === 0);
+  if (cameraGesture) {
+    beginGesture(e, (e.button === 1 || (e.shiftKey && e.button === 0)) ? 'pan' : 'orbit');
+    return;
+  }
+  if (e.button === 0) startStroke(e);
+});
+canvas.addEventListener('pointermove', e => {
+  if (activePointers.has(e.pointerId)) {
+    const entry = activePointers.get(e.pointerId);
+    entry.x = e.clientX; entry.y = e.clientY;
+  }
+  updatePointer(e);
+  if (gesture) {
+    if (gesture.mode === 'pinch' || activeStroke) updateGesture(e);
+    else updateGesture(e);
+  }
+});
+function endPointer(e) {
+  activePointers.delete(e.pointerId);
+  if (gesture) {
+    if (gesture.mode === 'pinch') {
+      if (activePointers.size < 2) gesture = null;
+    } else if (gesture.id === e.pointerId) gesture = null;
+  }
+  if (activeStroke && activeStroke.id === e.pointerId) finishStroke();
+  if (!activePointers.size) pointer.inside = false;
+  if (canvas.hasPointerCapture && canvas.hasPointerCapture(e.pointerId)) {
+    try { canvas.releasePointerCapture(e.pointerId); } catch {}
+  }
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('lostpointercapture', e => {
+  if (activePointers.has(e.pointerId)) endPointer(e);
+});
+canvas.addEventListener('pointerleave', () => {
+  if (!activePointers.size) { pointer.inside = false; previewGroup.visible = false; }
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+  cameraState.desired.dist = clamp(cameraState.desired.dist * Math.exp(delta * 0.0009), 10, 75);
+}, { passive: false });
+
+/* -------------------------------------------------------------------------- */
+/* UI wiring                                                                   */
+
+for (const button of $$('#tools [data-tool]')) {
+  button.addEventListener('click', () => setTool(button.dataset.tool));
+}
+$('peopleAdd').onclick = () => setPeopleMode('add');
+$('peopleRemove').onclick = () => setPeopleMode('remove');
+
+function bindSlider(id, outputId, key, transform = v => v, format = v => v) {
+  $(id).addEventListener('input', e => {
+    const value = transform(Number(e.target.value));
+    world.settings[key] = value;
+    $(outputId).value = format(value);
+  });
+}
+bindSlider('radius', 'radiusText', 'radius', v => clamp(v, 0.5, 8), v => v.toFixed(1) + ' m');
+bindSlider('strength', 'strengthText', 'strength', v => clamp(v / 100, 0.01, 1), v => Math.round(v * 100) + '%');
+bindSlider('hardness', 'hardnessText', 'hardness', v => clamp(v / 100, 0, 1), v => Math.round(v * 100) + '%');
+bindSlider('density', 'densityText', 'density', v => clamp(v / 100, 0.1, 1), v => Math.round(v * 100) + '%');
+bindSlider('slope', 'slopeText', 'slopeLimit', v => clamp(v, 0.35, 4), v => v.toFixed(2));
+$('falloff').addEventListener('change', e => { world.settings.falloff = e.target.value === 'linear' ? 'linear' : 'smooth'; });
+$('initialPopulation').addEventListener('change', e => {
+  world.settings.initialPopulation = e.target.checked;
+  toast(e.target.checked ? 'New islands will start with a small population' : 'Initial population is off');
+});
+
+$('sky').addEventListener('change', e => {
+  weatherPreset = e.target.value;
+  weather.set(weatherPreset, { immediate: paused });
+  weather.update(0);
+  updateStatus();
+  toast('Forecast · ' + e.target.selectedOptions[0].textContent);
+});
+$('bearing').addEventListener('input', e => {
+  bearing = clamp(Math.round(Number(e.target.value)), 0, 359);
+  weather.setDirection(bearing);
+  $('bearingText').value = bearing + '°';
+});
+$('seed').addEventListener('change', e => {
+  if (!e.target.value || !e.target.validity.valid) { $('seed').value = world.seed; return; }
+  const next = normalizeSeed(e.target.value);
+  if (next === world.seed) return;
+  regenerate(next);
+  toast('Grew seed ' + world.seed);
+});
+$('reset').addEventListener('click', () => {
+  regenerate(world.seed);
+  toast('Landscape reset');
+});
+function syncPauseUI() {
+  $('pause').textContent = paused ? 'Play' : 'Pause';
+  $('pause').setAttribute('aria-label', paused ? 'Play preview' : 'Pause preview');
+}
+$('pause').addEventListener('click', () => {
+  paused = !paused;
+  syncPauseUI();
+});
+$('left').onclick = () => { cameraState.desired.yaw -= 0.35; };
+$('right').onclick = () => { cameraState.desired.yaw += 0.35; };
+$('near').onclick = () => { cameraState.desired.dist = clamp(cameraState.desired.dist - 3, 10, 75); };
+$('far').onclick = () => { cameraState.desired.dist = clamp(cameraState.desired.dist + 3, 10, 75); };
+$('recenter').onclick = () => {
+  Object.assign(cameraState.desired, { yaw: 0.56, pitch: 0.62, dist: 31, tx: 0, ty: 0.4, tz: 0 });
+};
+$('undo').onclick = undo;
+$('redo').onclick = redo;
+$('cinematic').onclick = () => setCinematic(true);
+$('cinematicExit').onclick = () => setCinematic(false);
+$('inspectorToggle').onclick = () => setInspector($('inspector').classList.contains('is-collapsed'));
+$('closeInspector').onclick = () => setInspector(false);
+
+$('populatePeople').addEventListener('click', () => {
+  if (activeStroke) finishStroke();
+  sim.saveToWorld();
+  const before = world.snapshot();
+  const added = sim.populate(world, 8);
+  if (added) {
+    sim.saveToWorld();
+    world.commitStroke(before, true);
+    updateHistoryButtons();
+    updateStatus();
+    renderer.shadowMap.needsUpdate = true;
+    toast(`Brought ${added} islanders`);
+  } else toast('No dry ground to settle');
+});
+$('clearPeople').addEventListener('click', () => {
+  if (activeStroke) finishStroke();
+  sim.saveToWorld();
+  const before = world.snapshot();
+  const removed = sim.clearAll();
+  if (removed) {
+    sim.saveToWorld();
+    world.commitStroke(before, true);
+    updateHistoryButtons();
+    updateStatus();
+    renderer.shadowMap.needsUpdate = true;
+    toast(`Cleared ${removed} islanders`);
+  }
+});
+
+/* Save / open */
+$('save').onclick = () => {
+  if (activeStroke) finishStroke();
+  sim.saveToWorld();
+  const project = world.toProject({ weather: weatherPreset, bearing });
+  download('grove-' + world.seed + '.json', JSON.stringify(project), 'application/json');
+  toast('Saved grove-' + world.seed + '.json');
+};
+$('open').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = '';
+  try {
+    if (file.size > 8000000) throw new Error('too large');
+    const project = JSON.parse(await file.text());
+    const error = validateProjectFile(project);
+    if (error) throw new Error(error);
+    loadProject(project);
+    toast('Opened Grove project');
+  } catch (error) {
+    console.error(error);
+    $('status').textContent = 'Open a valid Grove JSON project.';
+    toast('Could not open that project');
+  }
+};
+
+/* Export helpers */
+function extractMeshPrimitive(mesh) {
+  const g = mesh.geometry;
+  const pos = g.attributes.position, norm = g.attributes.normal, col = g.attributes.color;
+  const index = g.index;
+  const instances = mesh.isInstancedMesh ? mesh.count : 1;
+  if (!pos || !instances) return null;
+  const vertexCount = pos.count * instances;
+  const indexCount = (index ? index.count : pos.count) * instances;
+  const positions = new Float32Array(vertexCount * 3);
+  const normals = new Float32Array(vertexCount * 3);
+  const colors = new Float32Array(vertexCount * 3);
+  const indices = new Uint32Array(indexCount);
+  const m = new T.Matrix4(), nm = new T.Matrix3(), v = new T.Vector3(), n = new T.Vector3();
+  const c = new T.Color(), ic = new T.Color();
+  let vo = 0, io = 0;
+  for (let k = 0; k < instances; k++) {
+    if (mesh.isInstancedMesh) {
+      mesh.getMatrixAt(k, m);
+      m.premultiply(mesh.matrixWorld);
+    } else m.copy(mesh.matrixWorld);
+    nm.getNormalMatrix(m);
+    if (mesh.isInstancedMesh && mesh.instanceColor) ic.fromBufferAttribute(mesh.instanceColor, k);
+    else ic.setRGB(1, 1, 1);
+    const base = vo;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m);
+      positions[vo * 3] = v.x; positions[vo * 3 + 1] = v.y; positions[vo * 3 + 2] = v.z;
+      if (norm) {
+        n.fromBufferAttribute(norm, i).applyNormalMatrix(nm).normalize();
+        normals[vo * 3] = n.x; normals[vo * 3 + 1] = n.y; normals[vo * 3 + 2] = n.z;
+      } else { normals[vo * 3 + 1] = 1; }
+      let r = 1, gc = 1, b = 1;
+      if (col) { c.fromBufferAttribute(col, i); r = c.r; gc = c.g; b = c.b; }
+      colors[vo * 3] = r * ic.r; colors[vo * 3 + 1] = gc * ic.g; colors[vo * 3 + 2] = b * ic.b;
+      vo++;
+    }
+    if (index) {
+      for (let i = 0; i < index.count; i++) indices[io++] = base + index.getX(i);
+    } else {
+      for (let i = 0; i < pos.count; i++) indices[io++] = base + i;
+    }
+  }
+  return { positions, normals, colors, indices };
+}
+
+function pooledPrimitive(keys) {
+  const prims = [];
+  for (const key of keys) {
+    const pool = pools.get(key);
+    if (!pool || !pool.mesh.count) continue;
+    const prim = extractMeshPrimitive(pool.mesh);
+    if (prim) prims.push(prim);
+  }
+  return prims.length ? mergePrimitives(prims) : null;
+}
+function terrainPrimitive() {
+  const entries = [...terrainMeshes.values()].sort((a, b) => a.cz - b.cz || a.cx - b.cx);
+  const prims = [];
+  for (const entry of entries) {
+    const prim = extractMeshPrimitive(entry.mesh);
+    if (prim) prims.push(prim);
+  }
+  return prims.length ? mergePrimitives(prims) : null;
+}
+function waterPrimitive() {
+  return {
+    positions: new Float32Array([-120, 0, -120, 120, 0, -120, 120, 0, 120, -120, 0, 120]),
+    normals: new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]),
+    colors: new Float32Array([0.05, 0.3, 0.36, 0.05, 0.3, 0.36, 0.05, 0.3, 0.36, 0.05, 0.3, 0.36]),
+    indices: new Uint32Array([0, 2, 1, 0, 3, 2])
+  };
+}
+function peoplePrimitive() {
+  const prims = [];
+  for (const mesh of Object.values(personPools)) {
+    if (!mesh.count) continue;
+    const prim = extractMeshPrimitive(mesh);
+    if (prim) prims.push(prim);
+  }
+  return prims.length ? mergePrimitives(prims) : null;
+}
+function includePeopleChecked() { return $('includePeople').checked; }
+
+function buildExportNodes() {
+  updatePeopleMeshes(performance.now() / 1000);
+  scene.updateMatrixWorld(true);
+  const nodes = [];
+  const terrain = terrainPrimitive();
+  if (terrain) nodes.push({ name: 'Terrain', primitives: [terrain] });
+  nodes.push({ name: 'Water', primitives: [waterPrimitive()] });
+  const categories = [
+    ['Pines', ['pine-0', 'pine-1', 'pine-2']],
+    ['Deciduous', ['deciduous']],
+    ['Birch', ['birch']],
+    ['Bushes', ['bush-0', 'bush-1', 'bush-2']],
+    ['Rocks', ['rock-0', 'rock-1', 'rock-2']],
+    ['Grass', ['grass']],
+    ['Wildflowers', ['flower-stem', 'flower']]
+  ];
+  for (const [name, keys] of categories) {
+    const prim = pooledPrimitive(keys);
+    if (prim) nodes.push({ name, primitives: [prim] });
+  }
+  if (includePeopleChecked() && sim.count()) {
+    const prim = peoplePrimitive();
+    if (prim) nodes.push({ name: 'People', primitives: [prim] });
+  }
+  return nodes;
+}
+
+$('r16').addEventListener('click', () => {
+  if (activeStroke) finishStroke();
+  download('grove-' + world.seed + '-513.r16', exportR16(world), 'application/octet-stream');
+  toast('Exported Terrain R16');
+});
+$('csv').addEventListener('click', () => {
+  if (activeStroke) finishStroke();
+  download('grove-' + world.seed + '-pines.csv', exportPinesCSV(ecosystem), 'text/csv');
+  toast(`Exported ${ecosystem.pines.length} pines`);
+});
+$('obj').addEventListener('click', () => {
+  if (activeStroke) finishStroke();
+  finishGrowth();
+  const nodes = buildExportNodes();
+  const objects = nodes.filter(node => node.name !== 'Grass' && node.name !== 'Wildflowers').map(node => {
+    const prim = node.primitives[0];
+    return { name: node.name === 'Terrain' ? 'Ground' : node.name, positions: prim.positions, indices: prim.indices };
+  });
+  download('grove-' + world.seed + '.obj', exportOBJ(objects), 'text/plain');
+  toast('Exported static OBJ');
+});
+$('glb').addEventListener('click', () => {
+  if (activeStroke) finishStroke();
+  finishGrowth();
+  const nodes = buildExportNodes();
+  const includePeople = includePeopleChecked();
+  const counts = { ...ecosystem.counts, people: includePeople ? sim.count() : 0 };
+  const metadata = buildMetadata(world, ecosystem, counts, {
+    weather: weatherPreset, bearing, includePeople: includePeople && sim.count() > 0
+  });
+  const glb = encodeGLB({ nodes, metadata });
+  download('grove-' + world.seed + '.glb', glb, 'model/gltf-binary');
+  toast('Exported Scene GLB');
+});
+
+function download(filename, data, mime) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+/* Keyboard */
+window.addEventListener('keydown', e => {
+  const target = e.target;
+  const typing = target && (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+  if (e.code === 'Space' && !typing) { spaceHeld = true; e.preventDefault(); return; }
+  if (typing) return;
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    if (e.shiftKey) redo(); else undo();
+    return;
+  }
+  if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+  if (e.key === 'Escape') {
+    if (cinematic) setCinematic(false);
+    return;
+  }
+  if (e.key === 'f' || e.key === 'F') { e.preventDefault(); setCinematic(!cinematic); return; }
+  if (e.key === 'h' || e.key === 'H') { e.preventDefault(); setInspector($('inspector').classList.contains('is-collapsed')); return; }
+  if (e.key === 'p' || e.key === 'P') { $('pause').click(); return; }
+  if (e.key === 'v' || e.key === 'V') { setTool('orbit'); return; }
+  if (/^[1-9]$/.test(e.key)) { setTool(TOOL_ORDER[Number(e.key)]); return; }
+  if (e.key === '[' || e.key === ']') {
+    const step = e.key === ']' ? 0.2 : -0.2;
+    world.settings.radius = clamp(world.settings.radius + step, 0.5, 8);
+    syncSettingsUI();
+    return;
+  }
+});
+window.addEventListener('keyup', e => { if (e.code === 'Space') spaceHeld = false; });
+window.addEventListener('blur', () => { spaceHeld = false; });
+
+/* -------------------------------------------------------------------------- */
+/* Initial state                                                               */
+
+syncSeedUI();
+syncWeatherUI();
+syncSettingsUI();
+syncPauseUI();
+setInspector(!mobile);
+setTool('orbit');
+setPeopleMode('add');
+syncTerrain(true);
+rebuildEcosystem({ animate: true });
+updateHistoryButtons();
+updateStatus();
+applyCameraImmediate();
+renderer.shadowMap.needsUpdate = true;
+
+// Debug/test hook (read-only project access and state inspection).
+const glInfo = (() => {
+  try {
+    const gl = renderer.getContext();
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+  } catch { return 'unknown'; }
+})();
+window.Grove = {
+  getState() {
+    return {
+      seed: world.seed, tool, weather: weatherPreset, bearing, paused, cinematic, peopleMode,
+      preview: previewGroup.visible,
+      settings: { ...world.settings }, counts: { ...ecosystem.counts },
+      people: sim.count(), fps: currentFps, gpu: glInfo,
+      render: { triangles: renderer.info.render.triangles, calls: renderer.info.render.calls },
+      camera: { yaw: cameraState.desired.yaw, pitch: cameraState.desired.pitch, dist: cameraState.desired.dist }
+    };
+  },
+  getProject() { sim.saveToWorld(); return world.toProject({ weather: weatherPreset, bearing }); },
+  selectTool: setTool,
+  undo, redo
+};
+
+/* -------------------------------------------------------------------------- */
+/* Frame loop                                                                  */
+
+let lastFrameMs = performance.now();
+let fpsFrames = 0, fpsTime = lastFrameMs;
+
+function frame(nowMs) {
+  requestAnimationFrame(frame);
+  const realDt = Math.min(0.05, Math.max(0, (nowMs - lastFrameMs) / 1000));
+  lastFrameMs = nowMs;
+  frameStamp++;
+  const now = nowMs / 1000;
+
+  if (!paused) {
+    weather.update(realDt);
+    sim.step(realDt, {});
+  }
+  const s = weather.state;
+  syncWeatherVisuals(s);
+
+  if (world.dirty.size || world.fullDirty) syncTerrain();
+
+  if (activeStroke) stepStroke(now);
+  if (growthActive.length) updateGrowth(now);
+
+  // Brush preview follows terrain contours or the water surface.
+  if (!cinematic && tool !== 'orbit' && (activeStroke || pointer.inside)) {
+    const t = activeStroke
+      ? (activeStroke.currentTarget || activeStroke.lastTarget)
+      : pickAt(pointer.x, pointer.y, null, tool);
+    if (t) updatePreview(t); else previewGroup.visible = false;
+  } else if (!activeStroke) previewGroup.visible = false;
+
+  updatePeopleMeshes(now);
+
+  // Wind particles follow the camera target loosely.
+  if (particles.visible) {
+    const cx = cameraState.target.x, cz = cameraState.target.z;
+    particles.position.set(cx, 0, cz);
+    const count = drops.drawRange.count;
+    if (!paused && realDt > 0) {
+      for (let i = 0; i < count * 3; i += 3) {
+        dropPositions[i] = ((dropPositions[i] + 36 + realDt * s.windX) % 24) - 12;
+        dropPositions[i + 1] = ((dropPositions[i + 1] + 36 - realDt * (12 - 10 * s.snow)) % 24) - 12;
+        dropPositions[i + 2] = ((dropPositions[i + 2] + 36 + realDt * s.windZ) % 24) - 12;
+      }
+      drops.attributes.position.needsUpdate = true;
+    }
+  }
+
+  dampCamera(realDt);
+  sun.position.set(cameraState.target.x - 14, 22, cameraState.target.z + 9);
+  sun.target.position.set(cameraState.target.x, 0, cameraState.target.z);
+  sun.target.updateMatrixWorld();
+  if (sim.count() && !paused && frameStamp % (mobile ? 4 : 3) === 0) renderer.shadowMap.needsUpdate = true;
+
+  renderer.render(scene, camera);
+  if (!started) {
+    started = true;
+    requestAnimationFrame(() => $('loading').classList.add('is-hidden'));
+  }
+  fpsFrames++;
+  if (nowMs - fpsTime > 500) {
+    currentFps = Math.round(fpsFrames * 1000 / (nowMs - fpsTime));
+    fpsFrames = 0; fpsTime = nowMs;
+  }
+}
+requestAnimationFrame(frame);
