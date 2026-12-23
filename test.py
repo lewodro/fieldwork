@@ -63,6 +63,18 @@ with sync_playwright() as pw:
         assert dl.value.path().stat().st_size > 10000
         assert struct.unpack('>II', dl.value.path().read_bytes()[16:24]) == (1080, 1080)
 
+    # WebM clip export records the animated canvas without the interface.
+    p.click('#export')
+    p.select_option('#clipLength', '2')
+    with p.expect_download(timeout=60000) as dl:
+        p.click('#clip')
+    clip = Path(dl.value.path()).read_bytes()
+    assert clip[:4] == b'\x1a\x45\xdf\xa3', clip[:16]
+    assert b'webm' in clip[:64].lower()
+    assert len(clip) > 15000, len(clip)
+    assert 'WebM' in p.inner_text('#msg')
+    p.wait_for_function("!document.querySelector('#clip').disabled")
+
     # Save, reset and restore.
     for action in ['[data-scene="2"]', '#save', '#reset', '#restore']:
         p.click(action)

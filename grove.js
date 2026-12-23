@@ -1559,6 +1559,45 @@ function download(filename, data, mime) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
+function dataUrlToBlob(dataUrl) {
+  const comma = dataUrl.indexOf(',');
+  const mime = (dataUrl.slice(5, comma).split(';')[0]) || 'image/png';
+  const binary = atob(dataUrl.slice(comma + 1));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+/* Render a clean 3:2 postcard straight from the canvas at 1800 × 1200. */
+function capturePostcard() {
+  if (activeStroke) finishStroke();
+  const width = 1800, height = 1200;
+  const prevPixelRatio = renderer.getPixelRatio();
+  const previewWasVisible = previewGroup.visible;
+  try {
+    previewGroup.visible = false;
+    updatePeopleMeshes(performance.now() / 1000);
+    renderer.setPixelRatio(1);
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, camera);
+    const blob = dataUrlToBlob(canvas.toDataURL('image/png'));
+    download('grove-' + world.seed + '-postcard.png', blob, 'image/png');
+    toast('Postcard saved · ' + width + ' × ' + height);
+  } catch (error) {
+    console.error(error);
+    toast('Could not capture the postcard');
+  } finally {
+    previewGroup.visible = previewWasVisible;
+    renderer.setPixelRatio(prevPixelRatio);
+    resize();
+    renderer.shadowMap.needsUpdate = true;
+  }
+}
+$('postcard').addEventListener('click', capturePostcard);
+
 /* Keyboard */
 window.addEventListener('keydown', e => {
   const target = e.target;

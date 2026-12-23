@@ -127,6 +127,17 @@ with sync_playwright() as pw:
         view = gltf['bufferViews'][accessor['bufferView']]
         assert view['byteOffset'] + view['byteLength'] <= bin_len
 
+    # Postcard PNG captures the scene at 1800 × 1200 and restores the editor.
+    view_box = page.locator('#view').bounding_box()
+    with page.expect_download(timeout=20000) as download:
+        page.click('#postcard')
+    postcard = Path(download.value.path()).read_bytes()
+    assert postcard[:8] == b'\x89PNG\r\n\x1a\n'
+    assert struct.unpack('>II', postcard[16:24]) == (1800, 1200)
+    assert len(postcard) > 20000
+    assert page.locator('#view').bounding_box() == view_box
+    assert 'Postcard' in page.inner_text('#toast')
+
     # Cinematic preview hides chrome and exits cleanly.
     page.click('#cinematic')
     page.wait_for_timeout(450)

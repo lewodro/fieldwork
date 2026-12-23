@@ -89,6 +89,7 @@ Old `grove-1` files without those fields load unchanged and their core heights a
 | **Static OBJ** | Compact scene | Ground, water, major vegetation and optional people. Tiny ground cover is omitted; use GLB for the complete scene. |
 | **Terrain R16** | 20 m core tile | 513 × 513 unsigned little-endian samples, x = −10…10 and z = −10…10, water y = 0. Decode height as `(value − 32768) / 1024` metres. Expanded land is in JSON `chunks`, GLB and OBJ. |
 | **Pines CSV** | All pine roots | `x_m,y_m,z_m,yaw_rad,scale`; roots are on exact 0.25 m grid vertices. Broadleaf trees, birch, shrubs, rocks, grass and flowers are in GLB and JSON. |
+| **Postcard PNG** | Current view | Clean 1800 × 1200 (3:2) PNG rendered from the live camera, weather and islanders with no interface in frame. |
 
 Wind, weather, water ripples and islander walking are preview/runtime effects and are not baked into static geometry. `scenes[0].extras` in GLB records the seed, weather, counts, axis conventions and static/runtime split.
 
@@ -124,7 +125,7 @@ npm run build                                 # stage dist/studio
 CHROME=/path/to/chrome .venv/bin/python -u test_grove.py
 ```
 
-Grove tests cover frame-rate and pointer-sampling independence, hardness/falloff/slope limit, repeated raise → lower → smooth stability, flatten/erode, Expand Land chunk persistence, chunk/core boundaries, clear masks, undo/redo, legacy project loading, byte-stable save/reopen, vegetation after deformation, deterministic islander navigation and relocation, and R16/CSV/OBJ/GLB consistency. The browser smoke test covers defaults, every brush, shoreline stress, save/open/save identity, weather and slider restore, people spawn/remove/clear/undo, GLB with people, inspector, cinematic mode, 390 px mobile layout and touch input.
+Grove tests cover frame-rate and pointer-sampling independence, hardness/falloff/slope limit, repeated raise → lower → smooth stability, flatten/erode, Expand Land chunk persistence, chunk/core boundaries, clear masks, undo/redo, legacy project loading, byte-stable save/reopen, vegetation after deformation, deterministic islander navigation and relocation, and R16/CSV/OBJ/GLB consistency. The browser smoke test covers defaults, every brush, shoreline stress, save/open/save identity, weather and slider restore, people spawn/remove/clear/undo, GLB with people, postcard PNG dimensions and editor restore, inspector, cinematic mode, share links, the gallery, 390 px mobile layout and touch input. CI runs it on Chromium together with the Studio browser test.
 
 Measured on **Apple M1, Chrome 159, ANGLE Metal**: 60 FPS at 1280 × 800 with 32 islanders and storm weather (~44k triangles, 58 draw calls), and 60 FPS at a 390 × 760 viewport on the same machine (a layout/perf check, not a phone benchmark).
 

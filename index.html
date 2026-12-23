@@ -179,6 +179,12 @@ body.focus .bar{padding-bottom:14px}
   <option value="1080x1920">Phone · 1080 × 1920</option><option value="1080x1080">Square · 1080 × 1080</option>
  </select></label>
  <button id="png">Download PNG</button>
+ <label>Video clip length<select id="clipLength">
+  <option value="2">2 seconds</option><option value="4" selected>4 seconds</option>
+  <option value="8">8 seconds</option><option value="12">12 seconds</option>
+ </select></label>
+ <button id="clip">Record WebM clip</button>
+ <p class="note">Clips record the current view from the canvas at 30 fps with no interface in frame. Microphone and screen are not captured.</p>
  <button id="html">Download animated HTML</button>
  <h3>Game assets</h3>
  <button id="mapFile">Terrain heightmap · .r16</button>
@@ -289,6 +295,71 @@ function download(filename, data, type) {
  link.download = filename
  link.click()
  setTimeout(() => URL.revokeObjectURL(url), 30000)
+}
+
+function pickClipType() {
+ if (typeof MediaRecorder === 'undefined') return ''
+ for (const type of ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) {
+  if (MediaRecorder.isTypeSupported(type)) return type
+ }
+ return ''
+}
+
+let recording = false
+function recordClip() {
+ if (recording || !draw) return
+ const mimeType = pickClipType()
+ if (!mimeType || typeof canvas.captureStream !== 'function') {
+  notice('Video recording is not supported in this browser')
+  return
+ }
+ $('#downloads').close()
+ const seconds = Math.max(1, Math.min(30, Number($('#clipLength').value) || 4))
+ const wasRunning = running
+ const button = $('#clip')
+ const stream = canvas.captureStream(30)
+ let recorder
+ try {
+  recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6000000 })
+ } catch {
+  for (const track of stream.getTracks()) track.stop()
+  notice('Video recording is not supported in this browser')
+  return
+ }
+ const chunks = []
+ recording = true
+ button.disabled = true
+ // The canvas only redraws while the clock advances, so recording always plays.
+ running = true
+ syncControls()
+ notice('Recording ' + seconds + 's clip…')
+ recorder.ondataavailable = (event) => { if (event.data && event.data.size) chunks.push(event.data) }
+ recorder.onstop = () => {
+  recording = false
+  button.disabled = false
+  for (const track of stream.getTracks()) track.stop()
+  if (!wasRunning) running = false
+  syncControls()
+  if (!chunks.length) {
+   notice('Could not record this clip')
+   return
+  }
+  const blob = new Blob(chunks, { type: mimeType.split(';')[0] })
+  download(core.slugify(state.name) + '-' + state.seed + '.webm', blob, blob.type)
+  notice('WebM clip downloaded')
+ }
+ recorder.onerror = () => {
+  recording = false
+  button.disabled = false
+  for (const track of stream.getTracks()) try { track.stop() } catch {}
+  if (!wasRunning) running = false
+  syncControls()
+  notice('Could not record this clip')
+ }
+ recorder.start(250)
+ setTimeout(() => {
+  if (recorder.state !== 'inactive') recorder.stop()
+ }, seconds * 1000)
 }
 
 function resize() {
@@ -423,7 +494,7 @@ try {
  canvas.style.visibility = 'hidden'
  $('figure').style.background = 'url(preview.jpg) center/cover'
  $('figure').insertAdjacentHTML('beforeend','<div id="offline">Static preview · WebGL 2 unavailable. Terrain design and asset exports still work.</div>')
- $('#play').disabled = $('#png').disabled = true
+ $('#play').disabled = $('#png').disabled = $('#clip').disabled = true
  console.warn(error)
 }
 
@@ -618,6 +689,8 @@ function tick(ms){if(!reduced.matches){if(last)time+=Math.min(.1,(ms-last)/1000)
 requestAnimationFrame(tick)
 <\/script></html>`
  }
+
+ $('#clip').onclick = recordClip
 
  $('#html').onclick = () => {
   $('#downloads').close()

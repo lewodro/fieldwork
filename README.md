@@ -68,6 +68,7 @@ Pick one of ten scenes, shape flora, wind, terrain, water, sun and lighting, the
 - **Design terrain** — type a seed, drag the contour map upwards for taller hills and right for rougher ground.
 - **Brush wakes** — sweep the preview to send waves through the stems and ripples across the pond.
 - **Game assets** — clear-cut glTF/GLB/OBJ/PLY plus an R16 terrain heightmap with documented scale and axis order.
+- **Clips** — record a 2–12 second WebM straight from the canvas at 30 fps, with no interface in frame.
 - **Offline-friendly** — without WebGL 2 the studio keeps terrain design, the contour map and asset downloads available behind a static preview.
 
 ### What you can export
@@ -75,6 +76,7 @@ Pick one of ten scenes, shape flora, wind, terrain, water, sun and lighting, the
 | Output | Where | What you get |
 | --- | --- | --- |
 | PNG | Studio | 1920 × 1080 desktop, 1080 × 1920 phone, 1080 × 1080 square, or the current view. No UI in the image. |
+| WebM clip | Studio | 2, 4, 8 or 12 second recording of the current view at 30 fps via `canvas.captureStream()` + `MediaRecorder`. No UI, microphone or screen capture. Browser must support WebM recording; otherwise PNG and animated HTML remain available. |
 | Animated HTML | Studio / CLI | One self-contained WebGL 2 page. No buttons, no external requests, respects reduced motion, keeps the chosen framing. |
 | glTF / GLB | Studio / CLI | Static baked mesh with vertex colours. Blades, ground and enabled pond, stream and waterfall walls are separate primitives, with transparent materials for water. |
 | Animated glTF | Studio / CLI | glTF with one morph target per frame and a stepped `Wind` animation. Water primitives stay static. |
@@ -106,6 +108,7 @@ Grove makes building a small world feel like drawing. A compact palette floats o
 - **Living ecosystems:** deterministic pines, deciduous trees, birch, bushes, boulders, tall grass, wildflowers and sandy shorelines — placed by elevation, slope, moisture and shoreline, with growth animation and wind.
 - **Little people:** click to place an islander or drag to populate. They wander, rest, socialise, follow slopes, avoid water, trees and each other, and relocate when terrain disappears. Population and appearance are saved with the project.
 - **Weather:** AllWeatherJS drives Breeze, Rain, Mist, Storm and Snow, wind bearing, vegetation sway, water, fog and light.
+- **Postcard PNG:** download the current view as a clean 1800 × 1200 PNG with no interface in frame, using the live camera and weather.
 - **Engine-ready:** save `grove-1` JSON (old projects load unchanged), export the 20 m core R16 tile, pine CSV, static OBJ or a complete static **GLB** with terrain, water, all vegetation and optional islanders. `scenes[0].extras` separates static geometry from runtime effects.
 
 | Cinematic preview | Phone layout |
@@ -265,7 +268,7 @@ GODOT=godot .venv/bin/python -u test_grove.py                  # optional Godot 
 python3 tools/shoot-presets.py                                  # regenerate presets.jpg and preview.jpg
 ```
 
-Set `CHROME=/path/to/chromium` to use an existing browser binary. The Studio browser test requires WebGL 2 and covers all presets, legacy import, sliders, brush, save/restore, named saves, JSON round-trip, mobile layout, exports (PNG, HTML, glTF, GLB, OBJ, PLY, wind JSON) and standalone HTML playback with reduced motion. The Grove test covers defaults, every brush, shoreline stress, save/open/save identity, weather, people, exports, cinematic mode, touch and mobile layout. The World test opens two isolated browser contexts and checks presence, movement replication, chat, remote emotes and leaving. The editors and World have no Python or Node package dependency (World uses a vendored copy of Three.js).
+Set `CHROME=/path/to/chromium` to use an existing browser binary. The Studio browser test requires WebGL 2 and covers all presets, legacy import, sliders, brush, save/restore, named saves, JSON round-trip, mobile layout, exports (PNG, WebM clip, HTML, glTF, GLB, OBJ, PLY, wind JSON) and standalone HTML playback with reduced motion. The Grove test covers defaults, every brush, shoreline stress, save/open/save identity, weather, people, exports (including postcard PNG), cinematic mode, touch and mobile layout. The World test opens two isolated browser contexts and checks presence, movement replication, chat, remote emotes and leaving. CI runs the Node suites, the static build and both Studio and Grove browser smoke tests on Chromium. The editors and World have no Python or Node package dependency (World uses a vendored copy of Three.js).
 
 ## Engineering notes
 
@@ -289,8 +292,8 @@ If Fieldwork saves you time or sparks an idea, **a star helps more people find i
 
 ## Limits and notes
 
-- Studio's camera is fixed; there is no free-fly camera or video export yet. Use animated glTF or animated HTML for motion.
-- PNG is rendered by the browser canvas; very large sizes depend on the device's canvas limits.
+- Studio's camera is fixed; there is no free-fly camera yet. WebM clips record the current canvas view at 30 fps where `MediaRecorder` is supported; use animated glTF or animated HTML for motion or offline playback.
+- PNG, WebM clips and Grove postcards are rendered by the browser canvas; very large sizes depend on the device's canvas limits and codec support.
 - GPU placement is repeatable on the same device but not guaranteed bit-identical across GPUs. CPU bakes are deterministic for the same JS engine and inputs.
 - Animated glTF uses morph targets sampled at 12 fps by default; raise `--fps` / `--frames` for smoother playback, or drive the wind equations directly in your engine.
 - When opened offline, **Copy scene link** copies a scene payload instead of a public URL. Saves live in this browser's local storage; clearing site data removes them.

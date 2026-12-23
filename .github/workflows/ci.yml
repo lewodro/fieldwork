@@ -20,3 +20,26 @@ jobs:
         run: npm test
       - name: Build static Studio and Grove
         run: npm run build
+
+  browser:
+    name: Browser smoke tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build static Studio and Grove
+        run: npm run build
+      - name: Install Playwright Chromium
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Studio browser smoke test
+        run: python -u test.py
+      - name: Grove browser smoke test
+        run: python -u test_grove.py
