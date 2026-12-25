@@ -360,6 +360,7 @@ function pickClipType() {
 }
 
 let recording = false
+let clipTrack = null, clipNextFrame = 0, clipFrames = 0
 function recordClip() {
  if (recording || !draw) return
  const mimeType = pickClipType()
@@ -371,27 +372,67 @@ function recordClip() {
  const seconds = Math.max(1, Math.min(30, Number($('#clipLength').value) || 4))
  const wasRunning = running
  const button = $('#clip')
- const stream = canvas.captureStream(30)
+ // Drive frame capture by hand after each draw when the browser supports it: automatic
+ // captureStream(30) sampling can deliver zero frames on slow software-rendered browsers.
+ let stream = canvas.captureStream(0)
+ let track = stream.getVideoTracks()[0] || null
+ if (!track || typeof track.requestFrame !== 'function') {
+  for (const other of stream.getTracks()) other.stop()
+  stream = canvas.captureStream(30)
+  track = null
+ }
  let recorder
  try {
   recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6000000 })
  } catch {
-  for (const track of stream.getTracks()) track.stop()
+  for (const other of stream.getTracks()) other.stop()
   notice('Video recording is not supported in this browser')
   return
  }
  const chunks = []
+ let ended = false, started = false, requestedAt = 0, startedAt = 0, framesAtStart = 0, pollTimer = 0
  recording = true
  button.disabled = true
  // The canvas only redraws while the clock advances, so recording always plays.
  running = true
  syncControls()
  notice('Recording ' + seconds + 's clip…')
+ const stop = () => {
+  if (ended) return
+  ended = true
+  clearTimeout(pollTimer)
+  if (recorder.state !== 'inactive') recorder.stop()
+ }
+ const finish = () => {
+  pollTimer = 0
+  if (ended) return
+  const now = performance.now()
+  if (!started) {
+   if (now - requestedAt > 15000) stop()
+   else pollTimer = setTimeout(finish, 150)
+   return
+  }
+  const elapsed = now - startedAt
+  const frames = clipTrack ? clipFrames - framesAtStart : 99
+  if (elapsed >= seconds * 1000 && (frames >= 2 || elapsed >= seconds * 1000 + 12000)) {
+   stop()
+   return
+  }
+  pollTimer = setTimeout(finish, 150)
+ }
  recorder.ondataavailable = (event) => { if (event.data && event.data.size) chunks.push(event.data) }
+ recorder.onstart = () => {
+  started = true
+  startedAt = performance.now()
+  framesAtStart = clipFrames
+ }
  recorder.onstop = () => {
+  ended = true
+  clearTimeout(pollTimer)
   recording = false
+  clipTrack = null
   button.disabled = false
-  for (const track of stream.getTracks()) track.stop()
+  for (const other of stream.getTracks()) other.stop()
   if (!wasRunning) running = false
   syncControls()
   if (!chunks.length) {
@@ -403,17 +444,29 @@ function recordClip() {
   notice('WebM clip downloaded')
  }
  recorder.onerror = () => {
+  ended = true
+  clearTimeout(pollTimer)
   recording = false
+  clipTrack = null
   button.disabled = false
-  for (const track of stream.getTracks()) try { track.stop() } catch {}
+  for (const other of stream.getTracks()) try { other.stop() } catch {}
   if (!wasRunning) running = false
   syncControls()
   notice('Could not record this clip')
  }
  recorder.start(250)
- setTimeout(() => {
-  if (recorder.state !== 'inactive') recorder.stop()
- }, seconds * 1000)
+ requestedAt = performance.now()
+ clipFrames = 0
+ if (track) {
+  clipTrack = track
+  clipNextFrame = 0
+  clipFrames = 1
+  track.requestFrame()
+ }
+ // Start the duration countdown only once the recorder has actually started; on a slow
+ // software renderer that first frame can take seconds. Then wait at least a couple of
+ // captured frames so a short clip can never come back empty.
+ pollTimer = setTimeout(finish, seconds * 1000)
 }
 
 function resize() {
@@ -840,6 +893,7 @@ requestAnimationFrame(tick)
     Object.assign(options,advance(dt))
    } else advance=null
    draw(options, state.time)
+   if (clipTrack && ms >= clipNextFrame) { clipNextFrame = ms + 31; clipFrames++; clipTrack.requestFrame() }
    dirty = false
   }
   requestAnimationFrame(frame)
