@@ -7,10 +7,10 @@
  */
 (function () {
   var KEY = 'fieldwork.theme';
-  var DARK_COLOR = '#08110e';
+  var DARK_COLOR = '#0b1412';
   var root = document.documentElement;
   var meta = document.querySelector('meta[name="theme-color"]');
-  var lightColor = (meta && meta.getAttribute('content')) || '#eef0e7';
+  var lightColor = (meta && meta.getAttribute('content')) || '#f4f6f2';
   var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   var stored = null;
   try { stored = localStorage.getItem(KEY); } catch (error) {}

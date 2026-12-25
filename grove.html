@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Grove · Fieldwork</title>
 <meta name="description" content="Grove is Fieldwork's procedural island editor: sculpt beaches and hills like drawing, paint forests, add weather and tiny islanders, then export game-ready GLB and R16 terrain.">
-<meta name="theme-color" content="#eef0e7">
+<meta name="theme-color" content="#f4f6f2">
 <meta property="og:title" content="Grove — a procedural island editor that feels like drawing">
 <meta property="og:description" content="Sculpt an island, grow forests, place little people, change the weather and export GLB, OBJ, R16 and JSON. Free, in your browser, no build step.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lewodro.github.io/fieldwork/grove.html">
 <meta property="og:image" content="https://lewodro.github.io/fieldwork/docs/grove/editor-desktop.png">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <script src="fieldwork-theme.js"></script>
 <link rel="stylesheet" href="fieldwork-ui.css">
 <script defer src="fieldwork-ui.js"></script>
@@ -24,7 +27,7 @@
 }
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;overflow:hidden;background:var(--fw-canvas);color:var(--ink);font:13px/1.35 "Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;overflow:hidden;background:var(--fw-canvas);color:var(--ink);font:13px/1.35 "DM Sans","DM Sans","Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
 button,a,select,input{color:inherit;font:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--panel-solid);border-radius:11px;padding:8px 11px;min-width:0;transition:background .16s ease,border-color .16s ease,color .16s ease,transform .12s ease,box-shadow .16s ease}
 button:hover{border-color:var(--fw-line-strong);background:var(--fw-surface-2)}
@@ -42,7 +45,7 @@ a{color:var(--forest-2)}
 .topbar>*{pointer-events:auto}
 .brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:15px;padding:7px 13px 7px 10px;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .brand svg{width:24px;height:24px;color:var(--forest)}
-.wordmark{font:italic 25px/1 Georgia,"Times New Roman",serif;letter-spacing:-.02em}
+.wordmark{font:italic 25px/1 "Instrument Serif",Georgia,"Times New Roman",serif;letter-spacing:-.02em}
 .byline{font-size:9px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);padding-left:2px}
 .top-actions{margin-left:auto;display:flex;align-items:center;gap:3px;padding:4px;background:var(--panel);border:1px solid var(--edge);border-radius:15px;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .top-actions .sep{width:1px;height:22px;background:var(--line);margin:0 2px}
@@ -75,7 +78,7 @@ a{color:var(--forest-2)}
 body.inspector-collapsed .settings{right:16px}
 .settings.is-hidden{display:none}
 .settings-title{display:flex;align-items:baseline;gap:10px;min-width:0}
-.settings-title strong{font:italic 17px/1.1 Georgia,"Times New Roman",serif;font-weight:500;white-space:nowrap}
+.settings-title strong{font:italic 17px/1.1 "Instrument Serif","Instrument Serif",Georgia,"Times New Roman",serif;font-weight:500;white-space:nowrap}
 .settings-title span{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(84px,.7fr);gap:7px 14px;align-items:end}
 .settings-grid label{display:grid;gap:2px;font-size:11px;color:var(--muted);font-weight:600}
@@ -99,7 +102,7 @@ body.inspector-collapsed .settings{right:16px}
 .inspector-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:13px 14px 10px 18px;background:linear-gradient(var(--panel-solid) 75%,transparent);border-radius:18px 18px 0 0}
 .eyebrow{font-size:9px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .panel-section{padding:4px 18px 16px;border-top:1px solid var(--line);margin-top:4px}
-.panel-section h2{margin:12px 0 8px;font:600 10px/1 "Avenir Next","Segoe UI",system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.panel-section h2{margin:12px 0 8px;font:600 10px/1 "DM Sans","Avenir Next","Segoe UI",system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .panel-section>label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 10px;margin:9px 0;font-size:12px;font-weight:600}
 .panel-section>label select,.panel-section>label input[type=number]{width:112px}
 .panel-section>label input[type=range]{grid-column:1/-1;margin-top:1px}
@@ -124,7 +127,7 @@ body.inspector-collapsed .view-controls{right:16px}
 #toast{position:absolute;top:102px;left:50%;transform:translate(-50%,-6px);padding:8px 14px;border-radius:999px;background:var(--fw-accent);color:var(--fw-on-accent);font-size:11px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;z-index:30;box-shadow:var(--fw-shadow-lg)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #loading{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:var(--fw-bg);transition:opacity .45s ease,visibility .45s;pointer-events:none}
-#loading span{display:flex;align-items:center;gap:10px;font:italic 24px Georgia,"Times New Roman",serif;color:var(--fw-accent-2)}
+#loading span{display:flex;align-items:center;gap:10px;font:italic 24px "Instrument Serif","Instrument Serif",Georgia,"Times New Roman",serif;color:var(--fw-accent-2)}
 #loading i{width:18px;height:18px;border-radius:50%;border:2px solid var(--fw-line);border-top-color:var(--fw-accent-2);animation:spin 1s linear infinite}
 #loading.is-hidden{opacity:0;visibility:hidden}
 @keyframes spin{to{transform:rotate(360deg)}}

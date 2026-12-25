@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gallery · Fieldwork</title>
 <meta name="description" content="Open a living Fieldwork world in one click: Grove island templates and ten studio field presets with shareable links.">
-<meta name="theme-color" content="#eef0e7">
+<meta name="theme-color" content="#f4f6f2">
 <meta property="og:title" content="Fieldwork Gallery — open a world in one click">
 <meta property="og:description" content="Grove islands and studio field presets, ready to open, remix, share and export to your engine.">
 <meta property="og:type" content="website">
@@ -13,6 +13,9 @@
 <meta property="og:image" content="https://lewodro.github.io/fieldwork/docs/grove/template-rain-ridge.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231f4a3b'/%3E%3Cpath d='M12 20v-6M12 14c-3.8 0-6-2-6.3-5.8C9.2 8.2 11.5 10 12 14Zm0-2.2c.3-3.2 2.2-5.2 5.7-5.5-.2 3.4-2.2 5.2-5.7 5.5Z' fill='none' stroke='%23f5f1e4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <script src="fieldwork-theme.js"></script>
 <link rel="stylesheet" href="fieldwork-ui.css">
 <script defer src="fieldwork-ui.js"></script>
@@ -23,7 +26,7 @@
   --ink:var(--fw-ink);--muted:var(--fw-muted);--line:var(--fw-line);--gold:var(--fw-gold);--shadow:var(--fw-shadow);
 }
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--fw-bg);color:var(--ink);font:14px/1.5 "Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;position:relative;min-height:100vh}
+body{margin:0;background:var(--fw-bg);color:var(--ink);font:14px/1.5 "DM Sans","DM Sans","Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;position:relative;min-height:100vh}
 body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:
   radial-gradient(50% 40% at 6% -4%,var(--fw-aurora-1),transparent 70%),
   radial-gradient(40% 36% at 98% 2%,var(--fw-aurora-2),transparent 70%),
@@ -42,7 +45,7 @@ header.site{position:sticky;top:0;z-index:20;background:var(--fw-glass);-webkit-
 header.site .wrap{display:flex;align-items:center;gap:12px;min-height:64px}
 .brand{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none!important;flex:0 0 auto}
 .brand svg{width:26px;height:26px;color:var(--forest);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.brand b{font:italic 26px/1 Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-.02em}
+.brand b{font:italic 26px/1 "Instrument Serif","Instrument Serif",Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-.02em}
 .byline{font-size:9px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
 nav.site-nav{margin-left:auto;display:flex;align-items:center;gap:3px;flex-wrap:nowrap}
 nav.site-nav a{padding:7px 11px;border-radius:10px;font-size:12px;font-weight:650;color:var(--fw-ink-2);text-decoration:none!important;white-space:nowrap;transition:background-color .18s ease,color .18s ease}
@@ -58,7 +61,7 @@ nav.site-nav a.active{background:var(--fw-accent);color:var(--fw-on-accent)}
 /* Hero */
 .hero{padding:58px 0 34px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(240px,.75fr);gap:42px;align-items:center}
 .eyebrow{font-size:10px;font-weight:700;letter-spacing:.17em;text-transform:uppercase;color:var(--forest-2);margin:0 0 12px}
-.hero h1{font:italic clamp(38px,5.4vw,62px)/.98 Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-.035em;margin:0 0 16px;max-width:13ch;color:var(--ink);animation:fw-rise .55s .04s both}
+.hero h1{font:italic clamp(38px,5.4vw,62px)/.98 "Instrument Serif","Instrument Serif",Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-.035em;margin:0 0 16px;max-width:13ch;color:var(--ink);animation:fw-rise .55s .04s both}
 .hero p.lede{font-size:16px;line-height:1.55;color:var(--muted);max-width:58ch;margin:0 0 22px;animation:fw-rise .55s .09s both}
 .hero-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:12px;font-weight:700;padding:10px 15px;border-radius:11px;text-decoration:none!important;transition:transform .14s ease,background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease;cursor:pointer;line-height:1.2}
@@ -104,7 +107,7 @@ nav.site-nav a.active{background:var(--fw-accent);color:var(--fw-on-accent)}
 
 section.group{padding:24px 0 8px}
 .section-head{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:18px}
-.section-head h2{font:italic 34px/1.05 Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-.025em;margin:0 0 5px;color:var(--ink)}
+.section-head h2{font:italic 34px/1.05 "Instrument Serif","Instrument Serif",Georgia,"Times New Roman",serif;font-weight:500;letter-spacing:-.025em;margin:0 0 5px;color:var(--ink)}
 .section-head p{margin:0;color:var(--muted);font-size:13px;max-width:68ch}
 .section-head a{font-size:12px;font-weight:700;white-space:nowrap}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
@@ -118,7 +121,7 @@ section.group{padding:24px 0 8px}
 .card:hover .thumb .studio-sprite{transform:scale(1.035)}
 .card .thumb .badge{position:absolute;top:9px;left:9px;background:rgba(8,20,15,.62);color:#f7f3e6;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:999px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14)}
 .card .body{padding:13px 14px 14px;display:flex;flex-direction:column;gap:7px;flex:1}
-.card h3{margin:0;font:500 20px/1.1 Georgia,"Times New Roman",serif;letter-spacing:-.01em;color:var(--ink)}
+.card h3{margin:0;font:500 20px/1.1 "Instrument Serif","Instrument Serif",Georgia,"Times New Roman",serif;letter-spacing:-.01em;color:var(--ink)}
 .card p{margin:0;font-size:11.5px;line-height:1.45;color:var(--muted);flex:1}
 .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
 .tag{font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--forest-2);background:var(--fw-accent-soft);padding:3px 7px;border-radius:999px}
@@ -134,16 +137,16 @@ section.group{padding:24px 0 8px}
 
 .gallery-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:50px 20px;margin:26px 0 10px;border:1px dashed var(--fw-line-strong);border-radius:22px;background:var(--fw-surface)}
 .empty-glyph{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--fw-accent-soft);color:var(--forest-2);font-size:18px;margin-bottom:4px}
-.gallery-empty h3{font:italic 26px/1.15 Georgia,"Times New Roman",serif;font-weight:500;margin:0;color:var(--ink)}
+.gallery-empty h3{font:italic 26px/1.15 "Instrument Serif","Instrument Serif",Georgia,"Times New Roman",serif;font-weight:500;margin:0;color:var(--ink)}
 .gallery-empty p{margin:0 0 10px;color:var(--muted);font-size:13px;max-width:46ch}
 
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:18px 0 0}
 .step{border-top:1px solid var(--line);padding:16px 4px 4px}
-.step b{display:block;font:500 22px/1.1 Georgia,"Times New Roman",serif;margin-bottom:6px;color:var(--ink)}
+.step b{display:block;font:500 22px/1.1 "Instrument Serif","Instrument Serif",Georgia,"Times New Roman",serif;margin-bottom:6px;color:var(--ink)}
 .step p{margin:0;color:var(--muted);font-size:12px}
 .step .num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--forest);color:var(--fw-on-accent);font:700 10px/1 system-ui;margin-bottom:10px}
 .band{margin:42px 0 28px;background:linear-gradient(120deg,var(--forest),var(--fw-accent-hover));color:var(--fw-on-accent);border-radius:22px;padding:28px 30px;display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap;box-shadow:var(--fw-shadow)}
-.band h2{font:italic 30px/1.1 Georgia,"Times New Roman",serif;font-weight:500;margin:0 0 6px}
+.band h2{font:italic 30px/1.1 "Instrument Serif","Instrument Serif",Georgia,"Times New Roman",serif;font-weight:500;margin:0 0 6px}
 .band p{margin:0;font-size:12.5px;max-width:60ch;opacity:.82}
 .band .btn{background:var(--fw-on-accent);color:var(--forest);border-color:var(--fw-on-accent);box-shadow:none}
 .band .btn:hover{background:var(--fw-on-accent);color:var(--forest)}

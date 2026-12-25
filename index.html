@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fieldwork — 3D fields for any engine</title>
 <meta name="description" content="Paint moving 3D fields and wallpapers in your browser, then export GLB, glTF, OBJ, PLY, R16 heightmaps and wind data for Godot, Unity, Unreal, Blender and three.js. No install or build step.">
-<meta name="theme-color" content="#eef0e7">
+<meta name="theme-color" content="#f4f6f2">
 <meta property="og:title" content="Fieldwork — make a moving 3D field in your browser">
 <meta property="og:description" content="Procedural fields, wallpapers, animated pages and game-ready 3D assets for every engine. No account, no build step.">
 <meta property="og:type" content="website">
@@ -12,6 +12,9 @@
 <meta property="og:image" content="https://lewodro.github.io/fieldwork/preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231f4a3b'/%3E%3Cpath d='M12 20v-6M12 14c-3.8 0-6-2-6.3-5.8C9.2 8.2 11.5 10 12 14Zm0-2.2c.3-3.2 2.2-5.2 5.7-5.5-.2 3.4-2.2 5.2-5.7 5.5Z' fill='none' stroke='%23f5f1e4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <script src="fieldwork-theme.js"></script>
 <link rel="stylesheet" href="fieldwork-ui.css">
 <script defer src="fieldwork-ui.js"></script>
@@ -19,7 +22,7 @@
 *{box-sizing:border-box}
 :root{--ink:var(--fw-ink);--line:var(--fw-line);--paper:var(--fw-surface);--muted:var(--fw-muted)}
 html,body{height:100%}
-body{margin:0;background:var(--fw-bg);color:var(--fw-ink);font:14px/1.45 "Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;position:relative}
+body{margin:0;background:var(--fw-bg);color:var(--fw-ink);font:14px/1.45 "DM Sans","DM Sans","Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;position:relative}
 body::before{content:"";position:fixed;inset:-12%;z-index:0;pointer-events:none;background:radial-gradient(38% 42% at 12% 8%,var(--fw-aurora-1),transparent 70%),radial-gradient(34% 38% at 88% 12%,var(--fw-aurora-2),transparent 70%),radial-gradient(46% 46% at 55% 100%,var(--fw-aurora-3),transparent 72%);filter:blur(10px);animation:fw-aurora 18s ease-in-out infinite alternate}
 header,main.studio{position:relative;z-index:1}
 button,select,input{font:inherit;color:inherit;cursor:pointer}
@@ -32,12 +35,12 @@ header,nav,.row,button,label,.bar{display:flex;align-items:center;gap:10px}
 header,.row,.bar,label{justify-content:space-between}
 header{height:72px;padding:0 22px;flex:0 0 auto;gap:12px;animation:fw-rise .45s both}
 header nav{gap:6px;flex-wrap:nowrap}
-h1,h2{font:normal 34px Georgia,"Times New Roman",serif;letter-spacing:-2px;margin:0}
+h1,h2{font:normal 34px "Instrument Serif","Instrument Serif",Georgia,"Times New Roman",serif;letter-spacing:-2px;margin:0}
 h1{display:flex;align-items:center;gap:9px;white-space:nowrap;font-size:32px;letter-spacing:-1.7px}
 h1 svg{width:32px;height:29px}
-.brand-badge{font:700 9px/1 "Avenir Next","Segoe UI",system-ui,sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--fw-accent-2);background:var(--fw-accent-soft);border:1px solid var(--fw-line);padding:5px 7px;border-radius:999px;margin-left:1px}
-h2{font-size:24px;letter-spacing:-1px}
-h3{font:normal 18px Georgia,"Times New Roman",serif;margin:0 0 6px;letter-spacing:-.4px}
+.brand-badge{font:700 9px/1 "DM Sans","Avenir Next","Segoe UI",system-ui,sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--fw-accent-2);background:var(--fw-accent-soft);border:1px solid var(--fw-line);padding:5px 7px;border-radius:999px;margin-left:1px}
+h2{font-size:24px;letter-spacing:-.5px}
+h3{font:normal 18px "Instrument Serif",Georgia,"Times New Roman",serif;margin:0 0 6px;letter-spacing:-.4px}
 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
 .header-quiet{background:transparent;border-color:transparent;color:var(--fw-ink-2);padding:9px 10px;gap:6px}
 .header-quiet:hover{background:var(--fw-surface-2);border-color:var(--fw-line);color:var(--fw-ink)}
@@ -49,15 +52,15 @@ main.studio{display:grid;grid-template-columns:minmax(0,1fr) 366px;gap:14px;padd
 figure{margin:0;border-radius:22px;overflow:hidden;position:relative;background:var(--fw-canvas);min-height:0;box-shadow:var(--fw-shadow),0 0 0 1px var(--fw-line);animation:fw-rise .55s .04s both}
 figure::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);pointer-events:none}
 .stage-badge{position:absolute;top:14px;left:14px;z-index:3;display:inline-flex;align-items:center;gap:7px;background:rgba(8,20,15,.48);color:#f4f6ef;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 11px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:none}
-.stage-badge i{width:6px;height:6px;border-radius:50%;background:#b8e986;animation:studio-pulse 2.4s ease-out infinite}
-@keyframes studio-pulse{0%{box-shadow:0 0 0 0 rgba(184,233,134,.55)}70%{box-shadow:0 0 0 8px rgba(184,233,134,0)}100%{box-shadow:0 0 0 0 rgba(184,233,134,0)}}
+.stage-badge i{width:6px;height:6px;border-radius:50%;background:#8fcdb0;animation:studio-pulse 2.4s ease-out infinite}
+@keyframes studio-pulse{0%{box-shadow:0 0 0 0 rgba(143,205,176,.5)}70%{box-shadow:0 0 0 8px rgba(143,205,176,0)}100%{box-shadow:0 0 0 0 rgba(143,205,176,0)}}
 body.focus .stage-badge{display:none}
 canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 .bar{position:absolute;bottom:0;width:100%;padding:60px 20px 18px;background:linear-gradient(transparent,rgba(9,32,19,.7));color:white;pointer-events:none;gap:14px}
 .bar>nav{display:flex;align-items:center;gap:10px;min-width:0}
 .bar button{pointer-events:auto;color:white;background:rgba(10,24,18,.54);border:1px solid rgba(255,255,255,.26);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:10px}
 .bar button:hover{background:rgba(10,24,18,.82);border-color:rgba(255,255,255,.4);color:white}
-.bar b{display:block;font:24px Georgia,"Times New Roman",serif;letter-spacing:-.7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar b{display:block;font:24px "Instrument Serif","Instrument Serif",Georgia,"Times New Roman",serif;letter-spacing:-.7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 small,output{font:12px ui-monospace,Menlo,monospace}
 .bar small{opacity:.85}
 footer{margin:0;background:var(--fw-surface);color:var(--fw-ink);padding:18px;border:1px solid var(--fw-line);border-radius:22px;overflow:auto;min-height:0;scrollbar-width:thin;box-shadow:var(--fw-shadow);animation:fw-rise .55s .08s both}
