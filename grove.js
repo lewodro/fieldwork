@@ -804,12 +804,14 @@ function syncSettingsUI() {
   $('slope').value = s.slopeLimit;
   $('slopeText').value = s.slopeLimit.toFixed(2);
   $('initialPopulation').checked = s.initialPopulation;
+  if (window.FieldworkTheme) window.FieldworkTheme.syncRanges();
 }
 
 function syncWeatherUI() {
   $('sky').value = weatherPreset;
   $('bearing').value = bearing;
   $('bearingText').value = bearing + '°';
+  if (window.FieldworkTheme) window.FieldworkTheme.syncRanges();
 }
 
 function syncSeedUI() {
@@ -1277,6 +1279,7 @@ function bindSlider(id, outputId, key, transform = v => v, format = v => v) {
     const value = transform(Number(e.target.value));
     world.settings[key] = value;
     $(outputId).value = format(value);
+    if (window.FieldworkTheme) window.FieldworkTheme.syncRanges();
   });
 }
 bindSlider('radius', 'radiusText', 'radius', v => clamp(v, 0.5, 8), v => v.toFixed(1) + ' m');

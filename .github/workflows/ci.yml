@@ -16,6 +16,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - name: Install UI build tooling
+        run: npm ci
+      - name: Check committed UI bundle is in sync
+        run: |
+          npm run build:ui
+          git diff --exit-code -- fieldwork-ui.js
       - name: Node test suites
         run: npm test
       - name: Build static Studio and Grove
@@ -43,3 +50,5 @@ jobs:
         run: python -u test.py
       - name: Grove browser smoke test
         run: python -u test_grove.py
+      - name: Shared UI smoke test
+        run: python -u test_ui.py

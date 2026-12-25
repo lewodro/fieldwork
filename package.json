@@ -20,7 +20,11 @@
     "meadow.js",
     "grove.html",
     "grove.js",
+    "gallery.html",
     "grove-weather.js",
+    "fieldwork-theme.js",
+    "fieldwork-ui.css",
+    "fieldwork-ui.js",
     "grove",
     "bin",
     "docs",
@@ -33,6 +37,7 @@
   ],
   "scripts": {
     "build": "node build-pages.cjs",
+    "build:ui": "node ui/build.mjs",
     "test": "node --test test/core.test.mjs test/engines.test.mjs test/grove.test.mjs world/test/server.test.mjs",
     "test:core": "node --test test/core.test.mjs",
     "test:engines": "node --test test/engines.test.mjs",
@@ -56,5 +61,11 @@
   "engines": {
     "node": ">=18"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "motion": "^15.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
 }
