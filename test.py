@@ -64,10 +64,20 @@ with sync_playwright() as pw:
         assert struct.unpack('>II', dl.value.path().read_bytes()[16:24]) == (1080, 1080)
 
     # WebM clip export records the animated canvas without the interface.
+    p.evaluate("""() => {
+      window.__clipMessages = [];
+      const el = document.querySelector('#msg');
+      new MutationObserver(() => window.__clipMessages.push(el.textContent))
+        .observe(el, { childList: true, subtree: true, characterData: true });
+    }""")
     p.click('#export')
     p.select_option('#clipLength', '2')
-    with p.expect_download(timeout=60000) as dl:
-        p.click('#clip')
+    try:
+        with p.expect_download(timeout=60000) as dl:
+            p.click('#clip')
+    except Exception:
+        print('WebM clip failed; status messages:', p.evaluate('window.__clipMessages'))
+        raise
     clip = Path(dl.value.path()).read_bytes()
     assert clip[:4] == b'\x1a\x45\xdf\xa3', clip[:16]
     assert b'webm' in clip[:64].lower()
