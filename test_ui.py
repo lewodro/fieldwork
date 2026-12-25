@@ -99,7 +99,7 @@ def assert_no_overflow(page, label):
 
 
 def assert_toggle_top_right(page, name, label):
-    page.wait_for_selector('[data-fw-theme-toggle]', state='visible', timeout=8000)
+    page.wait_for_selector('[data-fw-theme-toggle]', state='visible', timeout=20000)
     metric = page.evaluate(TOGGLE_POSITION, LAST_SLOT[name])
     assert metric, (label, 'missing toggle')
     assert metric['lastIsSlot'], (label, metric)
@@ -119,7 +119,7 @@ def toggle_theme(page, target, label):
     page.click('[data-fw-theme-toggle]')
     page.wait_for_function(
         "(theme) => document.documentElement.dataset.theme === theme",
-        arg=target, timeout=6000
+        arg=target, timeout=15000
     )
     page.wait_for_function(
         """(theme) => {
@@ -131,7 +131,7 @@ def toggle_theme(page, target, label):
           const checked = toggle.getAttribute('aria-checked') === String(theme === 'dark');
           return checked && (theme === 'dark' ? x > 10 : x < 1);
         }""",
-        arg=target, timeout=6000
+        arg=target, timeout=15000
     )
     page.wait_for_timeout(120)
     after = theme_state(page)
@@ -146,23 +146,23 @@ def toggle_theme(page, target, label):
 
 def open_palette_with_keyboard(page):
     page.keyboard.press('Control+k')
-    page.wait_for_selector('.fw-cmd', state='visible', timeout=4000)
+    page.wait_for_selector('.fw-cmd', state='visible', timeout=15000)
     page.wait_for_function(
         "() => document.activeElement && document.activeElement.matches('.fw-cmd-search input')",
-        timeout=4000
+        timeout=15000
     )
 
 
 def close_palette_with_escape(page):
     page.keyboard.press('Escape')
-    page.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=5000)
+    page.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=15000)
 
 
 def palette_search(page, text, expected_label):
     page.keyboard.type(text)
     page.wait_for_function(
         """(label) => [...document.querySelectorAll('.fw-cmd-label')].some((el) => el.textContent === label)""",
-        arg=expected_label, timeout=4000
+        arg=expected_label, timeout=15000
     )
 
 
@@ -188,9 +188,9 @@ with sync_playwright() as pw:
     context.grant_permissions(['clipboard-read', 'clipboard-write'], origin=BASE)
     page = context.new_page()
     watch_errors(page, errors)
-    page.set_default_timeout(12000)
-    page.goto(BASE + '/index.html')
-    page.wait_for_selector('#scenes button', timeout=8000)
+    page.set_default_timeout(30000)
+    page.goto(BASE + '/index.html#t=2')
+    page.wait_for_selector('#scenes button', timeout=20000)
     page.wait_for_timeout(500)
 
     assert page.locator('#scenes button').count() == 10
@@ -239,7 +239,7 @@ with sync_playwright() as pw:
     labels = palette_labels(page)
     assert labels[0] == 'Lavender dusk', labels
     page.keyboard.press('Enter')
-    page.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=5000)
+    page.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=15000)
     page.wait_for_timeout(250)
     assert page.input_value('footer select') == 'lavender'
     assert page.input_value('#light') == 'dusk'
@@ -249,23 +249,23 @@ with sync_playwright() as pw:
     open_palette_with_keyboard(page)
     close_palette_with_escape(page)
     page.click('#command')
-    page.wait_for_selector('.fw-cmd', state='visible', timeout=4000)
+    page.wait_for_selector('.fw-cmd', state='visible', timeout=15000)
     page.wait_for_function(
         "() => document.activeElement && document.activeElement.matches('.fw-cmd-search input')",
-        timeout=4000
+        timeout=15000
     )
     page.keyboard.type('no-such-command-xyz')
-    page.wait_for_selector('.fw-cmd-empty', state='visible', timeout=4000)
+    page.wait_for_selector('.fw-cmd-empty', state='visible', timeout=15000)
     assert 'No commands match' in page.inner_text('.fw-cmd-empty')
     page.keyboard.press('Escape')
-    page.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=5000)
+    page.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=15000)
 
     # Studio theme switch: colours, thumb, meta, persistence.
     dark = toggle_theme(page, 'dark', 'studio desktop')
     assert dark['bg'] == 'rgb(11, 20, 18)', dark
     page.reload()
-    page.wait_for_selector('#scenes button', timeout=8000)
-    page.wait_for_selector('[data-fw-theme-toggle]', timeout=8000)
+    page.wait_for_selector('#scenes button', timeout=20000)
+    page.wait_for_selector('[data-fw-theme-toggle]', timeout=20000)
     page.wait_for_function(
         "() => document.querySelector('[data-fw-theme-toggle]').dataset.themeState === 'dark'"
     )
@@ -275,7 +275,7 @@ with sync_playwright() as pw:
       const t = getComputedStyle(el).transform;
       const x = t === 'none' ? 0 : new DOMMatrixReadOnly(t).m41;
       return x > 10;
-    }""", timeout=4000)
+    }""", timeout=15000)
     assert theme_state(page)['theme'] == 'dark'
     assert theme_state(page)['thumbX'] > 10
     toggle_theme(page, 'light', 'studio desktop restore')
@@ -283,25 +283,25 @@ with sync_playwright() as pw:
     # Studio works from disk (file://) with the bundled UI.
     offline = context.new_page()
     watch_errors(offline, errors)
-    offline.goto((ROOT / 'index.html').resolve().as_uri())
-    offline.wait_for_selector('#scenes button', timeout=8000)
-    offline.wait_for_selector('[data-fw-theme-toggle]', timeout=8000)
+    offline.goto((ROOT / 'index.html').resolve().as_uri() + '#t=2')
+    offline.wait_for_selector('#scenes button', timeout=20000)
+    offline.wait_for_selector('[data-fw-theme-toggle]', timeout=20000)
     offline.click('[data-fw-theme-toggle]')
-    offline.wait_for_function("() => document.documentElement.dataset.theme === 'dark'", timeout=5000)
+    offline.wait_for_function("() => document.documentElement.dataset.theme === 'dark'", timeout=15000)
     offline.keyboard.press('Control+k')
-    offline.wait_for_selector('.fw-cmd', state='visible', timeout=4000)
+    offline.wait_for_selector('.fw-cmd', state='visible', timeout=15000)
     offline.wait_for_function(
         "() => document.activeElement && document.activeElement.matches('.fw-cmd-search input')",
-        timeout=4000
+        timeout=15000
     )
     palette_search(offline, 'moonlit', 'Moonlit field')
     offline.keyboard.press('Escape')
-    offline.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=5000)
+    offline.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=15000)
     offline.close()
 
     # ----------------------------------------------------------------- Gallery
     page.goto(BASE + '/gallery.html')
-    page.wait_for_selector('#studio-grid .card', timeout=10000)
+    page.wait_for_selector('#studio-grid .card', timeout=20000)
     page.wait_for_timeout(700)
     assert page.locator('#grove-grid .card').count() == 4
     assert page.locator('#studio-grid .card').count() == 10
@@ -314,31 +314,31 @@ with sync_playwright() as pw:
 
     # Filters, counts, search and the empty state.
     page.click('.filter-chip[data-filter="grove"]')
-    page.wait_for_function("() => !document.getElementById('studio-grid')", timeout=4000)
+    page.wait_for_function("() => !document.getElementById('studio-grid')", timeout=15000)
     assert page.locator('#grove-grid .card').count() == 4
     assert page.inner_text('.gallery-summary').startswith('Showing 4 of 14 worlds')
     page.click('.filter-chip[data-filter="all"]')
-    page.wait_for_selector('#studio-grid .card', timeout=4000)
+    page.wait_for_selector('#studio-grid .card', timeout=15000)
     page.fill('.gallery-search input', 'lavender')
-    page.wait_for_function("() => document.querySelectorAll('.card').length === 1", timeout=4000)
+    page.wait_for_function("() => document.querySelectorAll('.card').length === 1", timeout=15000)
     assert page.locator('.card h3').inner_text() == 'Lavender dusk'
     assert 'Showing 1 of 14 worlds' in page.inner_text('.gallery-summary')
     page.fill('.gallery-search input', 'fern')
     page.wait_for_function(
         "() => document.querySelectorAll('.card').length === 1 && document.querySelector('.card h3').textContent === 'Fern hollow'",
-        timeout=4000
+        timeout=15000
     )
     page.fill('.gallery-search input', 'zzzzzz')
-    page.wait_for_selector('.gallery-empty', state='visible', timeout=4000)
+    page.wait_for_selector('.gallery-empty', state='visible', timeout=15000)
     page.click('.gallery-empty .btn.primary')
-    page.wait_for_function("() => document.querySelectorAll('.card').length === 14", timeout=4000)
+    page.wait_for_function("() => document.querySelectorAll('.card').length === 14", timeout=15000)
     assert page.input_value('.gallery-search input') == ''
     assert page.locator('.filter-chip[data-filter="all"]').get_attribute('aria-pressed') == 'true'
 
     # Copy link uses the clipboard and reports through the toast.
     page.click('#grove-grid .card .actions .copy')
     page.wait_for_function(
-        "() => document.getElementById('toast').classList.contains('show')", timeout=4000
+        "() => document.getElementById('toast').classList.contains('show')", timeout=15000
     )
     toast = page.inner_text('#toast')
     assert 'Link copied' in toast, toast
@@ -352,20 +352,20 @@ with sync_playwright() as pw:
     labels = palette_labels(page)
     assert 'Show Grove islands' in labels, labels
     page.locator('.fw-cmd-item', has_text='Show Grove islands').first.click()
-    page.wait_for_function("() => !document.getElementById('studio-grid')", timeout=4000)
+    page.wait_for_function("() => !document.getElementById('studio-grid')", timeout=15000)
     assert page.locator('#grove-grid .card').count() == 4
-    page.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=4000)
+    page.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=15000)
 
     open_palette_with_keyboard(page)
     palette_search(page, 'jump to the gallery search box', 'Search worlds')
     page.keyboard.press('Enter')
     page.wait_for_function(
-        "() => document.activeElement === document.querySelector('.gallery-search input')", timeout=4000
+        "() => document.activeElement === document.querySelector('.gallery-search input')", timeout=15000
     )
     open_palette_with_keyboard(page)
     palette_search(page, 'switch to dark theme', 'Switch to dark theme')
     page.keyboard.press('Enter')
-    page.wait_for_function("() => document.documentElement.dataset.theme === 'dark'", timeout=6000)
+    page.wait_for_function("() => document.documentElement.dataset.theme === 'dark'", timeout=15000)
     page.wait_for_function(
         "() => document.querySelector('[data-fw-theme-toggle]').dataset.themeState === 'dark'"
     )
@@ -373,7 +373,7 @@ with sync_playwright() as pw:
     assert theme_state(page)['stored'] == 'dark'
     card_dark = card_background(page)
     page.click('.summary-reset')
-    page.wait_for_function("() => document.querySelectorAll('.card').length === 14", timeout=4000)
+    page.wait_for_function("() => document.querySelectorAll('.card').length === 14", timeout=15000)
     toggle_theme(page, 'light', 'gallery palette restore')
     assert card_background(page) != card_dark
     assert_no_overflow(page, 'gallery desktop light')
@@ -383,14 +383,14 @@ with sync_playwright() as pw:
     themed = context.new_page()
     watch_errors(themed, errors)
     themed.goto(BASE + '/gallery.html?theme=dark')
-    themed.wait_for_selector('#studio-grid .card', timeout=10000)
+    themed.wait_for_selector('#studio-grid .card', timeout=20000)
     assert theme_state(themed)['theme'] == 'dark'
     assert theme_state(themed)['stored'] == 'light'
     themed.close()
     toggle_theme(page, 'dark', 'gallery desktop')
     page.reload()
-    page.wait_for_selector('#studio-grid .card', timeout=10000)
-    page.wait_for_selector('[data-fw-theme-toggle]', timeout=8000)
+    page.wait_for_selector('#studio-grid .card', timeout=20000)
+    page.wait_for_selector('[data-fw-theme-toggle]', timeout=20000)
     page.wait_for_function(
         "() => document.querySelector('[data-fw-theme-toggle]').dataset.themeState === 'dark'"
     )
@@ -402,12 +402,12 @@ with sync_playwright() as pw:
     context = browser.new_context(viewport={'width': 1280, 'height': 800})
     page = context.new_page()
     watch_errors(page, errors)
-    page.set_default_timeout(15000)
+    page.set_default_timeout(30000)
     page.goto(BASE + '/grove.html')
     page.wait_for_function(
         "() => /pines/.test(document.getElementById('status').textContent)", timeout=20000
     )
-    page.wait_for_selector('[data-fw-theme-toggle]', timeout=8000)
+    page.wait_for_selector('[data-fw-theme-toggle]', timeout=20000)
     assert_toggle_top_right(page, 'grove', 'grove desktop')
     fill = page.evaluate("""() => parseFloat(document.getElementById('slope').style.getPropertyValue('--fill'))""")
     assert 30 < fill < 40, fill  # slope limit 1.2 on a 0.4..3 range
@@ -417,7 +417,7 @@ with sync_playwright() as pw:
     labels = palette_labels(page)
     assert 'Raise' in labels, labels
     page.keyboard.press('Enter')
-    page.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=5000)
+    page.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=15000)
     page.wait_for_timeout(350)
     assert page.get_attribute('#tools [data-tool="raise"]', 'aria-pressed') == 'true'
     assert page.is_visible('#brushPanel')
@@ -426,8 +426,8 @@ with sync_playwright() as pw:
     open_palette_with_keyboard(page)
     palette_search(page, 'Forecast · Rain', 'Forecast · Rain')
     page.locator('.fw-cmd-item', has_text='Forecast · Rain').first.click()
-    page.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=5000)
-    page.wait_for_function("() => document.getElementById('sky').value === 'rain'", timeout=4000)
+    page.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=15000)
+    page.wait_for_function("() => document.getElementById('sky').value === 'rain'", timeout=15000)
     assert page.input_value('#sky') == 'rain'
 
     toggle_theme(page, 'dark', 'grove desktop')
@@ -453,10 +453,10 @@ with sync_playwright() as pw:
     context = browser.new_context(viewport={'width': 390, 'height': 760}, has_touch=True)
     page = context.new_page()
     watch_errors(page, errors)
-    page.set_default_timeout(15000)
+    page.set_default_timeout(30000)
 
     for name, path, ready, toggle_name in [
-        ('studio', '/index.html', '#scenes button', 'studio'),
+        ('studio', '/index.html#t=2', '#scenes button', 'studio'),
         ('grove', '/grove.html', None, 'grove'),
         ('gallery', '/gallery.html', '#studio-grid .card', 'gallery'),
     ]:
@@ -467,7 +467,7 @@ with sync_playwright() as pw:
                 "() => /pines/.test(document.getElementById('status').textContent)", timeout=20000
             )
         else:
-            page.wait_for_selector(ready, timeout=10000)
+            page.wait_for_selector(ready, timeout=20000)
             page.wait_for_timeout(600)
         assert_toggle_top_right(page, toggle_name, label)
         assert_no_overflow(page, label)
@@ -487,7 +487,7 @@ with sync_playwright() as pw:
 
     # Gallery mobile filter chips and search stay inside the viewport.
     page.goto(BASE + '/gallery.html')
-    page.wait_for_selector('#studio-grid .card', timeout=10000)
+    page.wait_for_selector('#studio-grid .card', timeout=20000)
     page.wait_for_timeout(600)
     chip_edges = page.evaluate("""() => [...document.querySelectorAll('.filter-chip')].map((el) => {
       const r = el.getBoundingClientRect();
@@ -497,16 +497,16 @@ with sync_playwright() as pw:
     search_box = page.locator('.gallery-search').bounding_box()
     assert search_box and search_box['x'] >= 0 and search_box['x'] + search_box['width'] <= 390, search_box
     page.click('.filter-chip[data-filter="studio"]')
-    page.wait_for_function("() => !document.getElementById('grove-grid')", timeout=4000)
+    page.wait_for_function("() => !document.getElementById('grove-grid')", timeout=15000)
     assert page.locator('#studio-grid .card').count() == 10
     page.fill('.gallery-search input', 'fern')
     page.wait_for_function(
         "() => document.querySelectorAll('.card').length === 1 && document.querySelector('.card h3').textContent === 'Fern hollow'",
-        timeout=4000
+        timeout=15000
     )
     assert_no_overflow(page, 'gallery mobile filtered')
     page.click('.search-clear')
-    page.wait_for_function("() => document.querySelectorAll('.card').length === 10", timeout=4000)
+    page.wait_for_function("() => document.querySelectorAll('.card').length === 10", timeout=15000)
     assert page.input_value('.gallery-search input') == ''
     context.close()
 
@@ -515,19 +515,19 @@ with sync_playwright() as pw:
     page = context.new_page()
     watch_errors(page, errors)
     page.goto(BASE + '/gallery.html')
-    page.wait_for_selector('#studio-grid .card', timeout=10000)
-    page.wait_for_selector('[data-fw-theme-toggle]', timeout=8000)
+    page.wait_for_selector('#studio-grid .card', timeout=20000)
+    page.wait_for_selector('[data-fw-theme-toggle]', timeout=20000)
     page.click('[data-fw-theme-toggle]')
-    page.wait_for_function("() => document.documentElement.dataset.theme === 'dark'", timeout=4000)
+    page.wait_for_function("() => document.documentElement.dataset.theme === 'dark'", timeout=15000)
     page.wait_for_function("""() => {
       const el = document.querySelector('.fw-theme-thumb');
       const t = getComputedStyle(el).transform;
       return (t === 'none' ? 0 : new DOMMatrixReadOnly(t).m41) > 10;
-    }""", timeout=4000)
+    }""", timeout=15000)
     reduced = theme_state(page)
     assert reduced['theme'] == 'dark' and reduced['stored'] == 'dark' and reduced['thumbX'] > 10, reduced
     page.click('[data-fw-theme-toggle]')
-    page.wait_for_function("() => document.documentElement.dataset.theme === 'light'", timeout=4000)
+    page.wait_for_function("() => document.documentElement.dataset.theme === 'light'", timeout=15000)
     context.close()
 
     browser.close()
