@@ -8,12 +8,12 @@ Sculpt procedural fields and islands, grow ecosystems, add weather and tiny inha
 
 [Live Studio](https://lewodro.github.io/fieldwork/) · [Live Grove](https://lewodro.github.io/fieldwork/grove.html) · [Gallery](https://lewodro.github.io/fieldwork/gallery.html) · [Roadmap](ROADMAP.md) · [Scene spec](docs/SPEC.md) · [Engine packs](engines/README.md) · [Contributing](CONTRIBUTING.md)
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-1f4a3b?style=flat-square)](LICENSE)
-[![Runtime dependencies: 0](https://img.shields.io/badge/runtime%20dependencies-0-2c6a53?style=flat-square)](#run-locally)
-[![Build step: none](https://img.shields.io/badge/build%20step-none-e4c36d?style=flat-square)](#run-locally)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1f5a43?style=flat-square)](LICENSE)
+[![Runtime dependencies: 0](https://img.shields.io/badge/runtime%20dependencies-0-347a5d?style=flat-square)](#run-locally)
+[![Build step: none](https://img.shields.io/badge/build%20step-none-2c6a53?style=flat-square)](#run-locally)
 [![CI](https://img.shields.io/github/actions/workflow/status/lewodro/fieldwork/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/lewodro/fieldwork/actions/workflows/ci.yml)
-[![Tests: 37 passing](https://img.shields.io/badge/tests-37%20passing-1f4a3b?style=flat-square)](#testing)
-[![GitHub stars](https://img.shields.io/github/stars/lewodro/fieldwork?style=flat-square&color=e4c36d)](https://github.com/lewodro/fieldwork/stargazers)
+[![Tests: 37 passing](https://img.shields.io/badge/tests-37%20passing-1f5a43?style=flat-square)](#testing)
+[![GitHub stars](https://img.shields.io/github/stars/lewodro/fieldwork?style=flat-square&color=347a5d)](https://github.com/lewodro/fieldwork/stargazers)
 
 </div>
 
@@ -40,9 +40,19 @@ Four hand-tuned Grove island starts (fair coast, rain, storm and snow) and all t
 
 [**Open the Studio →**](https://lewodro.github.io/fieldwork/)
 
-![A sunlit meadow rendered by Fieldwork](preview.jpg)
+<p align="center">
+  <a href="https://lewodro.github.io/fieldwork/"><img src="preview.jpg" alt="A sunlit meadow rendered by Fieldwork" width="100%"></a>
+  <br>
+  <sub><strong>Morning meadow</strong> — one of ten seeded scenes, rendered live in WebGL 2 with no install and no build step.</sub>
+</p>
 
-![Fieldwork Studio demo — switching presets and bending stems](docs/demo-studio.gif)
+### See it in motion
+
+<p align="center">
+  <img src="docs/demo-studio.gif" alt="Fieldwork Studio demo — switching presets and bending stems" width="640">
+  <br>
+  <sub>Switch presets, bend the stems with your cursor and reshape the light — then export a still, a clip, a page or a mesh.</sub>
+</p>
 
 Pick one of ten scenes, shape flora, wind, terrain, water, sun and lighting, then export a wallpaper, a self-contained animated page or game-ready geometry.
 
@@ -98,7 +108,11 @@ Pick one of ten scenes, shape flora, wind, terrain, water, sun and lighting, the
 
 [**Open Grove →**](https://lewodro.github.io/fieldwork/grove.html) · [Full Grove guide](docs/GROVE.md)
 
-![Grove demo — raise, expand land, paint forest, add islanders, change weather and enter cinematic preview](docs/grove/demo-grove.gif)
+<p align="center">
+  <img src="docs/grove/demo-grove.gif" alt="Grove demo — raise, expand land, paint forest, add islanders, change weather and enter cinematic preview" width="640">
+  <br>
+  <sub>Raise hills, expand the beach, paint forest, add islanders and change the weather — sculpt an island like drawing.</sub>
+</p>
 
 Grove makes building a small world feel like drawing. A compact palette floats over the world; strokes are gentle, continuous and frame-rate independent; the island underneath has real beaches, forests, rocks, flowers, weather and little people.
 
@@ -114,6 +128,7 @@ Grove makes building a small world feel like drawing. A compact palette floats o
 | Cinematic preview | Phone layout |
 | :---: | :---: |
 | ![Grove cinematic preview](docs/grove/cinematic.png) | ![Grove on a phone](docs/grove/mobile.png) |
+| Hide the interface with **F** for a full-screen view | Touch-first controls on a 390 × 760 phone |
 
 Measured on **Apple M1, Chrome 159 (ANGLE Metal)**: 60 FPS at 1280 × 800 with 32 islanders and storm weather (~44k triangles, 58 draw calls); 60 FPS on a 390 × 760 viewport. See [docs/GROVE.md](docs/GROVE.md) for controls, format migration, export details, tests and limits.
 
