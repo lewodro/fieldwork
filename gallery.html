@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gallery · Fieldwork</title>
 <meta name="description" content="Open a living Fieldwork world in one click: Grove island templates and ten studio field presets with shareable links.">
-<meta name="theme-color" content="#f4f6f2">
+<meta name="theme-color" content="#f6f5f0">
 <meta property="og:title" content="Fieldwork Gallery — open a world in one click">
 <meta property="og:description" content="Grove islands and studio field presets, ready to open, remix, share and export to your engine.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lewodro.github.io/fieldwork/gallery.html">
 <meta property="og:image" content="https://lewodro.github.io/fieldwork/docs/grove/template-rain-ridge.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231f4a3b'/%3E%3Cpath d='M12 20v-6M12 14c-3.8 0-6-2-6.3-5.8C9.2 8.2 11.5 10 12 14Zm0-2.2c.3-3.2 2.2-5.2 5.7-5.5-.2 3.4-2.2 5.2-5.7 5.5Z' fill='none' stroke='%23f5f1e4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231c1a17'/%3E%3Cpath d='M12 20v-6M12 14c-3.8 0-6-2-6.3-5.8C9.2 8.2 11.5 10 12 14Zm0-2.2c.3-3.2 2.2-5.2 5.7-5.5-.2 3.4-2.2 5.2-5.7 5.5Z' fill='none' stroke='%23f6f5f0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
@@ -67,7 +67,7 @@ nav.site-nav a.active{background:var(--fw-accent);color:var(--fw-on-accent)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:12px;font-weight:700;padding:10px 15px;border-radius:11px;text-decoration:none!important;transition:transform .14s ease,background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease;cursor:pointer;line-height:1.2}
 .btn:hover{border-color:var(--fw-line-strong);background:var(--fw-surface-2);transform:translateY(-1px);text-decoration:none}
 .btn:active{transform:translateY(0) scale(.985)}
-.btn.primary{background:var(--forest);color:var(--fw-on-accent);border-color:var(--forest);box-shadow:0 6px 18px rgba(20,42,33,.16)}
+.btn.primary{background:var(--forest);color:var(--fw-on-accent);border-color:var(--forest);box-shadow:0 6px 18px rgba(28,26,23,.12)}
 .btn.primary:hover{background:var(--fw-accent-hover);border-color:var(--fw-accent-hover);color:var(--fw-on-accent)}
 .btn.ghost{background:transparent}
 .hero-note{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:18px;font-size:11px;color:var(--muted)}
@@ -76,7 +76,7 @@ nav.site-nav a.active{background:var(--fw-accent);color:var(--fw-on-accent)}
 .hero-art{position:relative;margin:0;border-radius:22px;overflow:hidden;border:1px solid var(--fw-glass-border);box-shadow:var(--fw-shadow-lg);transform:rotate(1.3deg);background:var(--fw-canvas);animation:fw-rise .6s .12s both}
 .hero-art::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);pointer-events:none}
 .hero-art img{width:100%;aspect-ratio:16/10;object-fit:cover}
-.hero-art figcaption{position:absolute;left:12px;bottom:12px;background:rgba(8,20,15,.58);color:#f7f3e6;font-size:10px;font-weight:600;padding:6px 10px;border-radius:999px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16)}
+.hero-art figcaption{position:absolute;left:12px;bottom:12px;background:rgba(20,18,16,.58);color:#f6f3ec;font-size:10px;font-weight:600;padding:6px 10px;border-radius:999px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16)}
 @keyframes fw-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes gallery-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
@@ -111,7 +111,7 @@ section.group{padding:24px 0 8px}
 .section-head p{margin:0;color:var(--muted);font-size:13px;max-width:68ch}
 .section-head a{font-size:12px;font-weight:700;white-space:nowrap}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.card{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 16px rgba(20,42,33,.05);transition:box-shadow .22s ease,border-color .22s ease}
+.card{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 16px rgba(28,26,23,.05);transition:box-shadow .22s ease,border-color .22s ease}
 [data-theme="dark"] .card{box-shadow:0 6px 20px rgba(0,0,0,.28)}
 .card:hover{box-shadow:var(--fw-shadow-lg);border-color:var(--fw-line-strong)}
 .card .thumb{position:relative;aspect-ratio:16/10;overflow:hidden;background:var(--fw-surface-2)}
@@ -119,7 +119,7 @@ section.group{padding:24px 0 8px}
 .card:hover .thumb img{transform:scale(1.035)}
 .card .thumb .studio-sprite{position:absolute;inset:0;background-image:url(presets.jpg);background-size:100% 1000%;background-repeat:no-repeat;transition:transform .5s cubic-bezier(.22,.8,.24,1)}
 .card:hover .thumb .studio-sprite{transform:scale(1.035)}
-.card .thumb .badge{position:absolute;top:9px;left:9px;background:rgba(8,20,15,.62);color:#f7f3e6;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:999px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14)}
+.card .thumb .badge{position:absolute;top:9px;left:9px;background:rgba(20,18,16,.62);color:#f6f3ec;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:999px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14)}
 .card .body{padding:13px 14px 14px;display:flex;flex-direction:column;gap:7px;flex:1}
 .card h3{margin:0;font:500 20px/1.1 "Instrument Serif","Instrument Serif",Georgia,"Times New Roman",serif;letter-spacing:-.01em;color:var(--ink)}
 .card p{margin:0;font-size:11.5px;line-height:1.45;color:var(--muted);flex:1}
@@ -128,7 +128,7 @@ section.group{padding:24px 0 8px}
 [data-theme="dark"] .tag{color:var(--fw-ink-2)}
 .card .actions{display:flex;gap:6px;margin-top:3px}
 .card .actions .btn{flex:1;padding:8px 9px;font-size:11px;border-radius:9px;box-shadow:none}
-.card .actions .btn.primary{box-shadow:0 4px 12px rgba(20,42,33,.14)}
+.card .actions .btn.primary{box-shadow:0 4px 12px rgba(28,26,23,.10)}
 .card .actions .copy{flex:0 0 auto;background:transparent;color:var(--muted);padding:8px 10px;gap:5px}
 .card .actions .copy svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .card .actions .copy:hover{color:var(--ink);border-color:var(--fw-line-strong);background:var(--fw-surface-2)}

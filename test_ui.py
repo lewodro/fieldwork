@@ -140,7 +140,7 @@ def toggle_theme(page, target, label):
     assert after['stored'] == target, (label, after)
     assert after['bg'] != before['bg'], (label, before, after)
     assert after['tokenBg'] != before['tokenBg'], (label, before, after)
-    assert after['meta'] == ('#0b1412' if target == 'dark' else '#f4f6f2'), (label, after)
+    assert after['meta'] == ('#141311' if target == 'dark' else '#f6f5f0'), (label, after)
     return after
 
 
@@ -262,7 +262,7 @@ with sync_playwright() as pw:
 
     # Studio theme switch: colours, thumb, meta, persistence.
     dark = toggle_theme(page, 'dark', 'studio desktop')
-    assert dark['bg'] == 'rgb(11, 20, 18)', dark
+    assert dark['bg'] == 'rgb(20, 19, 17)', dark
     page.reload()
     page.wait_for_selector('#scenes button', timeout=20000)
     page.wait_for_selector('[data-fw-theme-toggle]', timeout=20000)
@@ -432,7 +432,7 @@ with sync_playwright() as pw:
 
     toggle_theme(page, 'dark', 'grove desktop')
     dark_bg = theme_state(page)['bg']
-    assert dark_bg == 'rgb(13, 24, 22)', dark_bg
+    assert dark_bg == 'rgb(26, 24, 22)', dark_bg
 
     # Grove controls keep working in the dark theme and after reload.
     page.click('#tools [data-tool="smooth"]')
