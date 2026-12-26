@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Grove · Fieldwork</title>
 <meta name="description" content="Grove is Fieldwork's procedural island editor: sculpt beaches and hills like drawing, paint forests, add weather and tiny islanders, then export game-ready GLB and R16 terrain.">
-<meta name="theme-color" content="#f4f6f2">
+<meta name="theme-color" content="#f6f5f0">
 <meta property="og:title" content="Grove — a procedural island editor that feels like drawing">
 <meta property="og:description" content="Sculpt an island, grow forests, place little people, change the weather and export GLB, OBJ, R16 and JSON. Free, in your browser, no build step.">
 <meta property="og:type" content="website">
@@ -18,7 +18,7 @@
 <script src="fieldwork-theme.js"></script>
 <link rel="stylesheet" href="fieldwork-ui.css">
 <script defer src="fieldwork-ui.js"></script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231f4a3b'/%3E%3Cpath d='M12 20v-6M12 14c-3.8 0-6-2-6.3-5.8C9.2 8.2 11.5 10 12 14Zm0-2.2c.3-3.2 2.2-5.2 5.7-5.5-.2 3.4-2.2 5.2-5.7 5.5Z' fill='none' stroke='%23f5f1e4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231c1a17'/%3E%3Cpath d='M12 20v-6M12 14c-3.8 0-6-2-6.3-5.8C9.2 8.2 11.5 10 12 14Zm0-2.2c.3-3.2 2.2-5.2 5.7-5.5-.2 3.4-2.2 5.2-5.7 5.5Z' fill='none' stroke='%23f6f5f0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 :root{
   --ivory:var(--fw-bg);--ivory-2:var(--fw-bg-2);--panel:var(--fw-glass);--panel-solid:var(--fw-surface);
@@ -70,7 +70,7 @@ a{color:var(--forest-2)}
 .palette::-webkit-scrollbar{display:none}
 .tool-btn{width:56px;height:46px;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:transparent;border-color:transparent;border-radius:12px;color:var(--ink)}
 .tool-btn:hover{background:var(--fw-surface-2);border-color:transparent}
-.tool-btn[aria-pressed="true"]{background:var(--fw-accent);color:var(--fw-on-accent);box-shadow:0 4px 14px rgba(10,24,18,.24)}
+.tool-btn[aria-pressed="true"]{background:var(--fw-accent);color:var(--fw-on-accent);box-shadow:0 4px 14px rgba(28,26,23,.18)}
 .tool-btn[aria-pressed="true"] svg{stroke:var(--fw-on-accent)}
 .tool-label{font-size:8px;font-weight:700;letter-spacing:.01em;line-height:1;text-align:center;white-space:nowrap}
 /* Brush settings */
@@ -131,9 +131,9 @@ body.inspector-collapsed .view-controls{right:16px}
 #loading i{width:18px;height:18px;border-radius:50%;border:2px solid var(--fw-line);border-top-color:var(--fw-accent-2);animation:spin 1s linear infinite}
 #loading.is-hidden{opacity:0;visibility:hidden}
 @keyframes spin{to{transform:rotate(360deg)}}
-.cinematic-exit{position:absolute;top:16px;right:16px;z-index:40;opacity:0;visibility:hidden;pointer-events:none;background:rgba(20,42,33,.55);color:#f7f3e6;border-color:rgba(255,255,255,.25);font-size:11px;padding:8px 12px;border-radius:999px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.cinematic-exit:hover{background:rgba(20,42,33,.68);color:#fff;border-color:rgba(255,255,255,.35)}
-body.cinematic .chrome{opacity:0;visibility:hidden;pointer-events:none}
+.cinematic-exit{position:absolute;top:16px;right:16px;z-index:40;opacity:0;visibility:hidden;pointer-events:none;background:rgba(20,18,16,.55);color:#f6f3ec;border-color:rgba(255,255,255,.25);font-size:11px;padding:8px 12px;border-radius:999px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.cinematic-exit:hover{background:rgba(20,18,16,.72);color:#fff;border-color:rgba(255,255,255,.35)}
+body.cinematic .chrome{opacity:0;visibility:hidden;pointer-events:none;animation:none;transition:none}
 body.cinematic .palette,body.cinematic .settings{opacity:0;visibility:hidden;pointer-events:none}
 body.cinematic #toast{opacity:0}
 body.cinematic .cinematic-exit{opacity:1;visibility:visible;pointer-events:auto}

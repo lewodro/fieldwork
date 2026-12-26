@@ -7,10 +7,10 @@
  */
 (function () {
   var KEY = 'fieldwork.theme';
-  var DARK_COLOR = '#0b1412';
+  var DARK_COLOR = '#141311';
   var root = document.documentElement;
   var meta = document.querySelector('meta[name="theme-color"]');
-  var lightColor = (meta && meta.getAttribute('content')) || '#f4f6f2';
+  var lightColor = (meta && meta.getAttribute('content')) || '#f6f5f0';
   var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   var stored = null;
   try { stored = localStorage.getItem(KEY); } catch (error) {}
@@ -22,7 +22,7 @@
     if (query === 'dark' || query === 'light') urlTheme = query;
   } catch (error) {}
 
-  var initial = urlTheme || stored || (media && media.matches ? 'dark' : 'light');
+  var initial = urlTheme || stored || 'light';
 
   function current() {
     return root.dataset.theme === 'dark' ? 'dark' : 'light';
