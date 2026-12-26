@@ -300,7 +300,7 @@ Grove lives in [`grove/`](grove): a pure chunked heightfield and brushes (`world
 ## Roadmap and contributing
 
 - See [`ROADMAP.md`](ROADMAP.md) for Living Worlds targets (weather, forests, painting, exploration, editor/SDK) and Grove's current status.
-- Read [`AGENTS.md`](AGENTS.md) for repository invariants and verification steps, and [`CONTRIBUTING.md`](CONTRIBUTING.md) for contribution flow.
+- Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for contribution flow, compatibility rules and verification steps.
 - Ideas that would help most: Godot/Unity/Blender import fixtures, additional biome/flora packs, streamed chunks for Grove, more engine adapters, docs and example scenes.
 
 If Fieldwork saves you time or sparks an idea, **a star helps more people find it** — and issues, showcase links and pull requests are welcome.

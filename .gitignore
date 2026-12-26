@@ -4,3 +4,8 @@ __pycache__/
 node_modules/
 dist/
 *.log
+
+# Local-only working files (never commit)
+/AGENTS.md
+/docs/social/
+/local/

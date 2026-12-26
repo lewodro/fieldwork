@@ -28,6 +28,7 @@
     "grove",
     "bin",
     "docs",
+    "!docs/social",
     "examples",
     "engines",
     "world",
