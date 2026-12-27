@@ -182,27 +182,31 @@ with sync_playwright() as pw:
     assert page.inner_text('#pause') == 'Play' and state()['paused'] is True
     page.select_option('#clipLength', '2')
     page.select_option('#clipSize', '1280x720')
+    # Snapshot state from inside the page as soon as recording starts so a slow
+    # driver round trip cannot miss a short clip.
+    page.evaluate("""() => {
+      window.__clipFrames = [];
+      const c = document.getElementById('view');
+      const clip = document.getElementById('clip');
+      const postcard = document.getElementById('postcard');
+      const snap = () => {
+        const r = c.getBoundingClientRect();
+        window.__clipFrames.push({
+          w: c.width, h: c.height, rectW: Math.round(r.width), rectH: Math.round(r.height),
+          framed: c.classList.contains('is-framed'),
+          clipDisabled: clip.disabled, clipText: clip.textContent,
+          postcardDisabled: postcard.disabled,
+          pauseText: document.getElementById('pause').textContent,
+          paused: window.Grove.getState().paused
+        });
+      };
+      new MutationObserver(snap).observe(c, { attributes: true, attributeFilter: ['style', 'class', 'width', 'height'] });
+      new MutationObserver(snap).observe(clip, { attributes: true, attributeFilter: ['disabled'] });
+      new MutationObserver(snap).observe(postcard, { attributes: true, attributeFilter: ['disabled'] });
+    }""")
     try:
         with page.expect_download(timeout=180000) as download:
             page.click('#clip')
-            live = page.evaluate("""() => {
-              const c = document.getElementById('view');
-              const r = c.getBoundingClientRect();
-              return {
-                w: c.width, h: c.height, rectW: Math.round(r.width), rectH: Math.round(r.height),
-                framed: c.classList.contains('is-framed'),
-                clipDisabled: document.getElementById('clip').disabled,
-                clipText: document.getElementById('clip').textContent,
-                postcardDisabled: document.getElementById('postcard').disabled,
-                pauseText: document.getElementById('pause').textContent,
-                paused: window.Grove.getState().paused
-              };
-            }""")
-            assert live['w'] == 1280 and live['h'] == 720, live
-            assert live['framed'] and live['clipDisabled'] and live['postcardDisabled'], live
-            assert abs(live['rectW'] / live['rectH'] - 1280 / 720) < 0.02, live
-            assert live['clipText'] == 'Recording…' and live['pauseText'] == 'Pause', live
-            assert live['paused'] is False, live
     except Exception:
         print('Grove WebM clip failed; toast:', page.inner_text('#toast'))
         raise
@@ -211,6 +215,16 @@ with sync_playwright() as pw:
     assert b'webm' in clip[:64].lower()
     assert webm_size(clip) == (1280, 720), webm_size(clip)
     assert len(clip) > 15000, len(clip)
+    frames = page.evaluate('window.__clipFrames')
+    live = [frame for frame in frames if frame['w'] == 1280 and frame['h'] == 720]
+    assert live, frames
+    assert any(
+        frame['framed'] and frame['clipDisabled'] and frame['postcardDisabled']
+        and abs(frame['rectW'] / frame['rectH'] - 1280 / 720) < 0.02
+        and frame['clipText'] == 'Recording…' and frame['pauseText'] == 'Pause'
+        and frame['paused'] is False
+        for frame in live
+    ), live
     assert 'WebM' in page.inner_text('#toast')
     page.wait_for_function("!document.querySelector('#clip').disabled", timeout=30000, polling=100)
     restored = page.evaluate("""() => {

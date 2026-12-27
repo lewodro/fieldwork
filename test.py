@@ -133,24 +133,30 @@ with sync_playwright() as pw:
     }""")
     p.select_option('#clipSize', '1080x1080')
     p.select_option('#clipLength', '2')
+    # Snapshot state from inside the page as soon as recording starts: a round trip
+    # from the test driver can arrive after a short clip has already finished on a
+    # slow software renderer.
+    p.evaluate("""() => {
+      window.__clipFrames = [];
+      const c = document.querySelector('figure canvas');
+      const clip = document.querySelector('#clip');
+      const exp = document.querySelector('#export');
+      const dialog = document.querySelector('#downloads');
+      const snap = () => {
+        const r = c.getBoundingClientRect();
+        window.__clipFrames.push({
+          w: c.width, h: c.height, rectW: Math.round(r.width), rectH: Math.round(r.height),
+          framed: c.style.position === 'absolute',
+          clipDisabled: clip.disabled, exportDisabled: exp.disabled, dialogOpen: dialog.open
+        });
+      };
+      new MutationObserver(snap).observe(c, { attributes: true, attributeFilter: ['style', 'width', 'height'] });
+      new MutationObserver(snap).observe(clip, { attributes: true, attributeFilter: ['disabled'] });
+      new MutationObserver(snap).observe(exp, { attributes: true, attributeFilter: ['disabled'] });
+    }""")
     try:
         with p.expect_download(timeout=120000) as dl:
             p.click('#clip')
-            live = p.evaluate("""() => {
-              const c = document.querySelector('figure canvas');
-              const r = c.getBoundingClientRect();
-              const d = document.querySelector('#downloads');
-              return {
-                w: c.width, h: c.height, rectW: Math.round(r.width), rectH: Math.round(r.height),
-                framed: c.style.position === 'absolute',
-                clipDisabled: document.querySelector('#clip').disabled,
-                exportDisabled: document.querySelector('#export').disabled,
-                dialogOpen: d.open
-              };
-            }""")
-            assert live['w'] == 1080 and live['h'] == 1080, live
-            assert live['framed'] and abs(live['rectW'] - live['rectH']) <= 1, live
-            assert live['clipDisabled'] and live['exportDisabled'] and not live['dialogOpen'], live
     except Exception:
         print('Fixed-size clip failed; status messages:', p.evaluate('window.__clipMessages'))
         raise
@@ -158,6 +164,14 @@ with sync_playwright() as pw:
     assert fixed[:4] == b'\x1a\x45\xdf\xa3', fixed[:16]
     assert webm_size(fixed) == (1080, 1080), webm_size(fixed)
     assert len(fixed) > 15000, len(fixed)
+    frames = p.evaluate('window.__clipFrames')
+    live = [frame for frame in frames if frame['w'] == 1080 and frame['h'] == 1080]
+    assert live, frames
+    assert any(
+        frame['framed'] and abs(frame['rectW'] - frame['rectH']) <= 1
+        and frame['clipDisabled'] and frame['exportDisabled'] and not frame['dialogOpen']
+        for frame in live
+    ), live
     p.wait_for_function(
         "!document.querySelector('#clip').disabled && !document.querySelector('#export').disabled",
         polling=100,
