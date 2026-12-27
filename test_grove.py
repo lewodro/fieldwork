@@ -212,7 +212,7 @@ with sync_playwright() as pw:
     assert webm_size(clip) == (1280, 720), webm_size(clip)
     assert len(clip) > 15000, len(clip)
     assert 'WebM' in page.inner_text('#toast')
-    page.wait_for_function("!document.querySelector('#clip').disabled", timeout=15000)
+    page.wait_for_function("!document.querySelector('#clip').disabled", timeout=30000, polling=100)
     restored = page.evaluate("""() => {
       const c = document.getElementById('view');
       return {

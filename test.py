@@ -158,7 +158,10 @@ with sync_playwright() as pw:
     assert fixed[:4] == b'\x1a\x45\xdf\xa3', fixed[:16]
     assert webm_size(fixed) == (1080, 1080), webm_size(fixed)
     assert len(fixed) > 15000, len(fixed)
-    p.wait_for_function("!document.querySelector('#clip').disabled && !document.querySelector('#export').disabled")
+    p.wait_for_function(
+        "!document.querySelector('#clip').disabled && !document.querySelector('#export').disabled",
+        polling=100,
+    )
     after = p.evaluate("""() => {
       const c = document.querySelector('figure canvas');
       const r = c.getBoundingClientRect();
@@ -166,7 +169,10 @@ with sync_playwright() as pw:
         style: c.getAttribute('style') || '' };
     }""")
     assert after == {**before, 'style': ''}, (before, after)
-    assert 'WebM' in p.inner_text('#msg')
+    # The toast clears after 2.4 s, so check the recorded message log rather than
+    # the current text (software-rendered CI frames can take longer than that).
+    messages = p.evaluate('window.__clipMessages')
+    assert any('WebM' in message for message in messages), messages
     # The export dialog closes when recording starts; restore its default size.
     p.evaluate("() => { document.querySelector('#clipSize').value = ''; }")
 
