@@ -90,8 +90,9 @@ Old `grove-1` files without those fields load unchanged and their core heights a
 | **Terrain R16** | 20 m core tile | 513 × 513 unsigned little-endian samples, x = −10…10 and z = −10…10, water y = 0. Decode height as `(value − 32768) / 1024` metres. Expanded land is in JSON `chunks`, GLB and OBJ. |
 | **Pines CSV** | All pine roots | `x_m,y_m,z_m,yaw_rad,scale`; roots are on exact 0.25 m grid vertices. Broadleaf trees, birch, shrubs, rocks, grass and flowers are in GLB and JSON. |
 | **Postcard PNG** | Current view | Clean 1800 × 1200 (3:2) PNG rendered from the live camera, weather and islanders with no interface in frame. |
+| **WebM clip** | Current view or fixed size | Clean 2, 4, 8 or 12 second recording at 30 fps with no interface in frame. The inspector offers the current view, 16:9 (1280 × 720), 9:16 (720 × 1280) or 1:1 (1080 × 1080); fixed sizes show a live framing preview while recording. Recording temporarily plays paused weather and islanders, then restores them; no microphone or screen capture. |
 
-Wind, weather, water ripples and islander walking are preview/runtime effects and are not baked into static geometry. `scenes[0].extras` in GLB records the seed, weather, counts, axis conventions and static/runtime split.
+Wind, weather, water ripples and islander walking are preview/runtime effects and are not baked into static geometry. `scenes[0].extras` in GLB records the seed, weather, counts, axis conventions and static/runtime split. Postcard PNG and WebM clips are preview exports rendered from the live canvas: clips need browser `MediaRecorder` WebM support, and the recorded length can stretch on slow software renderers that drop frames.
 
 **Godot 4 helper:**
 
@@ -111,7 +112,7 @@ python3 -m http.server 8080 --directory dist/studio
 # open http://localhost:8080/grove.html
 ```
 
-Or serve the checkout directly with `node bin/fieldwork.js serve` and open http://127.0.0.1:8080/grove.html. It uses only the Three.js module already bundled with World and the local `grove-weather.js`; no CDN, account or server-side simulation is required.
+Or serve the checkout directly with `node bin/fieldwork.js serve` and open http://127.0.0.1:8080/grove.html. It uses only the Three.js module already bundled with World, the shared `fieldwork-clip.js` recorder and the local `grove-weather.js`; no CDN, account or server-side simulation is required.
 
 ## Deploy the static build
 
@@ -120,15 +121,15 @@ GitHub Pages publishes the repository root from `main`, so a push updates the St
 ## Tests, performance and limits
 
 ```sh
-npm test                                      # 37 Node tests, including 16 Grove tests
+npm test                                      # 45 Node tests, including 16 Grove and 8 clip-recorder tests
 npm run build                                 # stage dist/studio
 CHROME=/path/to/chrome .venv/bin/python -u test_grove.py
 ```
 
-Grove tests cover frame-rate and pointer-sampling independence, hardness/falloff/slope limit, repeated raise → lower → smooth stability, flatten/erode, Expand Land chunk persistence, chunk/core boundaries, clear masks, undo/redo, legacy project loading, byte-stable save/reopen, vegetation after deformation, deterministic islander navigation and relocation, and R16/CSV/OBJ/GLB consistency. The browser smoke test covers defaults, every brush, shoreline stress, save/open/save identity, weather and slider restore, people spawn/remove/clear/undo, GLB with people, postcard PNG dimensions and editor restore, inspector, cinematic mode, share links, the gallery, 390 px mobile layout and touch input. CI runs it on Chromium together with the Studio browser test.
+Grove tests cover frame-rate and pointer-sampling independence, hardness/falloff/slope limit, repeated raise → lower → smooth stability, flatten/erode, Expand Land chunk persistence, chunk/core boundaries, clear masks, undo/redo, legacy project loading, byte-stable save/reopen, vegetation after deformation, deterministic islander navigation and relocation, and R16/CSV/OBJ/GLB consistency. The shared clip-recorder tests cover MIME preference, size parsing, letterbox framing and restore, manual ~30 fps frame driving, minimum-frame and empty-recording guards, unsupported browsers and timed-capture fallback. The browser smoke test covers defaults, every brush, shoreline stress, save/open/save identity, weather and slider restore, people spawn/remove/clear/undo, GLB with people, postcard PNG dimensions and editor restore, a fixed 16:9 WebM clip with live framing, restored view and paused state, inspector, command palette, cinematic mode, share links, the gallery, 390 px mobile layout and touch input. CI runs it on Chromium together with the Studio browser test.
 
 Measured on **Apple M1, Chrome 159, ANGLE Metal**: 60 FPS at 1280 × 800 with 32 islanders and storm weather (~44k triangles, 58 draw calls), and 60 FPS at a 390 × 760 viewport on the same machine (a layout/perf check, not a phone benchmark).
 
-Limits: Grove is a heightfield (no caves, overhangs or above-sea-level water bodies); Expand Land allocates chunk memory as you paint and chunks are not unloaded yet; islanders are capped at 220 and exported as static poses; R16 and the Godot helper cover the 20 m core tile; OBJ omits grass and wildflowers.
+Limits: Grove is a heightfield (no caves, overhangs or above-sea-level water bodies); Expand Land allocates chunk memory as you paint and chunks are not unloaded yet; islanders are capped at 220 and exported as static poses; R16 and the Godot helper cover the 20 m core tile; OBJ omits grass and wildflowers; WebM clips depend on browser `MediaRecorder` WebM support and record for up to 12 seconds.
 
 ![Cinematic preview](grove/cinematic.png)

@@ -240,7 +240,8 @@ function buildCommands(page, theme, reduced) {
       ['grove-obj', 'Download static OBJ', 'Terrain, water and major vegetation', 'export', 'export download obj model', '#obj'],
       ['grove-r16', 'Download terrain R16', '513 × 513 16-bit heightmap', 'image', 'export heightmap r16 terrain', '#r16'],
       ['grove-csv', 'Download pines CSV', 'Exact grid roots for every pine', 'export', 'export csv pines data', '#csv'],
-      ['grove-postcard', 'Capture postcard PNG', 'Clean 1800 × 1200 image of the view', 'image', 'postcard png screenshot image capture', '#postcard']
+      ['grove-postcard', 'Capture postcard PNG', 'Clean 1800 × 1200 image of the view', 'image', 'postcard png screenshot image capture', '#postcard'],
+      ['grove-clip', 'Record WebM clip', 'Clean 2–12 s clip of the living island', 'camera', 'record webm video clip capture export', '#clip']
     ];
     exports.forEach(([id, label, hint, icon, keywords, selector]) => {
       if (usable(selector)) add({ id, group: 'Export', label, hint, glyph: <Icon name={icon} />, keywords, run: () => click(selector) });

@@ -430,6 +430,11 @@ with sync_playwright() as pw:
     page.wait_for_function("() => document.getElementById('sky').value === 'rain'", timeout=15000)
     assert page.input_value('#sky') == 'rain'
 
+    open_palette_with_keyboard(page)
+    palette_search(page, 'Record WebM clip', 'Record WebM clip')
+    assert 'Record WebM clip' in palette_labels(page)
+    close_palette_with_escape(page)
+
     toggle_theme(page, 'dark', 'grove desktop')
     dark_bg = theme_state(page)['bg']
     assert dark_bg == 'rgb(26, 24, 22)', dark_bg

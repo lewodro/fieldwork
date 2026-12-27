@@ -16,6 +16,8 @@ const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const TAU = Math.PI * 2;
 const mobile = matchMedia('(max-width: 760px)').matches;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const Clip = window.FieldworkClip;
+const clipRecorder = Clip.createRecorder();
 
 /* -------------------------------------------------------------------------- */
 /* Renderer, scene, camera                                                     */
@@ -82,7 +84,9 @@ function dampCamera(dt) {
   updateCameraTransform();
 }
 
+let clipFrame = null;
 function resize() {
+  if (clipFrame) return;
   const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / Math.max(1, h);
@@ -1559,7 +1563,7 @@ function download(filename, data, mime) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
 function dataUrlToBlob(dataUrl) {
@@ -1573,6 +1577,7 @@ function dataUrlToBlob(dataUrl) {
 
 /* Render a clean 3:2 postcard straight from the canvas at 1800 × 1200. */
 function capturePostcard() {
+  if (clipRecorder.recording) return;
   if (activeStroke) finishStroke();
   const width = 1800, height = 1200;
   const prevPixelRatio = renderer.getPixelRatio();
@@ -1600,6 +1605,76 @@ function capturePostcard() {
   }
 }
 $('postcard').addEventListener('click', capturePostcard);
+
+/* Record a clean WebM clip at 30 fps; fixed sizes letterbox the canvas while recording. */
+function applyClipSize([width, height]) {
+  const prevPixelRatio = renderer.getPixelRatio();
+  clipFrame = {
+    prevPixelRatio,
+    restore: Clip.frameCanvas(canvas, width, height, innerWidth, innerHeight)
+  };
+  canvas.classList.add('is-framed');
+  renderer.setPixelRatio(1);
+  renderer.setSize(width, height, false);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+}
+
+function releaseClipSize() {
+  if (!clipFrame) return;
+  const { prevPixelRatio, restore } = clipFrame;
+  clipFrame = null;
+  restore();
+  canvas.classList.remove('is-framed');
+  renderer.setPixelRatio(prevPixelRatio);
+  resize();
+  renderer.shadowMap.needsUpdate = true;
+}
+
+function recordClip() {
+  if (clipRecorder.recording) return;
+  if (!Clip.isSupported(canvas)) {
+    toast('Video recording is not supported in this browser');
+    return;
+  }
+  if (activeStroke) finishStroke();
+  const seconds = Math.max(1, Math.min(30, Number($('clipLength').value) || 4));
+  const size = Clip.parseSize($('clipSize').value);
+  const button = $('clip'), postcard = $('postcard');
+  const wasPaused = paused;
+  button.disabled = true;
+  button.textContent = 'Recording…';
+  postcard.disabled = true;
+  previewGroup.visible = false;
+  if (size) applyClipSize(size);
+  if (wasPaused) { paused = false; syncPauseUI(); }
+  renderer.shadowMap.needsUpdate = true;
+  // Paint the first frame at the recording size with no brush ring before capture starts.
+  renderer.render(scene, camera);
+  const settle = () => {
+    releaseClipSize();
+    button.disabled = false;
+    button.textContent = 'Record WebM clip';
+    postcard.disabled = false;
+    if (paused !== wasPaused) { paused = wasPaused; syncPauseUI(); }
+  };
+  const started = clipRecorder.start({
+    canvas, seconds,
+    onDone(blob) {
+      settle();
+      if (!blob) { toast('Could not record this clip'); return; }
+      download('grove-' + world.seed + '-clip.webm', blob, blob.type || 'video/webm');
+      toast('WebM clip saved');
+    }
+  });
+  if (!started) {
+    settle();
+    toast('Video recording is not supported in this browser');
+    return;
+  }
+  toast('Recording ' + seconds + 's clip…');
+}
+$('clip').addEventListener('click', recordClip);
 
 /* Keyboard */
 window.addEventListener('keydown', e => {
@@ -1705,7 +1780,7 @@ function frame(nowMs) {
   if (growthActive.length) updateGrowth(now);
 
   // Brush preview follows terrain contours or the water surface.
-  if (!cinematic && tool !== 'orbit' && (activeStroke || pointer.inside)) {
+  if (!cinematic && !clipRecorder.recording && tool !== 'orbit' && (activeStroke || pointer.inside)) {
     const t = activeStroke
       ? (activeStroke.currentTarget || activeStroke.lastTarget)
       : pickAt(pointer.x, pointer.y, null, tool);
@@ -1736,6 +1811,7 @@ function frame(nowMs) {
   if (sim.count() && !paused && frameStamp % (mobile ? 4 : 3) === 0) renderer.shadowMap.needsUpdate = true;
 
   renderer.render(scene, camera);
+  clipRecorder.drive(nowMs);
   if (!started) {
     started = true;
     requestAnimationFrame(() => $('loading').classList.add('is-hidden'));

@@ -5,6 +5,44 @@ import os
 import struct
 from tempfile import TemporaryDirectory
 
+
+def ebml_vint(data, pos, keep_marker):
+    first = data[pos]
+    length, mask = 1, 0x80
+    while length <= 8 and not first & mask:
+        length += 1
+        mask >>= 1
+    if length > 8:
+        raise ValueError('bad EBML vint')
+    value = first if keep_marker else first & (mask - 1)
+    for i in range(1, length):
+        value = (value << 8) | data[pos + i]
+    return value, pos + length
+
+
+def webm_size(data):
+    """Read PixelWidth / PixelHeight from a WebM header (EBML walk)."""
+    masters = {0x18538067, 0x1654AE6B, 0xAE, 0xE0}
+    found = {}
+
+    def walk(start, end):
+        pos = start
+        while pos < end:
+            eid, pos = ebml_vint(data, pos, True)
+            length, pos = ebml_vint(data, pos, False)
+            body_end = end if length is None else min(end, pos + length)
+            if eid in masters:
+                walk(pos, body_end)
+            elif eid in (0xB0, 0xBA) and body_end - pos <= 8:
+                found['width' if eid == 0xB0 else 'height'] = int.from_bytes(data[pos:body_end], 'big')
+            if length is None:
+                break
+            pos = body_end
+
+    walk(0, len(data))
+    return found.get('width'), found.get('height')
+
+
 with sync_playwright() as pw:
     b = pw.chromium.launch(
         executable_path=os.getenv('CHROME'),
@@ -84,6 +122,53 @@ with sync_playwright() as pw:
     assert len(clip) > 15000, len(clip)
     assert 'WebM' in p.inner_text('#msg')
     p.wait_for_function("!document.querySelector('#clip').disabled")
+
+    # Fixed-size clips letterbox the canvas while recording, encode the chosen size
+    # and restore the view, export dialog controls and playback state afterward.
+    p.click('#export')
+    before = p.evaluate("""() => {
+      const c = document.querySelector('figure canvas');
+      const r = c.getBoundingClientRect();
+      return { w: c.width, h: c.height, rectW: Math.round(r.width), rectH: Math.round(r.height) };
+    }""")
+    p.select_option('#clipSize', '1080x1080')
+    p.select_option('#clipLength', '2')
+    try:
+        with p.expect_download(timeout=120000) as dl:
+            p.click('#clip')
+            live = p.evaluate("""() => {
+              const c = document.querySelector('figure canvas');
+              const r = c.getBoundingClientRect();
+              const d = document.querySelector('#downloads');
+              return {
+                w: c.width, h: c.height, rectW: Math.round(r.width), rectH: Math.round(r.height),
+                framed: c.style.position === 'absolute',
+                clipDisabled: document.querySelector('#clip').disabled,
+                exportDisabled: document.querySelector('#export').disabled,
+                dialogOpen: d.open
+              };
+            }""")
+            assert live['w'] == 1080 and live['h'] == 1080, live
+            assert live['framed'] and abs(live['rectW'] - live['rectH']) <= 1, live
+            assert live['clipDisabled'] and live['exportDisabled'] and not live['dialogOpen'], live
+    except Exception:
+        print('Fixed-size clip failed; status messages:', p.evaluate('window.__clipMessages'))
+        raise
+    fixed = Path(dl.value.path()).read_bytes()
+    assert fixed[:4] == b'\x1a\x45\xdf\xa3', fixed[:16]
+    assert webm_size(fixed) == (1080, 1080), webm_size(fixed)
+    assert len(fixed) > 15000, len(fixed)
+    p.wait_for_function("!document.querySelector('#clip').disabled && !document.querySelector('#export').disabled")
+    after = p.evaluate("""() => {
+      const c = document.querySelector('figure canvas');
+      const r = c.getBoundingClientRect();
+      return { w: c.width, h: c.height, rectW: Math.round(r.width), rectH: Math.round(r.height),
+        style: c.getAttribute('style') || '' };
+    }""")
+    assert after == {**before, 'style': ''}, (before, after)
+    assert 'WebM' in p.inner_text('#msg')
+    # The export dialog closes when recording starts; restore its default size.
+    p.evaluate("() => { document.querySelector('#clipSize').value = ''; }")
 
     # Save, reset and restore.
     for action in ['[data-scene="2"]', '#save', '#reset', '#restore']:

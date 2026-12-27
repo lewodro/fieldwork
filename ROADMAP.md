@@ -18,7 +18,7 @@ Grove is the living test bed for the roadmap. The 2.4 painting foundation is now
 - **Living ecosystems (2.3)**: seed-deterministic mixed pines, deciduous trees, birch, bushes, rocks, tall grass, wildflowers and sandy beaches with slope/water exclusion, growth animation and wind.
 - **People**: original low-poly islanders with click/drag placement, density, remove mode, clear, optional initial population, procedural walk/idle/rest/social states, terrain following, water/obstacle avoidance, separation, relocation on terrain edits and project persistence.
 - **Weather (2.2)**: AllWeatherJS presets and wind bearing drive vegetation, water, lighting and precipitation.
-- **Editor and export**: floating tool palette, contextual brush settings, collapsible inspector, cinematic preview, keyboard shortcuts, responsive mobile layout; `grove-1` project JSON (core arrays preserved), R16 core tile, Pines CSV, static OBJ and complete static GLB with optional people. Metadata distinguishes static geometry from runtime animation/simulation.
+- **Editor and export**: floating tool palette, contextual brush settings, collapsible inspector, cinematic preview, keyboard shortcuts, responsive mobile layout; `grove-1` project JSON (core arrays preserved), R16 core tile, Pines CSV, static OBJ and complete static GLB with optional people; clean postcard PNG and 2–12 s WebM clips at the current view or fixed 16:9, 9:16 and 1:1 sizes. Metadata distinguishes static geometry from runtime animation/simulation.
 
 The Godot 4 helper checks pine roots against the 20 m core heightmap; expanded worlds export their full geometry in GLB/OBJ and their chunk data in JSON.
 

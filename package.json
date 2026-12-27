@@ -18,6 +18,7 @@
     "fieldwork-core.js",
     "fieldwork-core.mjs",
     "meadow.js",
+    "fieldwork-clip.js",
     "grove.html",
     "grove.js",
     "gallery.html",
@@ -39,7 +40,7 @@
   "scripts": {
     "build": "node build-pages.cjs",
     "build:ui": "node ui/build.mjs",
-    "test": "node --test test/core.test.mjs test/engines.test.mjs test/grove.test.mjs world/test/server.test.mjs",
+    "test": "node --test test/core.test.mjs test/engines.test.mjs test/grove.test.mjs test/clip.test.mjs world/test/server.test.mjs",
     "test:core": "node --test test/core.test.mjs",
     "test:engines": "node --test test/engines.test.mjs",
     "test:grove": "node --test test/grove.test.mjs",

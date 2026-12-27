@@ -114,6 +114,11 @@ body.inspector-collapsed .settings{right:16px}
 .export-grid .chip.primary{background:var(--fw-accent);color:var(--fw-on-accent);border-color:var(--fw-accent)}
 .export-grid .chip.primary:hover{background:var(--fw-accent-hover);border-color:var(--fw-accent-hover)}
 .export-grid .chip:hover{border-color:var(--fw-line-strong);background:var(--fw-surface-2)}
+.clip-options{display:grid;grid-template-columns:1fr 1.15fr;gap:8px;margin:0 0 8px}
+.clip-options label{display:grid;gap:4px;font-size:11px;font-weight:600;color:var(--muted)}
+.clip-options select{width:100%;padding:6px 7px;font-size:11px;border-radius:8px}
+#clip{font-size:11px;padding:8px 6px}
+#view.is-framed{box-shadow:0 0 0 100vmax rgba(16,15,13,.52);z-index:0}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:var(--fw-surface-2);padding:1px 4px;border-radius:4px}
 .credits{padding-bottom:18px}
 /* View controls */
@@ -266,6 +271,12 @@ body.cinematic #view:active{cursor:grabbing}
       <button id="csv" class="chip soft" type="button">Pines CSV</button>
       <button id="postcard" class="chip soft wide" type="button" title="Download a clean 1800 × 1200 PNG of the current view">Postcard PNG · 1800 × 1200</button>
     </div>
+    <div class="clip-options">
+      <label><span>Clip length</span><select id="clipLength"><option value="2">2 seconds</option><option value="4" selected>4 seconds</option><option value="8">8 seconds</option><option value="12">12 seconds</option></select></label>
+      <label><span>Clip size</span><select id="clipSize"><option value="">Current view</option><option value="1280x720">16:9 · 720p</option><option value="720x1280">9:16 · 720p</option><option value="1080x1080">1:1 · 1080</option></select></label>
+    </div>
+    <button id="clip" class="chip soft wide" type="button" title="Record a clean WebM clip of the current view">Record WebM clip</button>
+    <p class="note">Clips record the canvas at 30 fps with no interface in frame. 16:9 records at 1280 × 720, 9:16 at 720 × 1280 and 1:1 at 1080 × 1080 with a live framing preview. Recording plays the weather and islanders; no microphone or screen is captured.</p>
     <label class="check"><input id="includePeople" type="checkbox" checked><span>Include islanders in GLB / OBJ</span></label>
     <p class="note">GLB carries terrain, water and full static vegetation. OBJ carries terrain, water and major vegetation. R16 stays a 513² core tile: 20 m square, 64 m range from −32 m, scale <code>(value − 32768) / 1024</code>. Wind, weather, ripples and walking are preview / runtime effects.</p>
   </section>
@@ -280,7 +291,7 @@ body.cinematic #view:active{cursor:grabbing}
 <div id="loading"><span><i></i>Growing the island…</span></div>
 <div id="fw-cmd-root"></div>
 
-<script src="fieldwork-core.js"></script><script src="grove-weather.js"></script>
+<script src="fieldwork-clip.js"></script><script src="fieldwork-core.js"></script><script src="grove-weather.js"></script>
 <script>
 if(location.protocol==='file:') {
   document.querySelector('#status').textContent='Use the hosted Grove preview or run node bin/fieldwork.js serve';
