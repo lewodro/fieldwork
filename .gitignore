@@ -6,6 +6,7 @@ dist/
 *.log
 
 # Local-only working files (never commit)
-/AGENTS.md
+AGENTS.md
 /docs/social/
+/docs/X-BRIEF.md
 /local/
