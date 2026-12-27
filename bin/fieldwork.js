@@ -11,7 +11,7 @@ const http = require('node:http');
 const core = require('../fieldwork-core.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const FORMATS = ['gltf', 'glb', 'obj', 'ply', 'json', 'wind', 'html'];
+const FORMATS = ['instances', 'gltf', 'glb', 'obj', 'ply', 'json', 'wind', 'html'];
 
 // Runtime integration packs, copied by `fieldwork pack <engine>`.
 const ENGINES = {
@@ -118,7 +118,7 @@ function commandBuild(flags) {
   const formats = parseFormats(flags.format);
   const out = path.resolve(String(flags.out || 'dist'));
   const frames = Number(flags.frames || 0);
-  const baked = core.bakeScene(scene, {
+  const options = {
     blades: flags.blades,
     segments: flags.segments,
     aspect: flags.aspect,
@@ -126,12 +126,17 @@ function commandBuild(flags) {
     frames,
     fps: flags.fps,
     duration: flags.duration,
-    ground: !flags['no-ground']
-  });
+    ground: !flags['no-ground'], tileSize: flags['tile-size']
+  };
   const slug = core.slugify(flags.name || scene.name);
 
   console.log('Fieldwork ' + core.VERSION + ' — ' + scene.name);
-  console.log('  flora ' + scene.flora + ' · seed ' + scene.seed + ' · ' + baked.meta.blades + ' blades · '
+  if (formats.includes('instances')) {
+    write(path.join(out, slug + '.instances.glb'), core.buildInstancedGLB(scene, options));
+  }
+  const baked = formats.some(f => ['glb', 'gltf', 'obj', 'ply'].includes(f))
+    ? core.bakeScene(scene, options) : null;
+  if (baked) console.log('  flora ' + scene.flora + ' · seed ' + scene.seed + ' · ' + baked.meta.blades + ' blades · '
     + baked.meta.vertices + ' vertices · ' + Math.round(baked.meta.triangles) + ' triangles'
     + (baked.meta.frames ? ' · ' + baked.meta.frames + ' frames' : ''));
 
@@ -333,7 +338,8 @@ Usage
 
 Build options
   --out <dir>          Output directory (default: dist)
-  --format <list>      gltf,glb,obj,ply,json,wind,html or all (default: gltf,glb,obj,ply,json,wind)
+  --tile-size <m>      Instance tile width, 2-32 metres (default: 8)
+  --format <list>      instances,gltf,glb,obj,ply,json,wind,html or all (default: gltf,glb,obj,ply,json,wind)
   --blades <n>         Blade count (default: 12000, or 2000 with --frames)
   --segments <n>       Blade segments, 1-8 (default: 4)
   --aspect <n>         Composition aspect (default: 1.7778)
