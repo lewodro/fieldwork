@@ -130,6 +130,6 @@ Grove tests cover frame-rate and pointer-sampling independence, hardness/falloff
 
 Measured on **Apple M1, Chrome 159, ANGLE Metal**: 60 FPS at 1280 × 800 with 32 islanders and storm weather (~44k triangles, 58 draw calls), and 60 FPS at a 390 × 760 viewport on the same machine (a layout/perf check, not a phone benchmark).
 
-Limits: Grove is a heightfield (no caves, overhangs or above-sea-level water bodies); Expand Land allocates chunk memory as you paint and chunks are not unloaded yet; islanders are capped at 220 and exported as static poses; R16 and the Godot helper cover the 20 m core tile; OBJ omits grass and wildflowers; WebM clips depend on browser `MediaRecorder` WebM support and record for up to 12 seconds.
+Limits: Grove is a heightfield (no caves, overhangs or above-sea-level water bodies); Expand Land allocates chunk memory as you paint and chunks are not unloaded yet; islanders are capped at 220 and exported as static poses; R16 and the Godot helper cover the 20 m core tile; OBJ omits grass and wildflowers; WebM clips depend on browser `MediaRecorder` WebM support, record for up to 12 seconds and are silent; Grove currently ships one temperate green biome, with selectable biome palettes (autumn, sakura, alpine, tropical and more) planned as the next roadmap milestone in [ROADMAP.md](../ROADMAP.md#next-targets).
 
 ![Cinematic preview](grove/cinematic.png)

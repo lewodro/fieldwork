@@ -4,9 +4,9 @@
 
 ### Paint living 3D worlds in your browser. Take them anywhere.
 
-Sculpt procedural fields and islands, grow ecosystems, add weather and tiny inhabitants — then export real 3D assets for **Godot, Unity, Unreal, Blender, three.js** or the web. No account, no install, no build step.
+Sculpt procedural fields and islands, grow ecosystems, add weather and tiny inhabitants — then export real 3D assets for **Godot, Unity, Unreal, Blender, three.js** or the web. Free, open source, zero install, no build step.
 
-[Live Studio](https://lewodro.github.io/fieldwork/) · [Live Grove](https://lewodro.github.io/fieldwork/grove.html) · [Gallery](https://lewodro.github.io/fieldwork/gallery.html) · [Roadmap](ROADMAP.md) · [Scene spec](docs/SPEC.md) · [Engine packs](engines/README.md) · [Contributing](CONTRIBUTING.md)
+[Live Studio](https://lewodro.github.io/fieldwork/) · [Live Grove](https://lewodro.github.io/fieldwork/grove.html) · [Gallery](https://lewodro.github.io/fieldwork/gallery.html) · [Export guide](docs/GROVE.md#engine-exports) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-1f5a43?style=flat-square)](LICENSE)
 [![Runtime dependencies: 0](https://img.shields.io/badge/runtime%20dependencies-0-347a5d?style=flat-square)](#run-locally)
@@ -22,13 +22,43 @@ Sculpt procedural fields and islands, grow ecosystems, add weather and tiny inha
 | [![Fieldwork Studio](preview.jpg)](https://lewodro.github.io/fieldwork/) | [![Grove island editor](docs/grove/editor-desktop.png)](https://lewodro.github.io/fieldwork/grove.html) |
 | Moving procedural fields for wallpapers, web backgrounds and engine assets | Procedural island editor: sculpt, grow forests, add islanders, weather and export |
 
+## Start here
+
+| I want to… | Open | What you get |
+| --- | --- | --- |
+| Paint a moving field and export assets | [**Studio →**](https://lewodro.github.io/fieldwork/) | Ten seeded scenes, live sliders, PNG / WebM / HTML / glTF / GLB / R16 exports |
+| Sculpt an island, add islanders and record a clip | [**Grove →**](https://lewodro.github.io/fieldwork/grove.html) | Ten brushes, endless land, weather, islanders, GLB / OBJ / R16 / CSV / PNG / WebM |
+| Browse ready-made worlds | [**Gallery →**](https://lewodro.github.io/fieldwork/gallery.html) | Four Grove island starts and ten Studio scenes as live shareable links |
+| Bake assets from the terminal | [**CLI →**](#command-line) | glTF, GLB, OBJ, PLY, standalone HTML, JSON and wind data without a browser |
+| Embed the renderer or core | [**Developer API →**](#developer-api) | `window.meadow(canvas)` and `Fieldwork` exports with zero dependencies |
+| Take the wind into my engine | [**Engine packs →**](engines/README.md) | Native runtime packs for Godot 4, Unity, Unreal, three.js and Blender |
+
+**Sections:** [What's new](#whats-new) · [Why Fieldwork](#why-fieldwork) · [Architecture](#how-it-fits-together) · [Gallery](#gallery--open-a-world-in-one-click) · [Studio](#fieldwork-studio) · [Grove](#grove--procedural-island-editor) · [World](#fieldwork-world--a-shared-online-meadow) · [Run locally](#run-locally) · [CLI](#command-line) · [Engine packs](#same-physics-in-any-engine-or-language) · [API](#developer-api) · [Testing](#testing) · [Limits](#limits-and-notes)
+
+## What's new
+
+- **Clean WebM clips in Studio and Grove** — record 2–12 seconds at 30 fps with no interface in frame. Pick the current view or a fixed 16:9, 9:16 or 1:1 size with a live framing preview; Studio and Grove share the zero-dependency [`fieldwork-clip.js`](fieldwork-clip.js) recorder.
+- **Redesigned Studio + shared theme slider** — bright ivory by default, ink-dark on demand, persisted across Studio, Grove and Gallery, with a ⌘K command palette and command-palette export entries.
+- **Verified in CI** — 45 Node tests plus Studio, Grove and shared-UI browser smoke tests, including checks of the encoded WebM width and height. CI also verifies the committed UI bundle is in sync.
+- **Next up: biomes** — selectable Grove biome palettes beyond the default green island land in the next Living Worlds update. See [Roadmap →](ROADMAP.md#next-targets).
+
 ## Why Fieldwork?
 
 - **It feels like drawing.** Direct manipulation, gentle time-based brushes, contour-following previews, live weather and a clean cinematic view. No modal dialogs or a wall of settings.
 - **Zero install, zero build step, zero runtime dependencies.** Just static files and native ES modules. Open it on GitHub Pages, drop it into any site, or run it from a folder.
 - **Real engine output, not a toy screenshot.** Export GLB/glTF, OBJ, PLY, R16 heightmaps, vegetation CSV, wind data and scene JSON — with runtime packs for Godot, Unity, Unreal, three.js and Blender so the wind keeps moving in your engine.
 - **Deterministic and hackable.** Seeded terrain and flora, documented physics, a dependency-free core, a CLI, and tests that compare the browser, exporters and game engines.
-- **Three projects in one repo.** [Fieldwork Studio](#fieldwork-studio), [Grove](#grove--procedural-island-editor) and [Fieldwork World](#fieldwork-world--a-shared-online-meadow).
+- **Four surfaces, one core.** [Studio](#fieldwork-studio), [Grove](#grove--procedural-island-editor), [Gallery](#gallery--open-a-world-in-one-click) and [World](#fieldwork-world--a-shared-online-meadow) all build on the same small runtime — and every editor tab is also a library.
+
+## How it fits together
+
+<p align="center">
+  <img src="docs/architecture.svg" alt="Fieldwork architecture: Studio, Grove, Gallery and World share one zero-dependency runtime that feeds the CLI exporters and engine runtime packs" width="100%">
+  <br>
+  <sub>One zero-dependency runtime powers Studio, Grove, Gallery and World — and feeds the CLI and engine packs.</sub>
+</p>
+
+The browser apps are static files with no bundler at runtime. `fieldwork-core.js` owns the scene schema, physics and exporters; `meadow.js` is the WebGL 2 field renderer; `fieldwork-clip.js` records WebM clips; `fieldwork-theme.js` and the committed `fieldwork-ui.js` bundle provide the shared theme slider and command palette. Grove's island modules live in [`grove/`](grove) and reuse the Three.js build vendored for World.
 
 ## Gallery — open a world in one click
 
@@ -36,25 +66,22 @@ Sculpt procedural fields and islands, grow ecosystems, add weather and tiny inha
 
 Four hand-tuned Grove island starts (fair coast, rain, storm and snow) and all ten Studio presets live on one page as shareable links. Every card opens the editor with its seed, weather, wind, brush settings and optional island population already applied; **Copy link** gives you a URL to share. Make something great and send it in — the best worlds will be featured in the gallery.
 
+<p align="center">
+  <a href="https://lewodro.github.io/fieldwork/gallery.html"><img src="docs/gallery.png" alt="Fieldwork Gallery — filter, search and open Grove islands or Studio scenes" width="100%"></a>
+  <br>
+  <sub>Filter and search 14 live worlds, then open one in the editor or copy a shareable link.</sub>
+</p>
+
 ## Fieldwork Studio
 
-[**Open the Studio →**](https://lewodro.github.io/fieldwork/)
-
-<p align="center">
-  <a href="https://lewodro.github.io/fieldwork/"><img src="preview.jpg" alt="A sunlit meadow rendered by Fieldwork" width="100%"></a>
-  <br>
-  <sub><strong>Morning meadow</strong> — one of ten seeded scenes, rendered live in WebGL 2 with no install and no build step.</sub>
-</p>
-
-### See it in motion
-
-<p align="center">
-  <img src="docs/demo-studio.gif" alt="Fieldwork Studio demo — switching presets and bending stems" width="640">
-  <br>
-  <sub>Switch presets, bend the stems with your cursor and reshape the light — then export a still, a clip, a page or a mesh.</sub>
-</p>
+[**Open the Studio →**](https://lewodro.github.io/fieldwork/) · [Scene spec](docs/SPEC.md)
 
 Pick one of ten scenes, shape flora, wind, terrain, water, sun and lighting, then export a wallpaper, a self-contained animated page or game-ready geometry.
+
+| Current Studio | See it in motion |
+| :---: | :---: |
+| [![Fieldwork Studio editor](docs/studio/editor.png)](https://lewodro.github.io/fieldwork/) | ![Fieldwork Studio demo — switching presets and bending stems](docs/demo-studio.gif) |
+| The redesigned ivory-light editor: presets, terrain design, export and theme slider | Switch presets, bend the stems with your cursor and reshape the light |
 
 1. Pick a scene below, or press **Shuffle** to grow a new landscape from the same settings.
 2. Shape the field with live controls: **Flora**, **Wind**, **Density**, **Height**, **Hills**, **Roughness**, **Sun height**, **Water**, **Waterfall** and **Light** (morning, noon, golden hour, dawn, dusk, night, storm). Drag across the field to bend stems.
@@ -79,6 +106,7 @@ Pick one of ten scenes, shape flora, wind, terrain, water, sun and lighting, the
 - **Brush wakes** — sweep the preview to send waves through the stems and ripples across the pond.
 - **Game assets** — clear-cut glTF/GLB/OBJ/PLY plus an R16 terrain heightmap with documented scale and axis order.
 - **Clips** — record a 2–12 second WebM straight from the canvas at 30 fps, with no interface in frame. Pick the current view or a fixed 16:9 (1920 × 1080), 9:16 (1080 × 1920) or 1:1 (1080 × 1080) frame with a live framing preview.
+- **Theme + palette** — light/dark toggle top-right, persisted in `localStorage` and controllable with `?theme=dark|light`; ⌘K / Ctrl+K opens the command palette.
 - **Offline-friendly** — without WebGL 2 the studio keeps terrain design, the contour map and asset downloads available behind a static preview.
 
 ### What you can export
@@ -125,6 +153,13 @@ Grove makes building a small world feel like drawing. A compact palette floats o
 - **Postcard PNG and WebM clips:** download the current view as a clean 1800 × 1200 PNG, or record a 2–12 second 30 fps WebM at the current view, 16:9, 9:16 or 1:1 with a live framing preview — no interface in frame, using the live camera and weather.
 - **Engine-ready:** save `grove-1` JSON (old projects load unchanged), export the 20 m core R16 tile, pine CSV, static OBJ or a complete static **GLB** with terrain, water, all vegetation and optional islanders. `scenes[0].extras` separates static geometry from runtime effects.
 
+| Clip recorder | Islanders and rain |
+| :---: | :---: |
+| ![Grove clip recorder — 9:16 live framing preview while recording a WebM clip](docs/grove/editor-clip.png) | ![Grove island with 24 islanders in the rain](docs/grove/editor-people.png) |
+| Pick 2–12 s, current view or 16:9 / 9:16 / 1:1, then record with no interface in frame | Click or drag to place tiny islanders; weather and wind react across the whole island |
+
+> **Next update — biomes.** Grove currently grows one temperate green island. The next Living Worlds milestone adds selectable biome palettes beyond grass — autumn, sakura, alpine and more — driving ground colour, flora mix, rock and sand tints and weather mood while keeping `grove-1` saves compatible. The scope is tracked in [ROADMAP.md](ROADMAP.md#next-targets).
+
 | Cinematic preview | Phone layout |
 | :---: | :---: |
 | ![Grove cinematic preview](docs/grove/cinematic.png) | ![Grove on a phone](docs/grove/mobile.png) |
@@ -153,6 +188,7 @@ cd fieldwork
 node bin/fieldwork.js serve --port 8080
 # Studio  http://localhost:8080/
 # Grove   http://localhost:8080/grove.html
+# Gallery http://localhost:8080/gallery.html
 ```
 
 For the static production build:
@@ -274,16 +310,17 @@ npm test                          # 45 Node tests: core/CLI/exporters, engine pa
 npm run test:core                 # core/CLI/exporter tests only
 npm run test:grove                # Grove terrain, ecosystem, people and export tests only
 npm run test:world                # world presence/chat tests only
-npm run build                     # stage dist/studio (Studio + Grove)
+npm run build                     # stage dist/studio (Studio + Grove + Gallery)
 python3 -m pip install playwright && python3 -m playwright install chromium
 CHROME=/path/to/chrome .venv/bin/python -u test.py             # Studio browser smoke test
 CHROME=/path/to/chrome .venv/bin/python -u test_grove.py       # Grove browser smoke test
+CHROME=/path/to/chrome .venv/bin/python -u test_ui.py          # shared theme / palette / Gallery smoke test
 CHROME=/path/to/chrome .venv/bin/python -u world/test/smoke.py # World browser smoke test
 GODOT=godot .venv/bin/python -u test_grove.py                  # optional Godot collision check
 python3 tools/shoot-presets.py                                  # regenerate presets.jpg and preview.jpg
 ```
 
-Set `CHROME=/path/to/chromium` to use an existing browser binary. The Studio browser test requires WebGL 2 and covers all presets, legacy import, sliders, brush, save/restore, named saves, JSON round-trip, mobile layout, exports (PNG, current-view and fixed-size WebM clips, HTML, glTF, GLB, OBJ, PLY, wind JSON) and standalone HTML playback with reduced motion. The Grove test covers defaults, every brush, shoreline stress, save/open/save identity, weather, people, exports (including postcard PNG and a fixed-size WebM clip), cinematic mode, touch and mobile layout. The World test opens two isolated browser contexts and checks presence, movement replication, chat, remote emotes and leaving. CI runs the Node suites, the static build and both Studio and Grove browser smoke tests on Chromium. The editors and World have no Python or Node package dependency (World uses a vendored copy of Three.js).
+Set `CHROME=/path/to/chromium` to use an existing browser binary. The Studio browser test requires WebGL 2 and covers all presets, legacy import, sliders, brush, save/restore, named saves, JSON round-trip, mobile layout, exports (PNG, current-view and fixed-size WebM clips, HTML, glTF, GLB, OBJ, PLY, wind JSON) and standalone HTML playback with reduced motion. The Grove test covers defaults, every brush, shoreline stress, save/open/save identity, weather, people, exports (including postcard PNG and a fixed-size WebM clip), cinematic mode, touch and mobile layout. The shared UI test drives Studio, Grove and Gallery at desktop and 390 px widths: theme slider top-right and persistence, command palette keyboard flow and entries, Gallery filters/copy link, and mobile overflow. The World test opens two isolated browser contexts and checks presence, movement replication, chat, remote emotes and leaving. CI runs the Node suites, the static build, the UI bundle sync check and all three browser smoke tests on Chromium. The editors and World have no Python or Node package dependency (World uses a vendored copy of Three.js).
 
 ## Engineering notes
 
@@ -299,19 +336,21 @@ Grove lives in [`grove/`](grove): a pure chunked heightfield and brushes (`world
 
 ## Roadmap and contributing
 
-- See [`ROADMAP.md`](ROADMAP.md) for Living Worlds targets (weather, forests, painting, exploration, editor/SDK) and Grove's current status.
+- **Next up: biomes.** Selectable Grove biome palettes beyond the default green island — see [ROADMAP.md](ROADMAP.md#next-targets) for the planned scope and compatibility rules.
+- See [`ROADMAP.md`](ROADMAP.md) for all Living Worlds targets (weather, forests, painting, biomes, exploration, editor/SDK) and Grove's current status.
 - Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for contribution flow, compatibility rules and verification steps.
-- Ideas that would help most: Godot/Unity/Blender import fixtures, additional biome/flora packs, streamed chunks for Grove, more engine adapters, docs and example scenes.
+- Ideas that would help most: biome palettes and flora packs, Godot/Unity/Blender import fixtures, streamed chunks for Grove, more engine adapters, docs and example scenes.
 
 If Fieldwork saves you time or sparks an idea, **a star helps more people find it** — and issues, showcase links and pull requests are welcome.
 
 ## Limits and notes
 
-- Studio's camera is fixed; there is no free-fly camera yet. WebM clips in Studio and Grove record at 30 fps for 2–12 seconds, at the current view or fixed 16:9, 9:16 and 1:1 sizes, where `MediaRecorder` WebM recording is supported; Studio's PNG and animated HTML and Grove's postcard PNG remain available otherwise. Use animated glTF or animated HTML for longer motion or offline playback.
+- Studio's camera is fixed; there is no free-fly camera yet. WebM clips in Studio and Grove record at 30 fps for 2–12 seconds, at the current view or fixed 16:9, 9:16 and 1:1 sizes, where `MediaRecorder` WebM recording is supported; Studio's PNG and animated HTML and Grove's postcard PNG remain available otherwise. Use animated glTF or animated HTML for longer motion or offline playback. Clips are silent — no microphone or system audio is captured.
 - PNG, WebM clips, Grove postcards and fixed-size clip previews are rendered by the browser canvas; very large sizes depend on the device's canvas limits and codec support, and clip length can stretch on slow software renderers that drop frames.
-- GPU placement is repeatable on the same device but not guaranteed bit-identical across GPUs. CPU bakes are deterministic for the same JS engine and inputs.
+- GPU placement is repeatable on the same device but not guaranteed bit-identical across GPUs. CPU bakes are deterministic for the same inputs in the same JS engine.
 - Animated glTF uses morph targets sampled at 12 fps by default; raise `--fps` / `--frames` for smoother playback, or drive the wind equations directly in your engine.
 - When opened offline, **Copy scene link** copies a scene payload instead of a public URL. Saves live in this browser's local storage; clearing site data removes them.
+- Grove currently has one temperate green island biome with mixed pines, deciduous trees, birch, shrubs, rocks, grass and wildflowers. Selectable biome palettes (autumn, sakura, alpine and others) are the next milestone on the [roadmap](ROADMAP.md#next-targets).
 - Grove is a heightfield (no caves, overhangs or above-sea-level water bodies); expansion chunks are not unloaded yet; islanders are capped at 220; R16 and the Godot helper cover the 20 m core tile; OBJ omits grass/wildflowers. See [docs/GROVE.md](docs/GROVE.md#tests-performance-and-limits).
 - **Fieldwork World** is a single-process prototype: no accounts, persistence, rooms or moderation yet. The World smoke test uses two isolated browser contexts and exercises the full presence loop; [`world/README.md`](world/README.md) covers deployment with the included Dockerfile.
 - Blank page or WebGL error? Use a current browser with hardware acceleration. The CLI and exported files still work, and [preview.jpg](preview.jpg) is a static fallback.

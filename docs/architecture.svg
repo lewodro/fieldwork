@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" role="img" aria-labelledby="archTitle archDesc">
+  <title id="archTitle">Fieldwork architecture</title>
+  <desc id="archDesc">Fieldwork Studio, Grove, Gallery and World share one zero-dependency runtime. The core, renderer and clip recorder feed the CLI exporters and engine runtime packs for Godot, Unity, Unreal, three.js and Blender.</desc>
+  <rect width="1200" height="600" rx="26" fill="#f7f5f0"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" fill="#1c1b18">
+    <text x="60" y="50" font-size="12" font-weight="700" letter-spacing="2.4" fill="#1f5a43">FIELDWORK ARCHITECTURE</text>
+    <text x="60" y="86" font-size="28" font-weight="700" letter-spacing="-0.6">One zero-dependency core. Four ways to use it.</text>
+    <text x="1140" y="84" font-size="13" text-anchor="end" fill="#6f6a5d">static files · no install · no build step</text>
+  </g>
+
+  <!-- connectors: apps to shared runtime -->
+  <g stroke="#bdb6a5" stroke-width="2" fill="none">
+    <path d="M187.5 258 V318"/><path d="M462.5 258 V318"/><path d="M737.5 258 V318"/><path d="M1012.5 258 V318"/>
+  </g>
+  <g fill="#bdb6a5">
+    <path d="M180.5 310 L187.5 318 L194.5 310 Z"/><path d="M455.5 310 L462.5 318 L469.5 310 Z"/>
+    <path d="M730.5 310 L737.5 318 L744.5 310 Z"/><path d="M1005.5 310 L1012.5 318 L1019.5 310 Z"/>
+  </g>
+
+  <!-- app cards -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+    <!-- Studio -->
+    <rect x="60" y="108" width="255" height="150" rx="16" fill="#ffffff" stroke="#ded8ca"/>
+    <rect x="60" y="108" width="255" height="8" rx="4" fill="#1f5a43"/>
+    <text x="82" y="146" font-size="20" font-weight="700">Fieldwork Studio</text>
+    <text x="82" y="168" font-size="13" fill="#6f6a5d">Ten seeded procedural fields</text>
+    <rect x="82" y="188" width="211" height="25" rx="12.5" fill="#eef3ee"/>
+    <text x="93" y="205" font-size="11.5" font-weight="600" fill="#1f5a43">PNG · WebM · HTML · glTF · GLB</text>
+    <rect x="82" y="218" width="211" height="25" rx="12.5" fill="#f4f1e8"/>
+    <text x="93" y="235" font-size="11.5" font-weight="600" fill="#5c574b">OBJ · PLY · R16 heightmap · JSON</text>
+
+    <!-- Grove -->
+    <rect x="335" y="108" width="255" height="150" rx="16" fill="#ffffff" stroke="#ded8ca"/>
+    <rect x="335" y="108" width="255" height="8" rx="4" fill="#2e6f52"/>
+    <text x="357" y="146" font-size="20" font-weight="700">Grove</text>
+    <text x="357" y="168" font-size="13" fill="#6f6a5d">Procedural island editor</text>
+    <rect x="357" y="188" width="211" height="25" rx="12.5" fill="#eef3ee"/>
+    <text x="368" y="205" font-size="11.5" font-weight="600" fill="#1f5a43">JSON · GLB · OBJ · R16 · pines CSV</text>
+    <rect x="357" y="218" width="211" height="25" rx="12.5" fill="#f4f1e8"/>
+    <text x="368" y="235" font-size="11.5" font-weight="600" fill="#5c574b">Postcard PNG · WebM clips · GLB/OBJ</text>
+
+    <!-- Gallery -->
+    <rect x="610" y="108" width="255" height="150" rx="16" fill="#ffffff" stroke="#ded8ca"/>
+    <rect x="610" y="108" width="255" height="8" rx="4" fill="#a77b2a"/>
+    <text x="632" y="146" font-size="20" font-weight="700">Gallery</text>
+    <text x="632" y="168" font-size="13" fill="#6f6a5d">Open a world in one click</text>
+    <rect x="632" y="188" width="211" height="25" rx="12.5" fill="#f7efdf"/>
+    <text x="643" y="205" font-size="11.5" font-weight="600" fill="#7a5a1d">4 Grove starts · 10 Studio scenes</text>
+    <rect x="632" y="218" width="211" height="25" rx="12.5" fill="#f4f1e8"/>
+    <text x="643" y="235" font-size="11.5" font-weight="600" fill="#5c574b">Shareable links · filter · search</text>
+
+    <!-- World -->
+    <rect x="885" y="108" width="255" height="150" rx="16" fill="#ffffff" stroke="#ded8ca"/>
+    <rect x="885" y="108" width="255" height="8" rx="4" fill="#3e5f7c"/>
+    <text x="907" y="146" font-size="20" font-weight="700">Fieldwork World</text>
+    <text x="907" y="168" font-size="13" fill="#6f6a5d">Shared online meadow</text>
+    <rect x="907" y="188" width="211" height="25" rx="12.5" fill="#eaf0f5"/>
+    <text x="918" y="205" font-size="11.5" font-weight="600" fill="#2e526f">Presence · chat · emotes · 64 players</text>
+    <rect x="907" y="218" width="211" height="25" rx="12.5" fill="#f4f1e8"/>
+    <text x="918" y="235" font-size="11.5" font-weight="600" fill="#5c574b">Node server · in-memory · Dockerfile</text>
+  </g>
+
+  <!-- shared runtime bar -->
+  <rect x="60" y="318" width="1080" height="104" rx="18" fill="#1f5a43"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" fill="#f7f5f0">
+    <text x="86" y="348" font-size="11" font-weight="700" letter-spacing="1.8" fill="#c8dfd0">SHARED RUNTIME · ZERO RUNTIME DEPENDENCIES · NO BUILD STEP</text>
+    <text x="86" y="375" font-size="15" font-weight="600">fieldwork-core.js  <tspan fill="#c8dfd0" font-weight="400">schema · physics · exporters</tspan>   ·   meadow.js  <tspan fill="#c8dfd0" font-weight="400">WebGL 2 renderer</tspan>   ·   fieldwork-clip.js  <tspan fill="#c8dfd0" font-weight="400">WebM recorder</tspan></text>
+    <text x="86" y="400" font-size="14" fill="#dbe9df">fieldwork-theme.js + fieldwork-ui.css/js  <tspan fill="#a9c8b7">— theme slider, command palette and gallery, bundled from dev-time React + Motion</tspan></text>
+  </g>
+
+  <!-- connectors: shared runtime to exports & packs -->
+  <g stroke="#bdb6a5" stroke-width="2" fill="none">
+    <path d="M600 422 V442"/><path d="M320 442 H880"/><path d="M320 442 V466"/><path d="M880 442 V466"/>
+  </g>
+  <g fill="#bdb6a5">
+    <path d="M313 458 L320 466 L327 458 Z"/><path d="M873 458 L880 466 L887 458 Z"/>
+  </g>
+
+  <!-- bottom cards -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+    <rect x="60" y="466" width="520" height="92" rx="16" fill="#ffffff" stroke="#ded8ca"/>
+    <text x="86" y="497" font-size="17" font-weight="700">Exporters &amp; CLI</text>
+    <text x="86" y="519" font-size="13" fill="#5c574b"><tspan font-weight="600" fill="#1c1b18">bin/fieldwork.js</tspan> build · new · validate · pack · serve — Node 18+</text>
+    <text x="86" y="540" font-size="12.5" fill="#5c574b">glTF / GLB (static + animated) · OBJ · PLY · R16 · standalone HTML · JSON · wind</text>
+
+    <rect x="620" y="466" width="520" height="92" rx="16" fill="#ffffff" stroke="#ded8ca"/>
+    <text x="646" y="497" font-size="17" font-weight="700">Engine runtime packs</text>
+    <text x="646" y="519" font-size="13" fill="#5c574b"><tspan font-weight="600" fill="#1c1b18">Godot 4 · Unity · Unreal Engine 5 · three.js · Blender</tspan></text>
+    <text x="646" y="540" font-size="12.5" fill="#5c574b">Native wind scripts/shaders + matching scene.json and wind.json</text>
+  </g>
+
+  <text x="600" y="583" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" fill="#7b7566">GitHub Pages hosts the static Studio + Grove + Gallery · World needs its own server · AllWeatherJS (MIT) powers Grove weather</text>
+</svg>
