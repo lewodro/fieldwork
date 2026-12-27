@@ -241,6 +241,13 @@ body.focus .bar{padding-bottom:14px}
  <h3>Game assets</h3>
  <button id="mapFile">Terrain heightmap · .r16</button>
  <p class="note">513 × 513 · unsigned 16-bit little-endian<br>28 × 24.95 m · elevation −16 to +16 m</p>
+ <label>Grass instances<select id="scatterCount">
+ <option value="12000">12k · light</option>
+ <option value="50000">50k · medium</option>
+ <option value="100000" selected>100k · dense</option></select></label>
+ <button id="instances">Tiled grass · .instances.glb</button>
+ <p class="note">Two shared blade shapes across the heightmap. Static poses, ready for your own wind shader. Requires EXT_mesh_gpu_instancing or the Fieldwork Godot loader.</p>
+ <h3>Baked meshes</h3>
  <label>Mesh detail<select id="detail">
  <option value="2000">Light · 2k blades / 2 segments</option>
  <option value="12000" selected>Balanced · 12k blades / 4 segments</option>
@@ -757,6 +764,20 @@ requestAnimationFrame(tick)
   const scene = { ...state, x: -10, y: 0 }
   download(core.slugify(scene.name) + '.html', standaloneHTML(scene, state.time), 'text/html')
   notice('Animated HTML downloaded')
+ }
+
+ $('#instances').onclick = () => {
+  const blades = Number($('#scatterCount').value)
+  const scene = { ...state }
+  $('#downloads').close()
+  notice('Packing grass tiles…')
+  setTimeout(() => {
+   try {
+    const bytes = core.buildInstancedGLB(scene, { blades })
+    download(core.slugify(scene.name) + '.instances.glb', bytes, 'model/gltf-binary')
+    notice(blades.toLocaleString() + ' instances · ' + (bytes.length / 1e6).toFixed(1) + ' MB')
+   } catch (error) { notice(error.message) }
+  }, 30)
  }
 
  function bakeAndDownload(kind) {

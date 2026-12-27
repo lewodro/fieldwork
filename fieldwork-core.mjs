@@ -43,6 +43,7 @@ export const {
   buildPLY,
   buildGLTF,
   buildGLB,
+  buildInstancedGLB,
   buildSceneJSON,
   buildWindJSON,
   buildStandaloneHTML,

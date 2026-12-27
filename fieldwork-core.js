@@ -1363,6 +1363,55 @@
     };
   }
 
+  // Sample the full heightmap footprint uniformly, independent of camera framing.
+  // Keep only packed transforms. No per-blade vertices or animation frames.
+  function buildInstancedGLB(input, options = {}) {
+    const scene = normalizeScene(input).scene;
+    const count = Math.round(number(options.blades, 64, 200000, 12000));
+    const size = number(options.tileSize, 2, 32, 8);
+    const tiles = new Map();
+    const level = waterBaseLevel(scene);
+    const seed = scene.seed;
+    let accepted = 0;
+    for (let i = 0; accepted < count && i < count * 8; i++) {
+      const u = i % 317 + seed;
+      const v = Math.floor(i / 317) + seed * 0.163;
+      const x = 28 * hash2(u, v) - 14;
+      const z = 1.05 + 24.95 * hash2(u + 13.5, v + 13.5);
+      const y = terrainHeight(x, z, seed, scene.terrain, scene.water, scene.fall);
+      if (scene.water && pondMask(x, z) > 0.001 && y < level) continue;
+      const a = hash2(u - 9.2, v - 9.2);
+      const b = hash2(u + 4.9, v + 4.9);
+      const variant = b < 0.48 ? 0 : 1;
+      const tx = Math.floor((x + 14) / size);
+      const tz = Math.floor((z - 1.05) / size);
+      const key = 'Grass_' + tx + '_' + tz + '_' + variant;
+      if (!tiles.has(key)) tiles.set(key, {
+        name: key, mesh: variant, translation: [tx * size - 14, 0, tz * size + 1.05],
+        positions: [], rotations: [], scales: []
+      });
+      const tile = tiles.get(key);
+      const halfAngle = Math.PI * hash2(u + 42, v - 11);
+      const patch = noise2(x * 0.51 + seed, z * 0.8 + seed);
+      tile.positions.push(x - tile.translation[0], y, z - tile.translation[2]);
+      tile.rotations.push(0, Math.sin(halfAngle), 0, Math.cos(halfAngle));
+      tile.scales.push(0.65 + b * 0.7, (0.22 + 0.23 * a + 0.105 * patch) / 0.3875, 1);
+      accepted++;
+    }
+    if (accepted !== count) throw new Error('Insufficient dry land for scatter');
+    const prototypes = [0.24, 0.74].map(b => buildBladeMesh({
+      scene: { ...scene, wind: 0 }, count: 1,
+      blades: [{ px: 0, py: 0, z: 0, a: 0.5, b, patchiness: 0.5 }]
+    }, 0, { segments: Math.round(number(options.segments, 1, 8, 4)) }));
+    const time = number(options.time, 0, 1e7, scene.time || 0);
+    return buildGLB({
+      scene, tiles, prototypes, count, size,
+      ground: buildGround(scene, { ground: options.ground, time }),
+      water: buildPondMesh(scene), stream: buildStreamMesh(scene, time),
+      waterfall: buildWaterfallMesh(scene, time)
+    });
+  }
+
   function buildGLTFDocument(baked, embed) {
     const builder = createBufferBuilder();
     const bufferViews = [];
@@ -1425,7 +1474,7 @@
       return result;
     }
 
-    const primitives = [primitive(baked.blades, 0, true)];
+    const primitives = baked.tiles ? [] : [primitive(baked.blades, 0, true)];
     if (baked.ground) primitives.push(primitive(baked.ground, 0, false));
     const extra = [
       [baked.water, 'Fieldwork water', 0.86, 0.08],
@@ -1443,7 +1492,25 @@
     const nodes = [];
     const animations = [];
 
-    if (!animated) {
+    if (baked.tiles) {
+      baked.prototypes.forEach((blade, i) => {
+        meshes.push({ name: 'Blade_' + i, primitives: [primitive(blade, 0, false)] });
+      });
+      for (const tile of baked.tiles.values()) {
+        const n = tile.positions.length / 3;
+        const attributes = {
+          TRANSLATION: accessor(new Float32Array(tile.positions), 'VEC3', 5126, n, 34962),
+          ROTATION: accessor(new Float32Array(tile.rotations), 'VEC4', 5126, n, 34962),
+          SCALE: accessor(new Float32Array(tile.scales), 'VEC3', 5126, n, 34962)
+        };
+        nodes.push({ name: tile.name, mesh: tile.mesh, translation: tile.translation,
+          extensions: { EXT_mesh_gpu_instancing: { attributes } } });
+      }
+      if (primitives.length) {
+        nodes.push({ name: 'Landscape', mesh: meshes.length });
+        meshes.push({ name: 'Landscape', primitives });
+      }
+    } else if (!animated) {
       meshes.push({ name: baked.scene.name, primitives });
       nodes.push({ mesh: 0, name: baked.scene.name });
     } else {
@@ -1494,6 +1561,11 @@
       buffers: [buffer]
     };
 
+    if (baked.tiles) {
+      document.extensionsUsed = ['EXT_mesh_gpu_instancing'];
+      document.extensionsRequired = ['EXT_mesh_gpu_instancing'];
+      document.extras = { fieldwork: { scene: baked.scene, blades: baked.count, tileSize: baked.size } };
+    }
     if (animations.length) document.animations = animations;
     return { document, bin };
   }
@@ -1704,6 +1776,7 @@
     buildPLY,
     buildGLTF,
     buildGLB,
+    buildInstancedGLB,
     buildSceneJSON,
     buildWindJSON,
     buildStandaloneHTML,

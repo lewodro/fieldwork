@@ -124,6 +124,29 @@ Pick one of ten scenes, shape flora, wind, terrain, water, sun and lighting, the
 | Wind JSON | Studio / CLI | Wind constants and a sampled gust track for engine integration. |
 | Scene link | Studio | A URL that reopens the scene. A `t` parameter starts it paused. |
 
+### Export dense grass as instances
+
+In Studio, open **Export → Tiled grass**. Or run this from the repository root.
+
+```sh
+node bin/fieldwork.js build morning-meadow --format instances,json,wind --blades 100000 --tile-size 8
+```
+
+The GLB stores two shared blade shapes and groups their transforms by tile for spatial culling. Morning Meadow at 100k blades and four segments produces a 4.14 MB GLB versus 45.72 MB baked. This measures file size only. Smaller tiles improve culling granularity at the cost of more draw calls.
+
+Placement is deterministic across the 28 × 24.95 m heightmap, skipping submerged pond roots. It differs from Studio's camera-weighted scatter. The shapes approximate the selected flora. Grass is static. Use the scene in `extras.fieldwork.scene` and the optional wind JSON to drive your own material. Use baked GLB for importers without `EXT_mesh_gpu_instancing` or animated glTF for baked movement.
+
+**Godot 4.8** requires an adapter. Copy [FieldworkInstances.gd](FieldworkInstances.gd) to your project root and put a trusted Fieldwork export in the game's user data directory. In a Node3D script use
+
+```gdscript
+func _ready():
+    var field = preload("res://FieldworkInstances.gd").load_field("user://morning-meadow.instances.glb")
+    if field:
+        add_child(field)
+```
+
+The runtime loader reads Fieldwork's packed layout only. It creates a MultiMeshInstance3D per tile and shape, preserving the landscape. JavaScript callers can use `buildInstancedGLB(scene, { blades: 100000, tileSize: 8 })` directly.
+
 ### Take a Studio landscape into a game
 
 1. Start with **Quiet pond**. Under **Export**, choose **Light** for a prototype or **Dense** for a close-up. Import the GLB and enable vertex colours in your material. Static meshes freeze the wind; animated glTF uses morph targets and caps the field at 1,500 blades.
