@@ -22,8 +22,9 @@ Grove is Fieldwork's experimental Living Worlds workspace: an island editor buil
 | **Paint Forest** | Paint a seed mask for pines, birch and broadleaf trees | `7` |
 | **Clear Vegetation** | Clear trees, grass, flowers and shrubs in the brush | `8` |
 | **People** | Click to place one islander, drag to populate an area | `9` |
+| **Biome** | Paint the selected biome preset into the terrain with blended borders | `B` |
 
-Other controls: **Space** + drag orbits from any tool; right-drag orbits; middle-drag pans; left/right/zoom/recenter buttons sit in the view controls; `[` / `]` adjust radius; `F` toggles cinematic preview (`Esc` exits); `H` toggles the inspector; `P` pauses weather and simulation; `Ctrl/⌘ Z` and `Shift+Ctrl/⌘ Z` undo and redo; mouse, stylus pressure and touch/pinch are supported.
+Other controls: **Space** + drag orbits from any tool; right-drag orbits; middle-drag pans; left/right/zoom/recenter buttons sit in the view controls; `[` / `]` adjust radius; `F` toggles cinematic preview (`Esc` exits); `H` toggles the inspector; `P` pauses weather and simulation; `Ctrl/⌘ Z` and `Shift+Ctrl/⌘ Z` undo and redo; mouse, stylus pressure and touch/pinch are supported. In the inspector's **Biome** section, pick one of the nine presets and press **Apply … to island** to fill the whole island, or select the Biome tool (`B`) and paint mixed regions. New land created with **Expand Land** inherits the active preset biome.
 
 The contextual brush panel starts at **Radius 2.2 m**, **Strength 15%**, **Hardness 25%**, **Falloff Smooth**. Hardness controls the flat inner plateau; Falloff switches between smooth and linear; **Slope limit** in the inspector defaults to **1.2** and caps how steep edits can become without making existing terrain steeper.
 
@@ -44,6 +45,7 @@ The inspector's **Copy share link** button copies a URL carrying the seed, weath
 | `density` | `density=60` | People brush density percentage, 10–100 |
 | `initial` | `initial=1` | Start new islands with a small group of islanders |
 | `people` | `people=8` | Start with up to 40 islanders placed deterministically |
+| `biome` | `biome=jungle` | Active/generator biome: `jungle`, `cherry`, `plains`, `savanna`, `tundra`, `swamp`, `void`, `sunstone`, `glacier` |
 
 Example: `grove.html?seed=7&weather=rain&bearing=120&radius=2.2&strength=15&hardness=25&slope=1.2&falloff=smooth&people=8`.
 
@@ -68,24 +70,47 @@ Weather is driven by the local MIT-licensed AllWeatherJS build: **Breeze**, **Ra
 
 ![Islanders and rain](grove/editor-people.png)
 
+## Biomes
+
+Grove's island builder and Three.js renderer share nine biome presets from the zero-dependency [`fieldwork-biomes.js`](../fieldwork-biomes.js) module (also usable by Studio's `meadow()` renderer). **Plains** is the default and preserves the classic green island.
+
+| Biome | Grass | Kind | Density | Ground flora & rules |
+| --- | --- | --- | --- | --- |
+| **Jungle** | `#59C93C` | Realistic `roughness 0.80` | 0.92 | Broad-leaf ferns, dense tropical shrubs and low vines; lush broadleaf canopy. |
+| **Cherry Grove** | `#B6DB61` | Realistic `roughness 0.84` | 0.72 | Soft grass tufts, pink petal decals and flowering weeds; pink blossom trees. |
+| **Plains** | `#91BD59` | Realistic `roughness 0.88` | 0.65 | Mixed grass blades, wildflowers and occasional reed clusters. |
+| **Savanna** | `#BFB755` | Realistic `roughness 0.94` | 0.35 | Tall thin dry stalks; sparse cover with exposed dry dirt patches. |
+| **Snowy Tundra** | `#80B497` | Realistic `roughness 0.62` | 0.58 | Frost-crusted sedge tufts and low evergreen shrubs; top-down frost mask on upward-facing normals. |
+| **Swamp** | `#6A7039` | Realistic `roughness 0.90` | 0.80 | Cattails, dark mossy mounds and lily pads/reed transitions at shallow shorelines. |
+| **Void-Ink Iridescent** | `#0D0D12` | Magical | 0.62 | Sharp crystalline blades with Fresnel iridescence (`#00F5D4`, `#9B5DE5`, `#F15BB5`) and a local emissive ripple/trail around the brush cursor and walking islanders. |
+| **Sunstone Copper-Gold** | `#D48C46` | Magical `metalness 0.82`, `roughness 0.25` | 0.45 | Rigid metallic-sheen reeds and faceted succulents with warm specular highlights. |
+| **Glacier-Glass Periwinkle** | `#A8C0FF` | Magical `opacity 0.62`, `subsurface 0.65` | 0.58 | Slow-swaying translucent needle ice reeds; `0.2` emissive glow in storm/fog states and coloured caustics projected on nearby terrain. |
+
+**Blending and variation.** Each 0.25 m terrain cell stores a biome id. A 5×5 binomial splat kernel (`GroveWorld.getBiomeMixCell`) turns those ids into smooth weights at borders; terrain vertex colours, ground-cover instance tints and tree/rock tints all blend from those weights, so painted edges interpolate between grass albedos and foliage palettes. Every scattered plant receives deterministic ±5% hue/value jitter (`jitterColor`). The shared sway shader scales displacement by actual instance blade height (`instanceMatrix` vertical scale), so tall reeds and crystals sway more than short tufts, and per-biome sway scales slow Glacier-Glass needles.
+
+**Separate vegetation.** Ground cover uses species-specific geometry caches (`fern`, `shrub`, `vine`, `tuft`, `petal`, `grass`, `reed`, `dryStalk`, `sedge`, `evergreen`, `cattail`, `moss`, `lilypad`, `crystal`, `sunreed`, `succulent`, `icereed`) and biome-keyed instanced pools (`ground-fern-jungle`, `ground-crystal-void`, …) instead of one shared grass mesh. Trees and bushes are rebuilt with biome leaf palettes; rocks and flowers receive blended biome tint colours. Tundra terracing is frosted in vertex colours via `frostWeight(tundraWeight, normal.y)`; swamp lily pads only spawn along shallow water edges; savanna cover density drops to 0.35 with dirt patches showing through.
+
+**Saving and exports.** `settings.biome` stores the active preset. Projects with any non-Plains cell add an optional `biomes` array (81 × 81 biome indices) and per-chunk `b` arrays; old `grove-1` files without them load as Plains. Share links include `biome=`. GLB ground nodes carry biome-specific species geometry and `scenes[0].extras.biome` records the active preset, material profile and blend shares; OBJ keeps its compact major-vegetation scope and skips ground cover.
+
 ## Project format and migration
 
 Grove projects stay `format: "grove-1"` and keep the original 81 × 81 `heights` and `trees` arrays at 0.25 m spacing, so older builds and importers can still read the core island. New saves add optional fields:
 
 - `revision: 2`
 - `cleared` — ground-cover clear mask
-- `chunks` — only modified 4 m expansion chunks outside the core
+- `chunks` — only modified 4 m expansion chunks outside the core (terrain, tree/clear masks and, when present, `b` biome arrays)
 - `people` — islander state
-- `settings` — brush defaults, slope limit, initial population
+- `settings` — brush defaults, slope limit, initial population and active `biome` preset
+- `biomes` — optional 81 × 81 core biome crop, written only when at least one core cell differs from the default Plains biome
 
-Old `grove-1` files without those fields load unchanged and their core heights and trees are restored exactly. Saving a loaded old project writes the new fields with defaults. Save → Open → Save is byte-identical.
+Old `grove-1` files without those fields load unchanged and their core heights and trees are restored exactly (biome cells default to Plains). Saving a loaded old project writes the new fields with defaults. Save → Open → Save is byte-identical.
 
 ## Engine exports
 
 | Export | Coverage | Notes |
 | --- | --- | --- |
 | **Grove JSON** | Full project | Core arrays plus optional chunks, masks, people and settings. Byte-stable. |
-| **Scene GLB** | Complete static scene | Terrain, water, all vegetation and optional islanders in current pose. Vertex colours, metres, +Y up. `scenes[0].extras` separates static geometry from runtime effects. |
+| **Scene GLB** | Complete static scene | Terrain, water, all vegetation (biome-specific ground cover grouped by species, e.g. “Soft grass tufts”, “Petal decals”) and optional islanders in current pose. Vertex colours, metres, +Y up. `scenes[0].extras` separates static geometry from runtime effects and records `biome` (active preset, material profile and blend shares). |
 | **Static OBJ** | Compact scene | Ground, water, major vegetation and optional people. Tiny ground cover is omitted; use GLB for the complete scene. |
 | **Terrain R16** | 20 m core tile | 513 × 513 unsigned little-endian samples, x = −10…10 and z = −10…10, water y = 0. Decode height as `(value − 32768) / 1024` metres. Expanded land is in JSON `chunks`, GLB and OBJ. |
 | **Pines CSV** | All pine roots | `x_m,y_m,z_m,yaw_rad,scale`; roots are on exact 0.25 m grid vertices. Broadleaf trees, birch, shrubs, rocks, grass and flowers are in GLB and JSON. |
@@ -121,15 +146,17 @@ GitHub Pages publishes the repository root from `main`, so a push updates the St
 ## Tests, performance and limits
 
 ```sh
-npm test                                      # 45 Node tests, including 16 Grove and 8 clip-recorder tests
+npm test                                      # 50 Node tests, including 16 Grove, 5 biome and 8 clip-recorder tests
+npm run test:biomes                           # biome presets, blending, scatter and metadata tests
 npm run build                                 # stage dist/studio
 CHROME=/path/to/chrome .venv/bin/python -u test_grove.py
+CHROME=/path/to/chrome .venv/bin/python -u test_biomes.py
 ```
 
-Grove tests cover frame-rate and pointer-sampling independence, hardness/falloff/slope limit, repeated raise → lower → smooth stability, flatten/erode, Expand Land chunk persistence, chunk/core boundaries, clear masks, undo/redo, legacy project loading, byte-stable save/reopen, vegetation after deformation, deterministic islander navigation and relocation, and R16/CSV/OBJ/GLB consistency. The shared clip-recorder tests cover MIME preference, size parsing, letterbox framing and restore, manual ~30 fps frame driving, minimum-frame and empty-recording guards, unsupported browsers and timed-capture fallback. The browser smoke test covers defaults, every brush, shoreline stress, save/open/save identity, weather and slider restore, people spawn/remove/clear/undo, GLB with people, postcard PNG dimensions and editor restore, a fixed 16:9 WebM clip with live framing, restored view and paused state, inspector, command palette, cinematic mode, share links, the gallery, 390 px mobile layout and touch input. CI runs it on Chromium together with the Studio browser test.
+Grove tests cover frame-rate and pointer-sampling independence, hardness/falloff/slope limit, repeated raise → lower → smooth stability, flatten/erode, Expand Land chunk persistence, chunk/core boundaries, clear masks, undo/redo, legacy project loading, byte-stable save/reopen, vegetation after deformation, deterministic islander navigation and relocation, and R16/CSV/OBJ/GLB consistency. The biome tests cover all nine grass hex and material profiles (Fresnel iridescence, metalness/roughness, subsurface/emissive rules), species/density scatter rules, per-instance ±5% jitter, splat blending across borders, biome painting with undo/redo, generator-biome expansion, save/load and validation, ecosystem determinism per biome and export metadata. The shared clip-recorder tests cover MIME preference, size parsing, letterbox framing and restore, manual ~30 fps frame driving, minimum-frame and empty-recording guards, unsupported browsers and timed-capture fallback. The browser smoke test covers defaults, every brush, shoreline stress, save/open/save identity, weather and slider restore, people spawn/remove/clear/undo, GLB with people, postcard PNG dimensions and editor restore, a fixed 16:9 WebM clip with live framing, restored view and paused state, inspector, command palette, cinematic mode, share links, the gallery, 390 px mobile layout and touch input. The biome browser test applies all nine presets through the inspector, checks flora, paints a blended region with the Biome brush, verifies undo, inspects GLB nodes/metadata, loads a `?biome=glacier` URL and renders every biome through Studio's `meadow()` renderer. CI runs all four browser tests on Chromium.
 
 Measured on **Apple M1, Chrome 159, ANGLE Metal**: 60 FPS at 1280 × 800 with 32 islanders and storm weather (~44k triangles, 58 draw calls), and 60 FPS at a 390 × 760 viewport on the same machine (a layout/perf check, not a phone benchmark).
 
-Limits: Grove is a heightfield (no caves, overhangs or above-sea-level water bodies); Expand Land allocates chunk memory as you paint and chunks are not unloaded yet; islanders are capped at 220 and exported as static poses; R16 and the Godot helper cover the 20 m core tile; OBJ omits grass and wildflowers; WebM clips depend on browser `MediaRecorder` WebM support, record for up to 12 seconds and are silent; Grove currently ships one temperate green biome, with selectable biome palettes (autumn, sakura, alpine, tropical and more) planned as the next roadmap milestone in [ROADMAP.md](../ROADMAP.md#next-targets).
+Limits: Grove is a heightfield (no caves, overhangs or above-sea-level water bodies); Expand Land allocates chunk memory as you paint and chunks are not unloaded yet; islanders are capped at 220 and exported as static poses; R16 and the Godot helper cover the 20 m core tile; OBJ omits ground cover (grass, wildflowers and biome ground flora); WebM clips depend on browser `MediaRecorder` WebM support, record for up to 12 seconds and are silent. Biomes are stored as per-cell ids blended with a 5×5 splat kernel; Void-Ink's ripple follows the brush cursor and the nearest walking islander rather than every entity individually, and Glacier-Glass glow uses Grove's storm/fog low-light states (there is no separate day/night cycle).
 
 ![Cinematic preview](grove/cinematic.png)

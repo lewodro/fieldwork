@@ -184,6 +184,8 @@ window.meadow = function meadow(canvas) {
     uniform float tipMode, flowerOn, flowerScale, head, grainAmount;
     uniform float headStart, headEnd, flowerStart, flowerEnd;
     uniform float widthScale, heightScale, arch, spread;
+    uniform float uBiomeIri, uBiomeMetal, uBiomeGlow, uBiomeSss;
+    uniform vec3 uBiomeIriA, uBiomeIriB, uBiomeIriC, uBiomeWarm;
     out vec3 rgb;
     out float v;
     out float flower;
@@ -241,6 +243,24 @@ window.meadow = function meadow(canvas) {
         }
         color*=.71+.36*b+.14*a+.22*max(0.,gust)*v*wind;
         color+=glowColor*pow(v,4.)*pow(a,8.)*.59;
+        if(uBiomeIri>.001){
+          float ib=.5+.5*sin(p.x*1.7+p.y*1.1+v*4.2+a*6.283);
+          vec3 iri=mix(uBiomeIriA,uBiomeIriB,smoothstep(0.,.55,ib));
+          iri=mix(iri,uBiomeIriC,smoothstep(.55,1.,ib));
+          float rim=pow(v,1.6)*(.35+.65*abs(a-.5)*2.);
+          color=mix(color,iri,rim*.86);
+          float forceI=1.-smoothstep(.0,.17,length(delta));
+          color+=iri*forceI*(.35+.65*v)*1.4;
+        }
+        if(uBiomeMetal>.001){
+          float spec=pow(v,3.5)*(.35+.65*abs(b-.5)*2.);
+          color=mix(color,uBiomeWarm,.28*(1.-v)+.18*v);
+          color+=vec3(1.,.82,.52)*spec*uBiomeMetal*1.25;
+        }
+        if(uBiomeSss>.001||uBiomeGlow>.001){
+          float rimG=pow(1.-v,2.)*.35+pow(v,2.5)*.45;
+          color+=vec3(.42,.62,1.)*(uBiomeSss*.35*rimG+uBiomeGlow*(.55+.45*v));
+        }
       }
       wyv=pos.y;
       wpos=vec3(pos.x,pos.y,pos.z);
@@ -600,8 +620,40 @@ window.meadow = function meadow(canvas) {
     gl.activeTexture(gl.TEXTURE0);
 
     const aspect = canvas.width / Math.max(1, canvas.height);
-    const flora = FLORA[o.flora] || FLORA[o.mode] || FLORA.grass;
+    let flora = FLORA[o.flora] || FLORA[o.mode] || FLORA.grass;
     const light = LIGHTING[o.light] || LIGHTING[flora.defaultLight] || LIGHTING.morning;
+    // Optional shared biome palette + magical material accents (window.FieldworkBiomes).
+    const Biomes = window.FieldworkBiomes;
+    const biome = Biomes && o.biome != null ? Biomes.getBiome(o.biome) : null;
+    const biomeSpec = biome ? Biomes.materialSpecFor(biome, o.weather || 'fair') : null;
+    const srgbLin = v => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+    const linHex = hex => { const c = Biomes.parseHex(hex); return [srgbLin(c[0]), srgbLin(c[1]), srgbLin(c[2])]; };
+    const zero3 = [0, 0, 0];
+    let biomeIriA = zero3, biomeIriB = zero3, biomeIriC = zero3, biomeWarm = zero3;
+    const biomeUniforms = { uBiomeIri: 0, uBiomeMetal: 0, uBiomeGlow: 0, uBiomeSss: 0 };
+    if (biome) {
+      const isGrass = !o.flora || o.flora === 'grass' || o.mode === 'grass';
+      if (isGrass) {
+        flora = {
+          ...flora,
+          root: linHex(biome.colors.grassDark),
+          tipA: linHex(biome.colors.grass),
+          tipB: linHex(biome.colors.grassLight),
+          flowerA: linHex(biome.colors.grass),
+          flowerB: linHex(biome.colors.grassLight)
+        };
+      }
+      biomeUniforms.uBiomeIri = biome.id === 'void' ? 1 : 0;
+      biomeUniforms.uBiomeMetal = biome.id === 'sunstone' ? biome.metalness : 0;
+      biomeUniforms.uBiomeGlow = biomeSpec.emissiveIntensity || 0;
+      biomeUniforms.uBiomeSss = biomeSpec.subsurface || 0;
+      biomeWarm = [1.0, 0.62, 0.3];
+      if (biome.iridescence) {
+        biomeIriA = linHex(biome.iridescence[0]);
+        biomeIriB = linHex(biome.iridescence[1]);
+        biomeIriC = linHex(biome.iridescence[2]);
+      }
+    }
     const terrainShape = o.terrain || {};
     const hills = num(terrainShape.hills, 1, 0, 2);
     const rough = num(terrainShape.roughness, 1, 0, 2);
@@ -634,7 +686,7 @@ window.meadow = function meadow(canvas) {
       if (!loc) return; if(loc.wake) gl.uniform1i(loc.wake,2);
       const floats = {
         aspect, seed, t: time, wind, size, ambient: light.ambient, fog: light.fog,
-        stars: light.stars, sunI: light.sunI, hills, rough, water, fall
+        stars: light.stars, sunI: light.sunI, hills, rough, water, fall, ...biomeUniforms
       };
       for (const key in floats) {
         if (loc[key]) gl.uniform1f(loc[key], floats[key]);
@@ -649,6 +701,10 @@ window.meadow = function meadow(canvas) {
       if (loc.waterScat) gl.uniform3fv(loc.waterScat, waterScat);
       if (loc.streamDeep) gl.uniform3fv(loc.streamDeep, streamDeep);
       if (loc.fallTint) gl.uniform3fv(loc.fallTint, fallTint);
+      if (loc.uBiomeIriA) gl.uniform3fv(loc.uBiomeIriA, biomeIriA);
+      if (loc.uBiomeIriB) gl.uniform3fv(loc.uBiomeIriB, biomeIriB);
+      if (loc.uBiomeIriC) gl.uniform3fv(loc.uBiomeIriC, biomeIriC);
+      if (loc.uBiomeWarm) gl.uniform3fv(loc.uBiomeWarm, biomeWarm);
       if (extra) {
         for (const key in extra) {
           if (!loc[key]) continue;

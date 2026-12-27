@@ -4,6 +4,10 @@ import {
   normalizeSeed, normalizeSettings, validateProjectFile, smoothstep, hashCell
 } from './grove/world.js';
 import { placeEcosystem } from './grove/ecosystem.js';
+import {
+  BIOMES, DEFAULT_BIOME, GROUND_SPECIES, getBiome, normalizeBiome,
+  frostWeight, materialSpecFor
+} from './grove/biomes.js';
 import { PeopleSim, OUTFITS, SKINS, HAIRS, PEOPLE_LIMITS } from './grove/people.js';
 import { buildVegetationGeometries, buildPeopleGeometries } from './grove/meshes.js';
 import {
@@ -119,8 +123,14 @@ let world = new GroveWorld(seedQuery === null ? 42 : normalizeSeed(seedQuery));
   const initial = QUERY.get('initial');
   if (initial === '1' || initial === 'true') overrides.initialPopulation = true;
   if (initial === '0' || initial === 'false') overrides.initialPopulation = false;
+  const biomeQuery = QUERY.get('biome');
+  if (biomeQuery !== null) overrides.biome = normalizeBiome(biomeQuery);
   world.settings = normalizeSettings({ ...world.settings, ...overrides });
 }
+const biomeParam = QUERY.get('biome');
+let activeBiome = normalizeBiome(biomeParam !== null ? biomeParam : world.settings.biome);
+world.settings.biome = activeBiome;
+if (biomeParam !== null && activeBiome !== DEFAULT_BIOME) world.applyBiomeToIsland(activeBiome);
 const weatherQuery = QUERY.get('weather');
 let weatherPreset = WEATHER_VALUES.includes(weatherQuery) ? weatherQuery : 'fair';
 let bearing = 249;
@@ -158,9 +168,10 @@ const TOOL_INFO = {
   erode: { label: 'Erode', hint: 'Wear down ridges and gather material downhill.' },
   plant: { label: 'Paint Forest', hint: 'Paint a seed mask for pines, birch and broadleaf trees.' },
   clear: { label: 'Clear Vegetation', hint: 'Clear trees, grass, flowers and shrubs in the brush.' },
-  people: { label: 'People', hint: 'Click to place an islander, drag to grow a small group.' }
+  people: { label: 'People', hint: 'Click to place an islander, drag to grow a small group.' },
+  biome: { label: 'Biome', hint: 'Paint the selected biome into the island; borders blend into neighbours.' }
 };
-const TOOL_ORDER = ['orbit', 'raise', 'lower', 'smooth', 'flatten', 'expand', 'erode', 'plant', 'clear', 'people'];
+const TOOL_ORDER = ['orbit', 'raise', 'lower', 'smooth', 'flatten', 'expand', 'erode', 'plant', 'clear', 'people', 'biome'];
 
 function createWeather() {
   return GroveWeather.createWeather({
@@ -174,26 +185,65 @@ function createWeather() {
 
 const terrainGroup = new T.Group();
 scene.add(terrainGroup);
+const rainUniform = { value: new T.Vector2() };
 const terrainMaterial = new T.MeshStandardMaterial({
   vertexColors: true, roughness: 0.94, metalness: 0, side: T.DoubleSide
 });
+// Terrain splat shader: biome vertex colors already carry blended grass/soil/frost;
+// this adds glacier caustics on glacier-weighted ground (aBiome.x).
+terrainMaterial.onBeforeCompile = shader => {
+  shader.uniforms.rain = rainUniform;
+  shader.vertexShader = 'attribute vec4 aBiome;\nvarying vec4 vBiome;\nvarying vec2 vGroundXZ;\n' + shader.vertexShader.replace(
+    '#include <begin_vertex>',
+    '#include <begin_vertex>\n vBiome = aBiome; vGroundXZ = position.xz;'
+  );
+  shader.fragmentShader = 'varying vec4 vBiome;\nvarying vec2 vGroundXZ;\nuniform vec2 rain;\n' + shader.fragmentShader.replace(
+    '#include <color_fragment>',
+    `#include <color_fragment>
+     {
+       float c1 = sin(vGroundXZ.x * 2.6 + rain.y * 1.2 + sin(vGroundXZ.y * 2.1 + rain.y * 0.6));
+       float c2 = sin(vGroundXZ.y * 3.1 - rain.y * 1.05 + sin(vGroundXZ.x * 1.9));
+       float caustic = pow(max(0.0, c1 * c2), 2.0);
+       diffuseColor.rgb += vBiome.x * vec3(0.28, 0.42, 0.62) * (caustic * 0.55 + 0.03);
+     }`
+  );
+};
+terrainMaterial.customProgramCacheKey = () => 'grove-terrain-biome';
 const terrainMeshes = new Map();
+
+const BIOME_COLORS = BIOMES.map(b => {
+  const entry = {};
+  for (const key of Object.keys(b.colors)) entry[key] = new T.Color(b.colors[key]);
+  return entry;
+});
+const BIOME_INDEX = Object.fromEntries(BIOMES.map(b => [b.id, b.index]));
+const SAVANNA_MIX = BIOME_INDEX.savanna, TUNDRA_MIX = BIOME_INDEX.tundra;
+const GLACIER_MIX = BIOME_INDEX.glacier, VOID_MIX = BIOME_INDEX.void, SUNSTONE_MIX = BIOME_INDEX.sunstone;
+const FROST_COLOR = new T.Color(0xeef6f8);
+const DIRT_COLOR = new T.Color(0x9a8354);
 
 const PALETTE = {
   sand: new T.Color(0xd9c68f),
   wetSand: new T.Color(0xb8a776),
-  grass: new T.Color(0x92ae5c),
-  grassDark: new T.Color(0x76984d),
-  forest: new T.Color(0x68894a),
-  rock: new T.Color(0x8d897a),
   seabed: new T.Color(0x4a8174),
   deep: new T.Color(0x23545a),
-  cleared: new T.Color(0x9e9a6d),
   skirt: new T.Color(0x4b5545)
 };
 const _c1 = new T.Color(), _c2 = new T.Color();
+const _mixA = new T.Color(), _mixB = new T.Color(), _mixC = new T.Color();
 
-function terrainColor(ix, iz) {
+function mixBiomeColor(target, mix, key) {
+  target.setRGB(0, 0, 0);
+  for (let i = 0; i < BIOMES.length; i++) {
+    const w = mix[i];
+    if (!w) continue;
+    const c = BIOME_COLORS[i][key] || BIOME_COLORS[i].grass;
+    target.r += c.r * w; target.g += c.g * w; target.b += c.b * w;
+  }
+  return target;
+}
+
+function terrainColor(ix, iz, normal, mixArg) {
   const h = world.getHeightCell(ix, iz);
   const slope = world.slopeAtCell(ix, iz);
   const forest = world.getTreeCell(ix, iz);
@@ -209,13 +259,32 @@ function terrainColor(ix, iz) {
     _c1.multiplyScalar(0.9 + variation * 0.16);
     return _c1;
   }
+  const mix = mixArg || world.getBiomeMixCell(ix, iz);
+  mixBiomeColor(_mixA, mix, 'grass');
+  mixBiomeColor(_mixB, mix, 'grassDark');
+  _c1.copy(_mixA).lerp(_mixB, patch * 0.55 + variation * 0.2);
+  if (cleared > 0.5) { mixBiomeColor(_mixC, mix, 'cleared'); _c1.lerp(_mixC, 0.45); }
+  if (forest > 0.5) { mixBiomeColor(_mixC, mix, 'forest'); _c1.lerp(_mixC, 0.62); }
+  // Savanna: dry dirt patches show through the sparse cover.
+  const savanna = mix[SAVANNA_MIX];
+  if (savanna > 0.02) {
+    const dirtPatch = hashCell(Math.floor(ix / 6), Math.floor(iz / 6), world.seed, 551);
+    const dirt = smoothstep(0.36, 0.72, dirtPatch + (variation - 0.5) * 0.22) * savanna * (1 - 0.6 * smoothstep(0.35, 0.8, slope));
+    if (dirt > 0.001) _c1.lerp(DIRT_COLOR, dirt * 0.86);
+  }
+  // Snowy Tundra: top-down frost mask on upward-facing normals.
+  const tundra = mix[TUNDRA_MIX];
+  if (tundra > 0.001) {
+    const n = normal || world.normalAtCell(ix, iz);
+    const frost = frostWeight(tundra, n.y, BIOMES[TUNDRA_MIX].frostThreshold ?? 0.45) * (0.62 + 0.3 * patch);
+    if (frost > 0.001) _c1.lerp(FROST_COLOR, frost);
+  }
   const shore = 1 - smoothstep(0.1, 0.62, h + (variation - 0.5) * 0.12);
-  _c1.copy(PALETTE.grass).lerp(PALETTE.grassDark, patch * 0.55 + variation * 0.2);
-  if (cleared > 0.5) _c1.lerp(PALETTE.cleared, 0.45);
-  if (forest > 0.5) _c1.lerp(PALETTE.forest, 0.62);
-  _c1.lerp(PALETTE.sand, shore);
+  mixBiomeColor(_mixC, mix, 'sand');
+  _c1.lerp(_mixC, shore);
   const rockWeight = smoothstep(1.4, 2.4, slope + (variation - 0.5) * 0.16) * smoothstep(0.08, 0.4, h);
-  _c1.lerp(PALETTE.rock, rockWeight * 0.88);
+  mixBiomeColor(_mixC, mix, 'rock');
+  _c1.lerp(_mixC, rockWeight * 0.88);
   _c1.multiplyScalar(0.88 + variation * 0.2 + Math.sin((x + z) * 0.35 + world.seed) * 0.025);
   return _c1;
 }
@@ -232,6 +301,7 @@ function buildChunkGeometry(chunk) {
   const positions = new Float32Array(vertexCount * 3);
   const normals = new Float32Array(vertexCount * 3);
   const colors = new Float32Array(vertexCount * 3);
+  const biomeAttr = new Float32Array(vertexCount * 4);
   const indices = [];
   const baseIx = chunk.cx * CHUNK_CELLS, baseIz = chunk.cz * CHUNK_CELLS;
 
@@ -245,8 +315,14 @@ function buildChunkGeometry(chunk) {
       positions[i * 3 + 2] = iz * CELL;
       const n = world.normalAtCell(ix, iz);
       normals[i * 3] = n.x; normals[i * 3 + 1] = n.y; normals[i * 3 + 2] = n.z;
-      const c = terrainColor(ix, iz);
+      const mix = world.getBiomeMixCell(ix, iz);
+      const c = terrainColor(ix, iz, n, mix);
       colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+      // aBiome: glacier caustic weight, void, sunstone, tundra frost weights
+      biomeAttr[i * 4] = mix[GLACIER_MIX];
+      biomeAttr[i * 4 + 1] = mix[VOID_MIX];
+      biomeAttr[i * 4 + 2] = mix[SUNSTONE_MIX];
+      biomeAttr[i * 4 + 3] = mix[TUNDRA_MIX];
     }
   }
   for (let lz = 0; lz < CHUNK_CELLS; lz++) {
@@ -280,6 +356,7 @@ function buildChunkGeometry(chunk) {
   geometry.setAttribute('position', new T.BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new T.BufferAttribute(normals, 3));
   geometry.setAttribute('color', new T.BufferAttribute(colors, 3));
+  geometry.setAttribute('aBiome', new T.BufferAttribute(biomeAttr, 4));
   geometry.setIndex(indices);
   geometry.computeBoundingSphere();
   geometry.computeBoundingBox();
@@ -330,7 +407,6 @@ function syncTerrain(force = false) {
 /* -------------------------------------------------------------------------- */
 /* Water                                                                       */
 
-const rainUniform = { value: new T.Vector2() };
 const waterMaterial = new T.MeshStandardMaterial({
   color: 0x3e97a6, roughness: 0.3, metalness: 0.04, transparent: true, opacity: 0.91, depthWrite: false
 });
@@ -369,40 +445,156 @@ scene.add(water);
 
 const vegGeos = buildVegetationGeometries();
 const breeze = { value: new T.Vector3() };
+const voidRippleA = { value: new T.Vector4(0, 0, 0, 0) };
+const voidRippleB = { value: new T.Vector4(0, 0, 0, 0) };
+const VOID_COLORS = BIOMES[BIOME_INDEX.void].iridescence.map(hex => new T.Color(hex));
+const swayMaterials = [];
+function registerSway(mat) { if (!swayMaterials.includes(mat)) swayMaterials.push(mat); return mat; }
 
-function makeSwayMaterial(height, strength, doubleSided = false) {
+function makeMetalEnvironment() {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 32;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 32);
+  g.addColorStop(0, '#fff1d6');
+  g.addColorStop(0.45, '#ffc27a');
+  g.addColorStop(0.56, '#b96a32');
+  g.addColorStop(1, '#2a1a12');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 32);
+  const tex = new T.CanvasTexture(c);
+  tex.mapping = T.EquirectangularReflectionMapping;
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+const metalEnv = makeMetalEnvironment();
+
+function makeSwayMaterial(height, strength, doubleSided = false, options = {}) {
   const mat = new T.MeshStandardMaterial({
-    vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0,
+    vertexColors: true, flatShading: true,
+    roughness: options.roughness ?? 0.9, metalness: options.metalness ?? 0,
+    transparent: Boolean(options.transparent), opacity: options.opacity ?? 1,
+    depthWrite: options.depthWrite ?? true,
+    emissive: options.emissive ?? 0x000000, emissiveIntensity: options.emissiveIntensity ?? 0,
+    envMap: options.envMap || null, envMapIntensity: options.envMapIntensity ?? 1,
     side: doubleSided ? T.DoubleSide : T.FrontSide
   });
+  const voidShader = options.void === true;
+  const glacierShader = options.glacier === true;
+  mat.userData.sway = { height, strength };
   mat.onBeforeCompile = shader => {
     shader.uniforms.breeze = breeze;
     shader.uniforms.uSwayHeight = { value: height };
     shader.uniforms.uSwayStrength = { value: strength };
-    shader.vertexShader = 'uniform vec3 breeze; uniform float uSwayHeight; uniform float uSwayStrength;\n' + shader.vertexShader.replace(
-      '#include <begin_vertex>',
-      `#include <begin_vertex>
+    if (voidShader) {
+      shader.uniforms.rain = rainUniform;
+      shader.uniforms.uRippleA = voidRippleA;
+      shader.uniforms.uRippleB = voidRippleB;
+      shader.uniforms.uIriA = { value: VOID_COLORS[0] };
+      shader.uniforms.uIriB = { value: VOID_COLORS[1] };
+      shader.uniforms.uIriC = { value: VOID_COLORS[2] };
+    }
+    if (glacierShader) shader.uniforms.uSubsurface = { value: options.subsurface ?? 0.6 };
+    let vertexHead = 'uniform vec3 breeze; uniform float uSwayHeight; uniform float uSwayStrength;\n';
+    if (voidShader) vertexHead += 'varying vec3 vGroveWorld;\n';
+    let begin = `#include <begin_vertex>
        #ifdef USE_INSTANCING
          vec3 groveOrigin = vec3(instanceMatrix[3].x, instanceMatrix[3].y, instanceMatrix[3].z);
+         float groveInstScale = length(instanceMatrix[1].xyz);
        #else
          vec3 groveOrigin = vec3(0.0);
+         float groveInstScale = 1.0;
        #endif
-       float groveH = clamp(position.y / uSwayHeight, 0.0, 1.0);
+       float groveHeightWorld = position.y * groveInstScale;
+       float groveH = clamp(groveHeightWorld / uSwayHeight, 0.0, 1.6);
        float groveWave = 0.55 + 0.45 * sin(breeze.z * 1.6 + groveOrigin.x * .55 + groveOrigin.z * .72);
-       transformed.x += breeze.x * groveWave * uSwayStrength * groveH * groveH;
-       transformed.z += breeze.y * groveWave * uSwayStrength * groveH * groveH;`
-    );
+       float groveSway = uSwayStrength * groveH * groveH * clamp(groveInstScale, 0.45, 1.8);
+       transformed.x += breeze.x * groveWave * groveSway;
+       transformed.z += breeze.y * groveWave * groveSway;`;
+    if (voidShader) {
+      begin += `
+       #ifdef USE_INSTANCING
+         vec4 groveWorld4 = modelMatrix * instanceMatrix * vec4(position, 1.0);
+       #else
+         vec4 groveWorld4 = modelMatrix * vec4(position, 1.0);
+       #endif
+       vGroveWorld = groveWorld4.xyz;`;
+    }
+    shader.vertexShader = vertexHead + shader.vertexShader.replace('#include <begin_vertex>', begin);
+    if (voidShader) {
+      shader.fragmentShader = 'uniform vec3 uIriA; uniform vec3 uIriB; uniform vec3 uIriC;\nuniform vec4 uRippleA; uniform vec4 uRippleB;\nvarying vec3 vGroveWorld;\nuniform vec2 rain;\n' + shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+         {
+           vec3 gView = normalize(vViewPosition);
+           float fres = pow(1.0 - clamp(abs(dot(normalize(normal), gView)), 0.0, 1.0), 1.7);
+           float b1 = smoothstep(0.08, 0.55, fres + 0.18 * sin(vGroveWorld.y * 4.0 + vGroveWorld.x * 1.3 + rain.y * 0.55));
+           float b2 = smoothstep(0.55, 0.95, fres + 0.16 * sin(vGroveWorld.z * 2.1 - vGroveWorld.y * 3.0 + rain.y * 0.4));
+           vec3 irid = mix(uIriA, uIriB, b1);
+           irid = mix(irid, uIriC, b2);
+           totalEmissiveRadiance += irid * (0.24 + fres * 1.35);
+           float dA = distance(vGroveWorld.xz, uRippleA.xy);
+           float dB = distance(vGroveWorld.xz, uRippleB.xy);
+           float tA = (1.0 - smoothstep(0.0, 1.5, dA)) * uRippleA.z;
+           float tB = (1.0 - smoothstep(0.0, 1.5, dB)) * uRippleB.z;
+           float ripple = max(tA, tB);
+           totalEmissiveRadiance += mix(uIriA, uIriC, 0.5 + 0.5 * sin(rain.y * 5.0 + vGroveWorld.x * 2.4 + vGroveWorld.z * 1.7)) * ripple * (0.35 + 0.9 * (1.0 - smoothstep(0.0, 0.8, max(dA, dB))));
+         }`
+      );
+    } else if (glacierShader) {
+      shader.fragmentShader = 'uniform float uSubsurface;\n' + shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+         {
+           vec3 gView = normalize(vViewPosition);
+           float gRim = pow(1.0 - clamp(abs(dot(normalize(normal), gView)), 0.0, 1.0), 2.2);
+           totalEmissiveRadiance += vec3(0.42, 0.58, 1.0) * gRim * uSubsurface * 0.45;
+         }`
+      );
+    }
   };
-  mat.customProgramCacheKey = () => 'grove-sway-' + height + '-' + strength + '-' + (doubleSided ? 1 : 0);
+  mat.customProgramCacheKey = () => 'grove-sway-v2-' + height + '-' + strength + '-' + (doubleSided ? 1 : 0) + '-' + (options.cacheKey || 'plain');
   return mat;
 }
+
 const materials = {
-  tree: makeSwayMaterial(1.8, 0.032),
-  bush: makeSwayMaterial(0.55, 0.018),
-  grass: makeSwayMaterial(0.42, 0.05, true),
-  flower: makeSwayMaterial(0.36, 0.03, true),
+  tree: registerSway(makeSwayMaterial(1.8, 0.032, false, { cacheKey: 'tree' })),
+  bush: registerSway(makeSwayMaterial(0.55, 0.018, false, { cacheKey: 'bush' })),
+  flower: registerSway(makeSwayMaterial(0.36, 0.03, true, { cacheKey: 'flower' })),
   rock: new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0 })
 };
+const groundMaterials = new Map();
+function syncGlacierGlow(mat) {
+  if (!mat) return;
+  const spec = materialSpecFor('glacier', { clouds: weather.state?.clouds ?? 0, preset: weatherPreset });
+  mat.emissiveIntensity = spec.emissiveIntensity;
+}
+function groundMaterialFor(biomeId) {
+  let mat = groundMaterials.get(biomeId);
+  if (mat) return mat;
+  const b = getBiome(biomeId);
+  const spec = materialSpecFor(b, weatherPreset);
+  mat = makeSwayMaterial(0.5, 0.055 * (b.sway ?? 1), true, {
+    roughness: spec.roughness,
+    metalness: spec.metalness,
+    transparent: spec.transparent,
+    opacity: spec.opacity,
+    depthWrite: !spec.transparent,
+    emissive: spec.emissive || 0x000000,
+    emissiveIntensity: spec.emissiveIntensity,
+    envMap: biomeId === 'sunstone' ? metalEnv : null,
+    envMapIntensity: 1.35,
+    void: biomeId === 'void',
+    glacier: biomeId === 'glacier',
+    subsurface: spec.subsurface ?? 0,
+    cacheKey: 'ground-' + biomeId
+  });
+  mat.userData.biomeId = biomeId;
+  registerSway(mat);
+  groundMaterials.set(biomeId, mat);
+  if (biomeId === 'glacier') syncGlacierGlow(mat);
+  return mat;
+}
 
 const pools = new Map();
 const growthActive = [];
@@ -434,22 +626,77 @@ const TINTS = {
   rock: [0xffffff, 0xf0efe9, 0xe2e2dc, 0xf5f1e6],
   grass: [0xffffff, 0xf6f7dc, 0xe7f2c8, 0xfff5d6, 0xdfeecf]
 };
+const NOMINAL_HEIGHT = {
+  grass: 0.36, tuft: 0.24, fern: 0.56, shrub: 0.42, vine: 0.1, petal: 0.03,
+  reed: 0.62, dryStalk: 0.6, sedge: 0.2, evergreen: 0.55, cattail: 0.58,
+  moss: 0.2, lilypad: 0.12, crystal: 0.6, sunreed: 0.58, succulent: 0.22, icereed: 0.56
+};
 const _dummy = new T.Object3D();
 const _color = new T.Color();
 
 function poolSpec(kind, p) {
+  const biome = p.leafBiome || p.biome || DEFAULT_BIOME;
   switch (kind) {
-    case 'pines': return { key: 'pine-' + p.variant, geometry: vegGeos.pine[p.variant], material: materials.tree, shadow: true, receive: true, tint: TINTS.tree[p.tint % TINTS.tree.length], scale: [p.scale, p.scale, p.scale], rotX: 0, rotZ: 0 };
-    case 'deciduous': return { key: 'deciduous', geometry: vegGeos.deciduous, material: materials.tree, shadow: true, receive: true, tint: TINTS.tree[p.tint % TINTS.tree.length], scale: [p.scale, p.scale, p.scale], rotX: 0, rotZ: 0 };
-    case 'birch': return { key: 'birch', geometry: vegGeos.birch, material: materials.tree, shadow: true, receive: true, tint: TINTS.tree[p.tint % TINTS.tree.length], scale: [p.scale, p.scale, p.scale], rotX: 0, rotZ: 0 };
-    case 'bushes': return { key: 'bush-' + p.variant, geometry: vegGeos.bush[p.variant], material: materials.bush, shadow: true, receive: true, tint: TINTS.tree[p.tint % TINTS.tree.length], scale: [p.scale, p.scale, p.scale], rotX: 0, rotZ: 0 };
-    case 'rocks': return { key: 'rock-' + p.variant, geometry: vegGeos.rock[p.variant], material: materials.rock, shadow: true, receive: true, tint: TINTS.rock[p.tint % TINTS.rock.length], scale: [p.scale, p.scale, p.scale], rotX: p.rotX, rotZ: p.rotZ };
-    case 'grass': {
-      const sy = (0.2 + p.height * 0.34) / 0.36;
-      return { key: 'grass', geometry: vegGeos.grass, material: materials.grass, shadow: false, receive: true, tint: TINTS.grass[p.tint % TINTS.grass.length], scale: [p.scale * 0.8, sy, p.scale * 0.8], rotX: 0, rotZ: 0 };
+    case 'pines':
+      return {
+        key: `pine-${biome}-${p.variant}`, geometry: vegGeos.tree('pine', p.variant, biome),
+        material: materials.tree, shadow: true, receive: true,
+        tintHex: p.tintHex ?? null, tint: TINTS.tree[p.tint % TINTS.tree.length],
+        scale: [p.scale, p.scale, p.scale], rotX: 0, rotZ: 0
+      };
+    case 'deciduous':
+      return {
+        key: `deciduous-${biome}`, geometry: vegGeos.tree('deciduous', 0, biome),
+        material: materials.tree, shadow: true, receive: true,
+        tintHex: p.tintHex ?? null, tint: TINTS.tree[p.tint % TINTS.tree.length],
+        scale: [p.scale, p.scale, p.scale], rotX: 0, rotZ: 0
+      };
+    case 'birch':
+      return {
+        key: `birch-${biome}`, geometry: vegGeos.tree('birch', 0, biome),
+        material: materials.tree, shadow: true, receive: true,
+        tintHex: p.tintHex ?? null, tint: TINTS.tree[p.tint % TINTS.tree.length],
+        scale: [p.scale, p.scale, p.scale], rotX: 0, rotZ: 0
+      };
+    case 'bushes':
+      return {
+        key: `bush-${biome}-${p.variant}`, geometry: vegGeos.bush(p.variant, biome),
+        material: materials.bush, shadow: true, receive: true,
+        tintHex: p.tintHex ?? null, tint: TINTS.tree[p.tint % TINTS.tree.length],
+        scale: [p.scale, p.scale, p.scale], rotX: 0, rotZ: 0
+      };
+    case 'rocks':
+      return {
+        key: `rock-${p.variant}`, geometry: vegGeos.rock[p.variant], material: materials.rock,
+        shadow: true, receive: true, tintHex: p.tintHex ?? null,
+        tint: TINTS.rock[p.tint % TINTS.rock.length],
+        scale: [p.scale, p.scale, p.scale], rotX: p.rotX, rotZ: p.rotZ
+      };
+    case 'ground': {
+      const species = p.species || 'grass';
+      const biomeId = p.biome || DEFAULT_BIOME;
+      const flat = species === 'petal' || species === 'lilypad' || species === 'moss';
+      const sy = flat ? 1 : clamp((p.height || 0.36) / (NOMINAL_HEIGHT[species] || 0.36), 0.55, 1.6);
+      const sx = flat ? 1 : p.scale * 0.85;
+      return {
+        key: `ground-${species}-${biomeId}`, geometry: vegGeos.ground(species),
+        material: groundMaterialFor(biomeId), shadow: false, receive: true,
+        tintHex: p.tintHex ?? null, tint: 0xffffff,
+        scale: [sx, sy, sx], rotX: 0, rotZ: 0
+      };
     }
-    case 'flowers': return { key: 'flower', geometry: vegGeos.flowerHead, material: materials.flower, shadow: false, receive: true, tint: p.color, scale: [p.scale * 0.95, p.scale * 0.95, p.scale * 0.95], rotX: 0, rotZ: 0 };
-    case 'flowerStem': return { key: 'flower-stem', geometry: vegGeos.flowerStem, material: materials.flower, shadow: false, receive: true, tint: null, scale: [p.scale * 0.95, p.scale * 0.95, p.scale * 0.95], rotX: 0, rotZ: 0 };
+    case 'flowers':
+      return {
+        key: `flower-${biome}`, geometry: vegGeos.flowerHead, material: materials.flower,
+        shadow: false, receive: true, tintHex: p.tintHex ?? p.color, tint: p.color,
+        scale: [p.scale * 0.95, p.scale * 0.95, p.scale * 0.95], rotX: 0, rotZ: 0
+      };
+    case 'flowerStem':
+      return {
+        key: 'flower-stem', geometry: vegGeos.flowerStem, material: materials.flower,
+        shadow: false, receive: true, tintHex: null, tint: null,
+        scale: [p.scale * 0.95, p.scale * 0.95, p.scale * 0.95], rotX: 0, rotZ: 0
+      };
     default: return null;
   }
 }
@@ -475,13 +722,13 @@ function rebuildEcosystem(options = {}) {
 
   const placementsByKind = [
     ['pines', ecosystem.pines], ['deciduous', ecosystem.deciduous], ['birch', ecosystem.birch],
-    ['bushes', ecosystem.bushes], ['rocks', ecosystem.rocks], ['grass', ecosystem.grass],
+    ['bushes', ecosystem.bushes], ['rocks', ecosystem.rocks], ['ground', ecosystem.ground],
     ['flowers', ecosystem.flowers], ['flowerStem', ecosystem.flowers]
   ];
   const nextKeys = new Set();
-  for (const [, list] of placementsByKind) for (const p of list) {
-    nextKeys.add(p.key + (list === ecosystem.flowers ? ':head' : ''));
-    if (list === ecosystem.flowers) nextKeys.add(p.key + ':stem');
+  for (const [kind, list] of placementsByKind) for (const p of list) {
+    if (kind === 'flowers') { nextKeys.add(p.key + ':head'); nextKeys.add(p.key + ':stem'); }
+    else nextKeys.add(p.key);
   }
   for (const key of [...births.keys()]) if (!nextKeys.has(key)) births.delete(key);
   for (const key of nextKeys) {
@@ -510,16 +757,17 @@ function rebuildEcosystem(options = {}) {
     const { spec, items } = bucket;
     const pool = ensurePool(key, spec.geometry, spec.material, items.length, { shadow: spec.shadow, receive: spec.receive });
     pool.mesh.count = 0;
-    for (const { p } of items) {
+    for (const { p, kind } of items) {
       const index = pool.mesh.count++;
-      const suffix = key === 'flower' ? ':head' : key === 'flower-stem' ? ':stem' : '';
+      const suffix = kind === 'flowers' ? ':head' : kind === 'flowerStem' ? ':stem' : '';
       const birthKey = p.key + suffix;
       const birth = births.get(birthKey) ?? now;
       let keySalt = 515;
       for (let ci = 0; ci < key.length; ci++) keySalt = (keySalt * 31 + key.charCodeAt(ci)) | 0;
       const seedHash = hashCell(Math.round(p.x * 4), Math.round(p.z * 4), world.seed, keySalt);
-      const delay = (key === 'grass' || key === 'flower' || key === 'flower-stem') ? seedHash * 0.22 : seedHash * 0.16;
-      const duration = (key === 'grass' || key === 'flower' || key === 'flower-stem') ? 0.62 : 0.78;
+      const quick = kind === 'ground' || kind === 'flowers' || kind === 'flowerStem';
+      const delay = quick ? seedHash * 0.22 : seedHash * 0.16;
+      const duration = quick ? 0.62 : 0.78;
       const entry = {
         pool, mesh: pool.mesh, index, birth, delay, duration,
         x: p.x, y: p.y, z: p.z, rotX: spec.rotX, rotY: p.rot, rotZ: spec.rotZ,
@@ -527,8 +775,10 @@ function rebuildEcosystem(options = {}) {
       };
       const factor = animate ? growthFactor(entry, now) : 1;
       setInstanceMatrix(entry, factor);
-      if (spec.tint !== null) {
-        _color.setHex(spec.tint);
+      // Ecosystem tints already include deterministic ±5% hue/value jitter.
+      const tintHex = spec.tintHex != null ? spec.tintHex : spec.tint;
+      if (tintHex != null) {
+        _color.setHex(tintHex);
         pool.mesh.setColorAt(index, _color);
       }
       if (animate && birth + delay + duration > now + 0.001) growthActive.push(entry);
@@ -762,7 +1012,8 @@ function syncWeatherVisuals(s) {
   sun.intensity = 2.85 - 2 * s.clouds;
   waterMaterial.roughness = 0.26 + 0.42 * s.rain;
   terrainMaterial.color.setScalar(1 - 0.2 * s.wetness);
-  for (const mat of [materials.tree, materials.bush, materials.grass, materials.flower]) mat.color.setScalar(1 - 0.08 * s.wetness);
+  for (const mat of swayMaterials) mat.color.setScalar(1 - 0.08 * s.wetness);
+  for (const mat of groundMaterials.values()) if (mat.userData.biomeId === 'glacier') syncGlacierGlow(mat);
   particles.material.size = 0.04 + 0.065 * s.snow;
   const count = Math.floor(2200 * Math.max(s.rain, s.snow));
   drops.setDrawRange(0, count);
@@ -784,9 +1035,9 @@ function toast(message) {
 
 function updateStatus() {
   const c = ecosystem.counts;
-  const plants = c.grass + c.flowers + c.bushes + c.rocks;
+  const plants = (c.ground ?? c.grass) + c.flowers + c.bushes + c.rocks;
   const el = $('status');
-  el.textContent = `${c.pines} pines · ${c.trees} trees · ${plants} plants · ${sim.count()} islanders · Seed ${world.seed} · ${weatherPreset}`;
+  el.textContent = `${c.pines} pines · ${c.trees} trees · ${plants} plants · ${sim.count()} islanders · Seed ${world.seed} · ${weatherPreset} · ${getBiome(activeBiome).name}`;
 }
 
 function updateHistoryButtons() {
@@ -822,11 +1073,42 @@ function syncSeedUI() {
   $('seed').value = world.seed;
 }
 
+function syncBiomeUI() {
+  const select = $('biome');
+  if (!select) return;
+  select.value = activeBiome;
+  const b = getBiome(activeBiome);
+  const swatch = $('biomeSwatch');
+  if (swatch) swatch.style.background = b.grass;
+  const meta = $('biomeMeta');
+  if (meta) meta.textContent = `${b.kind === 'magical' ? 'Magical' : 'Realistic'} · ${b.grassHex} · ${Math.round(b.density * 100)}% cover — ${b.tagline}`;
+  const apply = $('biomeApply');
+  if (apply) apply.textContent = 'Apply ' + b.name + ' to island';
+}
+
+function setActiveBiome(value, options = {}) {
+  if (activeStroke) finishStroke();
+  activeBiome = normalizeBiome(value);
+  world.settings.biome = activeBiome;
+  if (options.apply) {
+    sim.saveToWorld();
+    world.checkpoint();
+    world.applyBiomeToIsland(activeBiome);
+    syncTerrain(true);
+    rebuildEcosystem({ animate: true });
+    sim.setObstacles(ecosystem);
+    updateHistoryButtons();
+    toast('Biome · ' + getBiome(activeBiome).name);
+  }
+  syncBiomeUI();
+}
+
 function buildShareUrl() {
   const params = new URLSearchParams();
   const s = world.settings;
   params.set('seed', String(world.seed));
   params.set('weather', weatherPreset);
+  params.set('biome', activeBiome);
   params.set('bearing', String(bearing));
   params.set('radius', s.radius.toFixed(2).replace(/\.?0+$/, ''));
   params.set('strength', String(Math.round(s.strength * 100)));
@@ -929,8 +1211,10 @@ document.addEventListener('fullscreenchange', () => {
 /* History and world replacement                                               */
 
 function afterRestore() {
+  activeBiome = normalizeBiome(world.settings.biome);
   syncSeedUI();
   syncSettingsUI();
+  syncBiomeUI();
   if (lastWeatherSeed !== world.seed) {
     lastWeatherSeed = world.seed;
     weather = createWeather();
@@ -966,6 +1250,8 @@ function regenerate(seed) {
   const settings = { ...world.settings };
   const nw = new GroveWorld(normalizeSeed(seed));
   nw.settings = normalizeSettings(settings);
+  if (nw.settings.biome !== DEFAULT_BIOME) nw.applyBiomeToIsland(nw.settings.biome);
+  activeBiome = normalizeBiome(nw.settings.biome);
   nw.undoStack.push(before);
   if (nw.undoStack.length > 40) nw.undoStack.shift();
   nw.redoStack = [];
@@ -980,6 +1266,7 @@ function regenerate(seed) {
   weather = createWeather();
   syncSeedUI();
   syncSettingsUI();
+  syncBiomeUI();
   syncTerrain(true);
   rebuildEcosystem({ animate: true });
   if (sim.count()) {
@@ -997,12 +1284,14 @@ function loadProject(project) {
   syncWeatherUI();
   world = GroveWorld.fromProject(project);
   world.settings = normalizeSettings(project.settings);
+  activeBiome = normalizeBiome(world.settings.biome);
   sim = new PeopleSim(world);
   lastWeatherSeed = world.seed;
   weather = createWeather();
   syncSeedUI();
   syncSettingsUI();
   syncWeatherUI();
+  syncBiomeUI();
   syncTerrain(true);
   rebuildEcosystem({ animate: false, instant: true });
   sim.load(world.people);
@@ -1296,6 +1585,14 @@ $('initialPopulation').addEventListener('change', e => {
   world.settings.initialPopulation = e.target.checked;
   toast(e.target.checked ? 'New islands will start with a small population' : 'Initial population is off');
 });
+if ($('biome')) {
+  $('biome').addEventListener('change', e => {
+    const b = getBiome(e.target.value);
+    setActiveBiome(e.target.value, { apply: false });
+    toast('Biome preset · ' + b.name + ' — paint with Biome or apply to island');
+  });
+  $('biomeApply').addEventListener('click', () => setActiveBiome($('biome').value, { apply: true }));
+}
 
 $('sky').addEventListener('change', e => {
   weatherPreset = e.target.value;
@@ -1499,25 +1796,41 @@ function buildExportNodes() {
   const terrain = terrainPrimitive();
   if (terrain) nodes.push({ name: 'Terrain', primitives: [terrain] });
   nodes.push({ name: 'Water', primitives: [waterPrimitive()] });
-  const categories = [
-    ['Pines', ['pine-0', 'pine-1', 'pine-2']],
-    ['Deciduous', ['deciduous']],
-    ['Birch', ['birch']],
-    ['Bushes', ['bush-0', 'bush-1', 'bush-2']],
-    ['Rocks', ['rock-0', 'rock-1', 'rock-2']],
-    ['Grass', ['grass']],
-    ['Wildflowers', ['flower-stem', 'flower']]
+  const treeDefs = [
+    ['Pines', 'pine-'], ['Deciduous', 'deciduous-'], ['Birch', 'birch-'],
+    ['Bushes', 'bush-'], ['Rocks', 'rock-']
   ];
-  for (const [name, keys] of categories) {
+  for (const [name, prefix] of treeDefs) {
+    const keys = [...pools.keys()].filter(key => key.startsWith(prefix));
     const prim = pooledPrimitive(keys);
     if (prim) nodes.push({ name, primitives: [prim] });
   }
+  // Ground flora grouped by species; grass keeps its historic 'Grass' node name.
+  const groundNodes = new Map();
+  for (const key of pools.keys()) {
+    if (!key.startsWith('ground-')) continue;
+    const rest = key.slice('ground-'.length);
+    const cut = rest.lastIndexOf('-');
+    if (cut <= 0) continue;
+    const species = rest.slice(0, cut);
+    const nodeName = species === 'grass' ? 'Grass' : (GROUND_SPECIES[species]?.label || species);
+    if (!groundNodes.has(nodeName)) groundNodes.set(nodeName, []);
+    groundNodes.get(nodeName).push(key);
+  }
+  for (const [name, keys] of groundNodes) {
+    const prim = pooledPrimitive(keys);
+    if (prim) nodes.push({ name, primitives: [prim] });
+  }
+  const flowerPrim = pooledPrimitive([...pools.keys()].filter(key => key === 'flower-stem' || key.startsWith('flower-')));
+  if (flowerPrim) nodes.push({ name: 'Wildflowers', primitives: [flowerPrim] });
   if (includePeopleChecked() && sim.count()) {
     const prim = peoplePrimitive();
     if (prim) nodes.push({ name: 'People', primitives: [prim] });
   }
   return nodes;
 }
+
+const GROUND_NODE_NAMES = new Set(['Grass', 'Wildflowers', ...Object.values(GROUND_SPECIES).map(s => s.label)]);
 
 $('r16').addEventListener('click', () => {
   if (activeStroke) finishStroke();
@@ -1533,7 +1846,7 @@ $('obj').addEventListener('click', () => {
   if (activeStroke) finishStroke();
   finishGrowth();
   const nodes = buildExportNodes();
-  const objects = nodes.filter(node => node.name !== 'Grass' && node.name !== 'Wildflowers').map(node => {
+  const objects = nodes.filter(node => !GROUND_NODE_NAMES.has(node.name)).map(node => {
     const prim = node.primitives[0];
     return { name: node.name === 'Terrain' ? 'Ground' : node.name, positions: prim.positions, indices: prim.indices };
   });
@@ -1547,7 +1860,7 @@ $('glb').addEventListener('click', () => {
   const includePeople = includePeopleChecked();
   const counts = { ...ecosystem.counts, people: includePeople ? sim.count() : 0 };
   const metadata = buildMetadata(world, ecosystem, counts, {
-    weather: weatherPreset, bearing, includePeople: includePeople && sim.count() > 0
+    weather: weatherPreset, bearing, includePeople: includePeople && sim.count() > 0, biome: activeBiome
   });
   const glb = encodeGLB({ nodes, metadata });
   download('grove-' + world.seed + '.glb', glb, 'model/gltf-binary');
@@ -1697,6 +2010,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'h' || e.key === 'H') { e.preventDefault(); setInspector($('inspector').classList.contains('is-collapsed')); return; }
   if (e.key === 'p' || e.key === 'P') { $('pause').click(); return; }
   if (e.key === 'v' || e.key === 'V') { setTool('orbit'); return; }
+  if (e.key === 'b' || e.key === 'B') { setTool('biome'); return; }
   if (/^[1-9]$/.test(e.key)) { setTool(TOOL_ORDER[Number(e.key)]); return; }
   if (e.key === '[' || e.key === ']') {
     const step = e.key === ']' ? 0.2 : -0.2;
@@ -1714,6 +2028,7 @@ window.addEventListener('blur', () => { spaceHeld = false; });
 syncSeedUI();
 syncWeatherUI();
 syncSettingsUI();
+syncBiomeUI();
 syncPauseUI();
 setInspector(!mobile);
 setTool('orbit');
@@ -1741,8 +2056,9 @@ window.Grove = {
   getState() {
     return {
       seed: world.seed, tool, weather: weatherPreset, bearing, paused, cinematic, peopleMode,
+      biome: activeBiome, biomeName: getBiome(activeBiome).name, biomes: world.biomeSummary(),
       preview: previewGroup.visible,
-      settings: { ...world.settings }, counts: { ...ecosystem.counts },
+      settings: { ...world.settings }, counts: { ...ecosystem.counts }, flora: { ...ecosystem.flora },
       people: sim.count(), fps: currentFps, gpu: glInfo,
       render: { triangles: renderer.info.render.triangles, calls: renderer.info.render.calls },
       camera: { yaw: cameraState.desired.yaw, pitch: cameraState.desired.pitch, dist: cameraState.desired.dist }
@@ -1780,12 +2096,25 @@ function frame(nowMs) {
   if (growthActive.length) updateGrowth(now);
 
   // Brush preview follows terrain contours or the water surface.
+  let previewTarget = null;
   if (!cinematic && !clipRecorder.recording && tool !== 'orbit' && (activeStroke || pointer.inside)) {
     const t = activeStroke
       ? (activeStroke.currentTarget || activeStroke.lastTarget)
       : pickAt(pointer.x, pointer.y, null, tool);
+    previewTarget = t || null;
     if (t) updatePreview(t); else previewGroup.visible = false;
   } else if (!activeStroke) previewGroup.visible = false;
+
+  // Void-Ink ripple/trail shader uniforms: cursor/brush position + a moving islander.
+  if (groundMaterials.has('void')) {
+    const rippleSource = activeStroke ? (activeStroke.currentTarget || activeStroke.lastTarget) : previewTarget;
+    if (rippleSource) voidRippleA.value.set(rippleSource.x, rippleSource.z, 1.0, now);
+    else voidRippleA.value.set(0, 0, 0, 0);
+    if (sim.people.length) {
+      const walker = sim.people.find(p => p.state === 'walk') || sim.people[frameStamp % sim.people.length];
+      voidRippleB.value.set(walker.x, walker.z, 0.9, now);
+    } else voidRippleB.value.set(0, 0, 0, 0);
+  }
 
   updatePeopleMeshes(now);
 

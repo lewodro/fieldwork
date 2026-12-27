@@ -5,6 +5,10 @@
  * demand so land can be painted out into the ocean.
  */
 
+import {
+  BIOMES, BIOME_IDS, DEFAULT_BIOME, biomeIndex, biomeAt, normalizeBiome
+} from './biomes.js';
+
 export const CELL = 0.25;
 export const CHUNK_CELLS = 16;
 export const CHUNK_SIZE = CELL * CHUNK_CELLS;
@@ -23,7 +27,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   falloff: 'smooth',
   slopeLimit: 1.2,
   density: 0.5,
-  initialPopulation: false
+  initialPopulation: false,
+  biome: DEFAULT_BIOME
 });
 
 export const TOOL_IDS = Object.freeze([
@@ -53,9 +58,13 @@ export function normalizeSettings(input = {}) {
     falloff: input.falloff === 'linear' ? 'linear' : 'smooth',
     slopeLimit: n('slopeLimit', 0.35, 4),
     density: n('density', 0.1, 1),
-    initialPopulation: Boolean(input.initialPopulation)
+    initialPopulation: Boolean(input.initialPopulation),
+    biome: normalizeBiome(input.biome === undefined ? DEFAULT_BIOME : input.biome)
   };
 }
+
+const BIOME_KERNEL = [1, 4, 6, 4, 1];
+const DEFAULT_BIOME_INDEX = biomeIndex(DEFAULT_BIOME);
 
 /* -------------------------------------------------------------------------- */
 /* Deterministic hash and value noise                                          */
@@ -215,6 +224,8 @@ export class GroveWorld {
     this.undoStack = [];
     this.redoStack = [];
     this.version = 0;
+    this._biomeCache = new Map();
+    this._biomeCacheVersion = -1;
     for (let cz = -3; cz <= 2; cz++) for (let cx = -3; cx <= 2; cx++) this.ensureChunk(cx, cz);
   }
 
@@ -222,9 +233,12 @@ export class GroveWorld {
     const key = chunkKey(cx, cz);
     let chunk = this.chunks.get(key);
     if (chunk) return chunk;
-    const h = new Float32Array(CHUNK_CELLS * CHUNK_CELLS);
-    const t = new Uint8Array(CHUNK_CELLS * CHUNK_CELLS);
-    const c = new Uint8Array(CHUNK_CELLS * CHUNK_CELLS);
+    const n = CHUNK_CELLS * CHUNK_CELLS;
+    const h = new Float32Array(n);
+    const t = new Uint8Array(n);
+    const c = new Uint8Array(n);
+    const b = new Uint8Array(n);
+    const activeBiome = biomeIndex(this.settings.biome);
     for (let lz = 0; lz < CHUNK_CELLS; lz++) {
       for (let lx = 0; lx < CHUNK_CELLS; lx++) {
         const ix = cx * CHUNK_CELLS + lx, iz = cz * CHUNK_CELLS + lz;
@@ -232,9 +246,10 @@ export class GroveWorld {
         h[k] = proceduralHeight(ix, iz, this.seed);
         t[k] = proceduralTree(ix, iz, this.seed);
         c[k] = proceduralCleared(ix, iz, this.seed);
+        b[k] = activeBiome;
       }
     }
-    chunk = { cx, cz, h, t, c };
+    chunk = { cx, cz, h, t, c, b };
     this.chunks.set(key, chunk);
     return chunk;
   }
@@ -279,6 +294,103 @@ export class GroveWorld {
     const [cz, lz] = ownerLocal(iz);
     const chunk = this.ensureChunk(cx, cz);
     chunk.c[localKey(lx, lz)] = value ? 1 : 0;
+  }
+
+  getBiomeCell(ix, iz) {
+    const [cx, lx] = ownerLocal(ix);
+    const [cz, lz] = ownerLocal(iz);
+    const chunk = this.chunks.get(chunkKey(cx, cz));
+    if (!chunk) return DEFAULT_BIOME_INDEX;
+    return chunk.b ? chunk.b[localKey(lx, lz)] : DEFAULT_BIOME_INDEX;
+  }
+
+  setBiomeCell(ix, iz, value) {
+    const [cx, lx] = ownerLocal(ix);
+    const [cz, lz] = ownerLocal(iz);
+    const chunk = this.ensureChunk(cx, cz);
+    const idx = typeof value === 'number' ? Math.max(0, Math.min(BIOMES.length - 1, value | 0)) : biomeIndex(value);
+    const k = localKey(lx, lz);
+    if (chunk.b[k] !== idx) {
+      chunk.b[k] = idx;
+      this._biomeCache.clear();
+      this._biomeCacheVersion = -1;
+      return true;
+    }
+    return false;
+  }
+
+  clearBiomeCache() {
+    this._biomeCache.clear();
+    this._biomeCacheVersion = -1;
+  }
+
+  // Smooth splat-like biome weights at a cell: 5x5 binomial filter over biome ids.
+  getBiomeMixCell(ix, iz) {
+    if (this._biomeCacheVersion !== this.version) {
+      this._biomeCache.clear();
+      this._biomeCacheVersion = this.version;
+    }
+    const key = ix + ',' + iz;
+    let mix = this._biomeCache.get(key);
+    if (mix) return mix;
+    const counts = new Float64Array(BIOMES.length);
+    let total = 0;
+    for (let dz = -2; dz <= 2; dz++) {
+      const wz = BIOME_KERNEL[dz + 2];
+      for (let dx = -2; dx <= 2; dx++) {
+        const w = wz * BIOME_KERNEL[dx + 2];
+        const bi = this.getBiomeCell(ix + dx, iz + dz);
+        counts[bi] += w;
+        total += w;
+      }
+    }
+    mix = new Float32Array(BIOMES.length);
+    for (let i = 0; i < mix.length; i++) mix[i] = counts[i] / total;
+    this._biomeCache.set(key, mix);
+    return mix;
+  }
+
+  biomeMixAt(x, z) {
+    return this.getBiomeMixCell(Math.round(x / CELL), Math.round(z / CELL));
+  }
+
+  dominantBiomeAtCell(ix, iz) {
+    const mix = this.getBiomeMixCell(ix, iz);
+    let best = 0;
+    for (let i = 1; i < mix.length; i++) if (mix[i] > mix[best]) best = i;
+    return best;
+  }
+
+  // Fill every existing and future cell with one biome (generator preset / Apply button).
+  applyBiomeToIsland(value) {
+    const id = normalizeBiome(value);
+    const idx = biomeIndex(id);
+    let changed = 0;
+    for (const [key, chunk] of this.chunks) {
+      if (!chunk.b) chunk.b = new Uint8Array(CHUNK_CELLS * CHUNK_CELLS);
+      let touched = false;
+      for (let k = 0; k < chunk.b.length; k++) {
+        if (chunk.b[k] !== idx) { chunk.b[k] = idx; changed++; touched = true; }
+      }
+      if (touched) this.dirty.add(key);
+    }
+    this.settings.biome = id;
+    this.clearBiomeCache();
+    this.fullDirty = true;
+    if (changed) this.version++;
+    return changed;
+  }
+
+  biomeSummary(limit = BIOMES.length) {
+    const counts = new Array(BIOMES.length).fill(0);
+    for (const chunk of this.chunks.values()) {
+      if (!chunk.b) continue;
+      for (let k = 0; k < chunk.b.length; k++) counts[chunk.b[k]]++;
+    }
+    const total = counts.reduce((a, b) => a + b, 0) || 1;
+    return counts.map((count, index) => ({
+      id: BIOMES[index].id, name: biomeAt(index).name, count, share: count / total
+    })).filter(entry => entry.count > 0).slice(0, limit);
   }
 
   heightAt(x, z) {
@@ -340,7 +452,10 @@ export class GroveWorld {
   snapshot() {
     const chunks = new Map();
     for (const [key, chunk] of this.chunks) {
-      chunks.set(key, { cx: chunk.cx, cz: chunk.cz, h: chunk.h.slice(), t: chunk.t.slice(), c: chunk.c.slice() });
+      chunks.set(key, {
+        cx: chunk.cx, cz: chunk.cz, h: chunk.h.slice(), t: chunk.t.slice(), c: chunk.c.slice(),
+        b: chunk.b ? chunk.b.slice() : new Uint8Array(CHUNK_CELLS * CHUNK_CELLS)
+      });
     }
     return {
       seed: this.seed,
@@ -359,13 +474,15 @@ export class GroveWorld {
       this.chunks.set(key, {
         cx: Number.isInteger(chunk.cx) ? chunk.cx : cx,
         cz: Number.isInteger(chunk.cz) ? chunk.cz : cz,
-        h: chunk.h.slice(), t: chunk.t.slice(), c: chunk.c.slice()
+        h: chunk.h.slice(), t: chunk.t.slice(), c: chunk.c.slice(),
+        b: chunk.b ? chunk.b.slice() : new Uint8Array(CHUNK_CELLS * CHUNK_CELLS).fill(DEFAULT_BIOME_INDEX)
       });
     }
     this.people = structuredClone(snapshot.people || []);
     this.dirty.clear();
     this.fullDirty = true;
     this.version++;
+    this.clearBiomeCache();
   }
 
   pushUndo(before) {
@@ -416,6 +533,30 @@ export class GroveWorld {
     const x = Number(target.x), z = Number(target.z);
     if (!Number.isFinite(x) || !Number.isFinite(z)) return { changed: false, count: 0 };
     if (tool === 'orbit' || tool === 'people') return { changed: false, count: 0 };
+
+    if (tool === 'biome') {
+      const targetBiome = biomeIndex(settings.biome);
+      const threshold = 0.18 + (1 - Math.min(1, settings.strength * 3)) * 0.45;
+      const span = Math.ceil(radius / CELL) + 1;
+      const cx = Math.round(x / CELL), cz = Math.round(z / CELL);
+      let changed = 0;
+      for (let iz = cz - span; iz <= cz + span; iz++) {
+        for (let ix = cx - span; ix <= cx + span; ix++) {
+          const dx = ix * CELL - x, dz = iz * CELL - z;
+          const r = Math.hypot(dx, dz) / radius;
+          if (r >= 1) continue;
+          const w = falloffWeight(r, hardness, settings.falloff);
+          if (w <= threshold) continue;
+          if (w < 0.6 && hashCell(ix, iz, this.seed, 733) > w) continue;
+          if (this.setBiomeCell(ix, iz, targetBiome)) {
+            this.markDirtyCell(ix, iz);
+            changed++;
+          }
+        }
+      }
+      if (changed) this.version++;
+      return { changed: changed > 0, count: changed };
+    }
 
     const isMask = tool === 'plant' || tool === 'clear';
     const source = stroke && stroke.source ? stroke.source : null;
@@ -531,9 +672,13 @@ export class GroveWorld {
     }
 
     let changed = 0;
+    const activeBiomeIndex = biomeIndex(settings.biome);
+    const paintNewLand = tool === 'expand' && activeBiomeIndex !== DEFAULT_BIOME_INDEX;
     for (const [key, item] of candidates) {
       if (Math.abs(item.h - item.pre) <= 1e-5) continue;
       this.setHeightCell(item.ix, item.iz, item.h);
+      // Expand Land grows new land in the active generator biome.
+      if (paintNewLand && item.pre < 0.06 && item.h > 0.03) this.setBiomeCell(item.ix, item.iz, activeBiomeIndex);
       this.markDirtyCell(item.ix, item.iz);
       changed++;
     }
@@ -616,12 +761,17 @@ export class GroveWorld {
     const heights = new Array(CORE_N * CORE_N);
     const trees = new Array(CORE_N * CORE_N);
     const cleared = new Array(CORE_N * CORE_N);
+    const biomes = new Array(CORE_N * CORE_N);
+    let biomeDirty = false;
     for (let iz = CORE_MIN; iz <= CORE_MAX; iz++) {
       for (let ix = CORE_MIN; ix <= CORE_MAX; ix++) {
         const k = coreIndex(ix, iz);
         heights[k] = this.getHeightCell(ix, iz);
         trees[k] = this.getTreeCell(ix, iz);
         cleared[k] = this.getClearedCell(ix, iz);
+        const cellBiome = this.getBiomeCell(ix, iz);
+        biomes[k] = cellBiome;
+        if (cellBiome !== DEFAULT_BIOME_INDEX) biomeDirty = true;
       }
     }
     const chunks = [];
@@ -631,10 +781,12 @@ export class GroveWorld {
       const h = new Array(CHUNK_CELLS * CHUNK_CELLS);
       const t = new Array(CHUNK_CELLS * CHUNK_CELLS);
       const c = new Array(CHUNK_CELLS * CHUNK_CELLS);
+      const b = new Array(CHUNK_CELLS * CHUNK_CELLS);
       for (let lz = 0; lz < CHUNK_CELLS; lz++) {
         for (let lx = 0; lx < CHUNK_CELLS; lx++) {
           const k = localKey(lx, lz);
           h[k] = chunk.h[k]; t[k] = chunk.t[k]; c[k] = chunk.c[k];
+          b[k] = chunk.b ? chunk.b[k] : DEFAULT_BIOME_INDEX;
           const ix = chunk.cx * CHUNK_CELLS + lx, iz = chunk.cz * CHUNK_CELLS + lz;
           const inCore = ix >= CORE_MIN && ix <= CORE_MAX && iz >= CORE_MIN && iz <= CORE_MAX;
           if (!inCore) {
@@ -644,9 +796,9 @@ export class GroveWorld {
           }
         }
       }
-      if (differs) chunks.push({ x: chunk.cx, z: chunk.cz, h, t, c });
+      if (differs) chunks.push({ x: chunk.cx, z: chunk.cz, h, t, c, b });
     }
-    return {
+    const project = {
       format: 'grove-1',
       revision: 2,
       seed: this.seed,
@@ -659,14 +811,18 @@ export class GroveWorld {
       people: structuredClone(this.people),
       settings: { ...this.settings }
     };
+    if (biomeDirty) project.biomes = biomes;
+    return project;
   }
 
   static fromProject(project) {
     const world = new GroveWorld(project.seed);
     world.chunks.clear();
-    world.settings = normalizeSettings(project.settings);
+    // Fill legacy chunks with the default biome first; biome arrays are overlaid below.
+    world.settings = normalizeSettings({ ...project.settings, biome: DEFAULT_BIOME });
     world.dirty.clear();
     world.fullDirty = true;
+    world.clearBiomeCache();
     // Load expanded chunks first, then overlay the 81 x 81 core which is the
     // compatibility contract for old grove-1 projects.
     if (Array.isArray(project.chunks)) {
@@ -679,6 +835,10 @@ export class GroveWorld {
           chunk.h[k] = clamp(Number(entry.h[k]), MIN_HEIGHT, MAX_HEIGHT);
           chunk.t[k] = entry.t[k] ? 1 : 0;
           chunk.c[k] = entry.c && entry.c[k] ? 1 : 0;
+          if (Array.isArray(entry.b) && entry.b.length === CHUNK_CELLS * CHUNK_CELLS) {
+            const bi = Math.round(Number(entry.b[k]));
+            chunk.b[k] = Number.isInteger(bi) ? clamp(bi, 0, BIOMES.length - 1) : DEFAULT_BIOME_INDEX;
+          }
         }
       }
     }
@@ -686,19 +846,26 @@ export class GroveWorld {
     const heights = project.heights;
     const trees = project.trees;
     const cleared = project.cleared;
+    const biomes = project.biomes;
     for (let iz = CORE_MIN; iz <= CORE_MAX; iz++) {
       for (let ix = CORE_MIN; ix <= CORE_MAX; ix++) {
         const k = coreIndex(ix, iz);
         world.setHeightCell(ix, iz, clamp(Number(heights[k]), MIN_HEIGHT, MAX_HEIGHT));
         if (Array.isArray(trees)) world.setTreeCell(ix, iz, trees[k] ? 1 : 0);
         if (Array.isArray(cleared)) world.setClearedCell(ix, iz, cleared[k] ? 1 : 0);
+        if (Array.isArray(biomes) && biomes.length === CORE_N * CORE_N) {
+          const bi = Math.round(Number(biomes[k]));
+          world.setBiomeCell(ix, iz, Number.isInteger(bi) ? clamp(bi, 0, BIOMES.length - 1) : DEFAULT_BIOME_INDEX);
+        }
       }
     }
+    world.settings = normalizeSettings(project.settings);
     world.people = Array.isArray(project.people) ? structuredClone(project.people) : [];
     world.undoStack = [];
     world.redoStack = [];
     world.version++;
     world.fullDirty = true;
+    world.clearBiomeCache();
     return world;
   }
 }
@@ -721,7 +888,16 @@ export function validateProjectFile(project) {
         !entry.h.every(y => Number.isFinite(y) && y >= MIN_HEIGHT && y <= MAX_HEIGHT) ||
         !Array.isArray(entry.t) || entry.t.length !== CHUNK_CELLS * CHUNK_CELLS ||
         !entry.t.every(v => v === 0 || v === 1)) return 'Expansion chunk data is invalid.';
+      if (entry.b !== undefined && (!Array.isArray(entry.b) || entry.b.length !== CHUNK_CELLS * CHUNK_CELLS ||
+        !entry.b.every(v => Number.isInteger(v) && v >= 0 && v < BIOMES.length))) return 'Expansion chunk biome data is invalid.';
     }
+  }
+  if (project.biomes !== undefined) {
+    if (!isGrid(project.biomes, v => Number.isInteger(v) && v >= 0 && v < BIOMES.length)) return 'Biome map is invalid.';
+  }
+  if (project.settings !== undefined) {
+    if (!project.settings || typeof project.settings !== 'object') return 'Settings are invalid.';
+    if (project.settings.biome !== undefined && !BIOME_IDS.includes(project.settings.biome)) return 'Unknown biome preset.';
   }
   if (project.people !== undefined && !Array.isArray(project.people)) return 'People data is invalid.';
   return null;

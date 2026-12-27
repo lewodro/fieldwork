@@ -33,7 +33,7 @@
     <rect x="335" y="108" width="255" height="150" rx="16" fill="#ffffff" stroke="#ded8ca"/>
     <rect x="335" y="108" width="255" height="8" rx="4" fill="#2e6f52"/>
     <text x="357" y="146" font-size="20" font-weight="700">Grove</text>
-    <text x="357" y="168" font-size="13" fill="#6f6a5d">Procedural island editor</text>
+    <text x="357" y="168" font-size="13" fill="#6f6a5d">Procedural island editor · 9 biomes</text>
     <rect x="357" y="188" width="211" height="25" rx="12.5" fill="#eef3ee"/>
     <text x="368" y="205" font-size="11.5" font-weight="600" fill="#1f5a43">JSON · GLB · OBJ · R16 · pines CSV</text>
     <rect x="357" y="218" width="211" height="25" rx="12.5" fill="#f4f1e8"/>
@@ -64,8 +64,8 @@
   <rect x="60" y="318" width="1080" height="104" rx="18" fill="#1f5a43"/>
   <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" fill="#f7f5f0">
     <text x="86" y="348" font-size="11" font-weight="700" letter-spacing="1.8" fill="#c8dfd0">SHARED RUNTIME · ZERO RUNTIME DEPENDENCIES · NO BUILD STEP</text>
-    <text x="86" y="375" font-size="15" font-weight="600">fieldwork-core.js  <tspan fill="#c8dfd0" font-weight="400">schema · physics · exporters</tspan>   ·   meadow.js  <tspan fill="#c8dfd0" font-weight="400">WebGL 2 renderer</tspan>   ·   fieldwork-clip.js  <tspan fill="#c8dfd0" font-weight="400">WebM recorder</tspan></text>
-    <text x="86" y="400" font-size="14" fill="#dbe9df">fieldwork-theme.js + fieldwork-ui.css/js  <tspan fill="#a9c8b7">— theme slider, command palette and gallery, bundled from dev-time React + Motion</tspan></text>
+    <text x="86" y="375" font-size="15" font-weight="600">fieldwork-core.js  <tspan fill="#c8dfd0" font-weight="400">schema · physics · exporters</tspan>   ·   meadow.js  <tspan fill="#c8dfd0" font-weight="400">WebGL 2 renderer</tspan>   ·   fieldwork-biomes.js  <tspan fill="#c8dfd0" font-weight="400">9 biomes</tspan></text>
+    <text x="86" y="400" font-size="13.5" fill="#dbe9df">fieldwork-clip.js  <tspan fill="#a9c8b7">WebM recorder</tspan>  ·  fieldwork-theme.js + fieldwork-ui.css/js  <tspan fill="#a9c8b7">— theme slider, command palette and gallery (dev-time React + Motion)</tspan></text>
   </g>
 
   <!-- connectors: shared runtime to exports & packs -->

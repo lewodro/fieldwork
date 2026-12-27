@@ -52,3 +52,5 @@ jobs:
         run: python -u test_grove.py
       - name: Shared UI smoke test
         run: python -u test_ui.py
+      - name: Biome browser test
+        run: python -u test_biomes.py

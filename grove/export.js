@@ -4,6 +4,7 @@
  */
 
 import { CORE_N } from './world.js';
+import { BIOMES, getBiome, normalizeBiome, materialSpecFor } from './biomes.js';
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const f32 = a => (a instanceof Float32Array ? a : Float32Array.from(a));
@@ -212,17 +213,33 @@ export function parseGLB(bytes) {
 }
 
 export function buildMetadata(world, placements, counts, options = {}) {
+  const weather = options.weather ?? 'fair';
+  const activeBiome = normalizeBiome(options.biome ?? world.settings?.biome ?? 'plains');
+  const biomeDef = getBiome(activeBiome);
+  const biomeCounts = typeof world.biomeSummary === 'function' ? world.biomeSummary(BIOMES.length) : [];
+  const flora = placements && placements.flora ? Object.keys(placements.flora) : [];
+  const staticGeometry = ['terrain', 'water', 'pines', 'deciduous', 'birch', 'bushes', 'rocks',
+    ...flora.map(species => species === 'grass' ? 'grass' : species), 'wildflowers',
+    ...(options.includePeople ? ['people'] : [])];
   return {
     generator: 'Fieldwork Grove',
     format: 'grove-1',
     revision: 2,
     seed: world.seed,
-    weather: options.weather ?? 'fair',
+    weather,
     bearing: options.bearing ?? 249,
     units: 'metres',
     axes: { up: '+Y', forward: '+Z', handedness: 'right' },
     terrain: { cellSize: 0.25, waterLevel: 0, coreTileMetres: 20, r16Scale: 1024, r16Offset: 32768 },
-    staticGeometry: ['terrain', 'water', 'pines', 'deciduous', 'birch', 'bushes', 'rocks', 'grass', 'wildflowers', ...(options.includePeople ? ['people'] : [])],
+    biome: {
+      active: activeBiome,
+      name: biomeDef.name,
+      kind: biomeDef.kind,
+      grass: biomeDef.grassHex,
+      material: materialSpecFor(biomeDef, weather),
+      present: biomeCounts.map(b => ({ id: b.id, name: b.name, share: Math.round(b.share * 1000) / 1000 }))
+    },
+    staticGeometry,
     animation: 'Wind sway, weather, water ripples and islander walking are Grove preview / runtime effects and are not baked into static geometry.',
     runtimeSimulation: {
       islanders: options.includePeople ? 'Static rest pose exported; save the Grove JSON to keep the live People simulation.' : 'Excluded from this export.',

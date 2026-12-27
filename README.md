@@ -12,7 +12,7 @@ Sculpt procedural fields and islands, grow ecosystems, add weather and tiny inha
 [![Runtime dependencies: 0](https://img.shields.io/badge/runtime%20dependencies-0-347a5d?style=flat-square)](#run-locally)
 [![Build step: none](https://img.shields.io/badge/build%20step-none-2c6a53?style=flat-square)](#run-locally)
 [![CI](https://img.shields.io/github/actions/workflow/status/lewodro/fieldwork/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/lewodro/fieldwork/actions/workflows/ci.yml)
-[![Tests: 45 passing](https://img.shields.io/badge/tests-45%20passing-1f5a43?style=flat-square)](#testing)
+[![Tests: 50 passing](https://img.shields.io/badge/tests-50%20passing-1f5a43?style=flat-square)](#testing)
 [![GitHub stars](https://img.shields.io/github/stars/lewodro/fieldwork?style=flat-square&color=347a5d)](https://github.com/lewodro/fieldwork/stargazers)
 
 </div>
@@ -33,14 +33,14 @@ Sculpt procedural fields and islands, grow ecosystems, add weather and tiny inha
 | Embed the renderer or core | [**Developer API →**](#developer-api) | `window.meadow(canvas)` and `Fieldwork` exports with zero dependencies |
 | Take the wind into my engine | [**Engine packs →**](engines/README.md) | Native runtime packs for Godot 4, Unity, Unreal, three.js and Blender |
 
-**Sections:** [What's new](#whats-new) · [Why Fieldwork](#why-fieldwork) · [Architecture](#how-it-fits-together) · [Gallery](#gallery--open-a-world-in-one-click) · [Studio](#fieldwork-studio) · [Grove](#grove--procedural-island-editor) · [World](#fieldwork-world--a-shared-online-meadow) · [Run locally](#run-locally) · [CLI](#command-line) · [Engine packs](#same-physics-in-any-engine-or-language) · [API](#developer-api) · [Testing](#testing) · [Limits](#limits-and-notes)
+**Sections:** [What's new](#whats-new) · [Why Fieldwork](#why-fieldwork) · [Architecture](#how-it-fits-together) · [Gallery](#gallery--open-a-world-in-one-click) · [Studio](#fieldwork-studio) · [Grove](#grove--procedural-island-editor) · [Biomes](#biomes) · [World](#fieldwork-world--a-shared-online-meadow) · [Run locally](#run-locally) · [CLI](#command-line) · [Engine packs](#same-physics-in-any-engine-or-language) · [API](#developer-api) · [Testing](#testing) · [Limits](#limits-and-notes)
 
 ## What's new
 
+- **Nine Grove biomes** — six realistic grass palettes (Jungle, Cherry Grove, Plains, Savanna, Snowy Tundra, Swamp) and three magical materials (Void-Ink Iridescent, Sunstone Copper-Gold, Glacier-Glass Periwinkle), each with its own vegetation, density and rendering rules. Blend borders with the new **Biome** brush or apply a preset to the whole island. See [Biomes](#biomes).
 - **Clean WebM clips in Studio and Grove** — record 2–12 seconds at 30 fps with no interface in frame. Pick the current view or a fixed 16:9, 9:16 or 1:1 size with a live framing preview; Studio and Grove share the zero-dependency [`fieldwork-clip.js`](fieldwork-clip.js) recorder.
 - **Redesigned Studio + shared theme slider** — bright ivory by default, ink-dark on demand, persisted across Studio, Grove and Gallery, with a ⌘K command palette and command-palette export entries.
-- **Verified in CI** — 45 Node tests plus Studio, Grove and shared-UI browser smoke tests, including checks of the encoded WebM width and height. CI also verifies the committed UI bundle is in sync.
-- **Next up: biomes** — selectable Grove biome palettes beyond the default green island land in the next Living Worlds update. See [Roadmap →](ROADMAP.md#next-targets).
+- **Verified in CI** — 50 Node tests plus Studio, Grove, shared-UI and biome browser smoke tests, including encoded WebM dimensions and biome export metadata. CI also verifies the committed UI bundle is in sync.
 
 ## Why Fieldwork?
 
@@ -58,7 +58,7 @@ Sculpt procedural fields and islands, grow ecosystems, add weather and tiny inha
   <sub>One zero-dependency runtime powers Studio, Grove, Gallery and World — and feeds the CLI and engine packs.</sub>
 </p>
 
-The browser apps are static files with no bundler at runtime. `fieldwork-core.js` owns the scene schema, physics and exporters; `meadow.js` is the WebGL 2 field renderer; `fieldwork-clip.js` records WebM clips; `fieldwork-theme.js` and the committed `fieldwork-ui.js` bundle provide the shared theme slider and command palette. Grove's island modules live in [`grove/`](grove) and reuse the Three.js build vendored for World.
+The browser apps are static files with no bundler at runtime. `fieldwork-core.js` owns the scene schema, physics and exporters; `meadow.js` is the WebGL 2 field renderer; `fieldwork-biomes.js` defines the nine shared biome presets and material/scatter rules; `fieldwork-clip.js` records WebM clips; `fieldwork-theme.js` and the committed `fieldwork-ui.js` bundle provide the shared theme slider and command palette. Grove's island modules live in [`grove/`](grove) and reuse the Three.js build vendored for World.
 
 ## Gallery — open a world in one click
 
@@ -147,7 +147,8 @@ Grove makes building a small world feel like drawing. A compact palette floats o
 - **Brushes:** Orbit, Raise, Lower, Smooth, Flatten, Expand Land, Erode, Paint Forest, Clear Vegetation and People. Defaults: **2.2 m radius**, **15% strength**, **25% hardness**, **smooth falloff**.
 - **Feels like drawing:** time-based strokes, continuous interpolation, stable targeting while terrain changes, immutable-snapshot smoothing, configurable slope limit, contour-following brush preview, whole-stroke Undo/Redo and a fullscreen cinematic preview (`F`).
 - **Endless land:** the original 20 m island is preserved as an 81 × 81 core tile; **Expand Land** paints new beaches into the ocean with on-demand 4 m chunks. New land supports vegetation, shadows, weather, islanders and exports immediately.
-- **Living ecosystems:** deterministic pines, deciduous trees, birch, bushes, boulders, tall grass, wildflowers and sandy shorelines — placed by elevation, slope, moisture and shoreline, with growth animation and wind.
+- **Living ecosystems:** deterministic pines, deciduous trees, birch, bushes, boulders and sandy shorelines — placed by elevation, slope, moisture and shoreline, with growth animation and wind. Ground flora changes by biome (ferns, shrubs, tufts, petals, reeds, stalks, sedge, cattails, moss, lily pads, crystals, metallic reeds, succulents and ice reeds) instead of sharing one grass mesh.
+- **Nine biomes:** six realistic grass palettes and three magical shader materials, selectable in the inspector, paintable with the **Biome** brush (`B`) and blended across borders. See [Biomes](#biomes).
 - **Little people:** click to place an islander or drag to populate. They wander, rest, socialise, follow slopes, avoid water, trees and each other, and relocate when terrain disappears. Population and appearance are saved with the project.
 - **Weather:** AllWeatherJS drives Breeze, Rain, Mist, Storm and Snow, wind bearing, vegetation sway, water, fog and light.
 - **Postcard PNG and WebM clips:** download the current view as a clean 1800 × 1200 PNG, or record a 2–12 second 30 fps WebM at the current view, 16:9, 9:16 or 1:1 with a live framing preview — no interface in frame, using the live camera and weather.
@@ -158,7 +159,36 @@ Grove makes building a small world feel like drawing. A compact palette floats o
 | ![Grove clip recorder — 9:16 live framing preview while recording a WebM clip](docs/grove/editor-clip.png) | ![Grove island with 24 islanders in the rain](docs/grove/editor-people.png) |
 | Pick 2–12 s, current view or 16:9 / 9:16 / 1:1, then record with no interface in frame | Click or drag to place tiny islanders; weather and wind react across the whole island |
 
-> **Next update — biomes.** Grove currently grows one temperate green island. The next Living Worlds milestone adds selectable biome palettes beyond grass — autumn, sakura, alpine and more — driving ground colour, flora mix, rock and sand tints and weather mood while keeping `grove-1` saves compatible. The scope is tracked in [ROADMAP.md](ROADMAP.md#next-targets).
+### Biomes
+
+<p align="center">
+  <a href="docs/grove/biomes.png"><img src="docs/grove/biomes.png" alt="Nine Grove biomes: Jungle, Cherry Grove, Plains, Savanna, Snowy Tundra, Swamp, Void-Ink Iridescent, Sunstone Copper-Gold and Glacier-Glass Periwinkle" width="100%"></a>
+  <br>
+  <sub>Six realistic grass palettes plus three magical materials — select a preset in the inspector, apply it to the island, or paint mixed regions with the Biome brush.</sub>
+</p>
+
+| Biome | Grass | Kind | Cover | Flora & rendering rules |
+| --- | --- | --- | --- | --- |
+| **Jungle** | `#59C93C` | Realistic | 92% | Tall broad-leaf ferns, dense tropical shrubs and thick low-lying vines; lush biome-coloured broadleaf canopy. |
+| **Cherry Grove** | `#B6DB61` | Realistic | 72% | Short soft grass tufts, scattered pink petal decals and small flowering weeds; pink blossom trees. |
+| **Plains** | `#91BD59` | Realistic | 65% | Medium mixed grass blades, wildflowers/dandelions and occasional tall reed clusters. Default biome. |
+| **Savanna** | `#BFB755` | Realistic | 35% | Tall thin dry wheat stalks over sparse cover with exposed dry dirt patches; olive-gold trees. |
+| **Snowy Tundra** | `#80B497` | Realistic | 58% | Short stubby frost-crusted sedge tufts and low evergreen shrubs; top-down snow/frost mask on upward-facing normals. |
+| **Swamp** | `#6A7039` | Realistic | 80% | Clumped cattails, dark mossy mounds and lily pad/reed transitions along shallow water edges; murky olive trees. |
+| **Void-Ink Iridescent** | `#0D0D12` | Magical | 62% | Tall sharp crystalline blades with Fresnel iridescence shifting cyan `#00F5D4` → violet `#9B5DE5` → magenta `#F15BB5`; a local emissive ripple/trail follows the brush cursor and walking islanders. |
+| **Sunstone Copper-Gold** | `#D48C46` | Magical | 45% | Rigid metallic-sheen reeds and faceted succulents; `metalness 0.82`, `roughness 0.25` rose-gold material with warm specular highlights. |
+| **Glacier-Glass Periwinkle** | `#A8C0FF` | Magical | 58% | Thin translucent needle-like ice reeds that sway slowly; subsurface rim glow, `0.2` emissive glow in storm/fog (night/storm) states and faint coloured caustics on nearby terrain. |
+
+**How biomes work**
+
+- **Generator presets and brush:** choose a preset in the inspector for new land and the Biome brush, press **Apply … to island** to fill the whole island, or drag with the **Biome** brush (`B`) to paint regions. New land made with **Expand Land** inherits the active generator biome.
+- **Blending:** each terrain cell stores a biome id; a 5×5 splat kernel produces smooth biome weights at borders. Terrain vertex colours, grass/ground-cover instance tints and tree/rock tints are blended from those weights, so painted edges interpolate instead of snapping.
+- **Instance variation and wind:** every ground plant gets deterministic ±5% hue/value jitter, and the shared sway shader scales displacement by actual instance blade height (`instanceMatrix` vertical scale) so tall reeds and crystals move more than short tufts.
+- **Per-biome geometry and pools:** ground cover uses species-specific geometry caches and biome-keyed pools (`ground-fern-jungle`, `ground-crystal-void`, `ground-icereed-glacier`, …) rather than one global grass mesh. Trees and bushes are rebuilt with biome palettes, while rocks and flowers receive blended biome tint colours.
+- **Share links and saves:** `?biome=jungle` generates a whole-island preset. Share links include the active `biome`; saved `grove-1` projects store an optional `biomes` core map, per-chunk `b` maps and `settings.biome`. Old files without biome fields load as **Plains** unchanged.
+- **Exports:** GLB/OBJ include the biome-specific ground nodes (OBJ keeps its compact major-vegetation scope and skips ground cover); GLB metadata records the active biome, material profile and blend shares under `scenes[0].extras.biome`.
+
+The biome table and helpers live in the zero-dependency [`fieldwork-biomes.js`](fieldwork-biomes.js) module shared by Grove and the Studio renderer.
 
 | Cinematic preview | Phone layout |
 | :---: | :---: |
@@ -297,7 +327,7 @@ Copy `meadow.js` next to your page. `window.meadow(canvas)` returns `render(scen
 </script>
 ```
 
-`flora`: `grass`, `wheat`, `lavender`, `reeds`, `fern`, `wildflowers`. `light`: `morning`, `noon`, `golden`, `dawn`, `dusk`, `night`, `storm`. Ranges: seed 1–99999, wind 0–2, density 0.2–1, height 0.5–1.5, hills/roughness 0–2, sun height 0.3–0.95, water and waterfall 0–1. Render once at a fixed time for a still. Stop requesting frames when hidden. See [`examples/web/embed.html`](examples/web/embed.html) for an embeddable example.
+`flora`: `grass`, `wheat`, `lavender`, `reeds`, `fern`, `wildflowers`. `light`: `morning`, `noon`, `golden`, `dawn`, `dusk`, `night`, `storm`. Ranges: seed 1–99999, wind 0–2, density 0.2–1, height 0.5–1.5, hills/roughness 0–2, sun height 0.3–0.95, water and waterfall 0–1. Render once at a fixed time for a still. Stop requesting frames when hidden. Optional `biome` (`jungle`, `cherry`, `plains`, `savanna`, `tundra`, `swamp`, `void`, `sunstone`, `glacier`) applies the shared biome palette and magical accents to grass blades when `fieldwork-biomes.js` is loaded — see [`examples/web/embed.html`](examples/web/embed.html) for an embeddable example.
 
 ### Backwards compatibility
 
@@ -306,21 +336,23 @@ Old links such as `#mode=lavender&seed=18&t=2` and old `fieldwork-v1` local stor
 ## Testing
 
 ```sh
-npm test                          # 45 Node tests: core/CLI/exporters, engine packs, Grove, clip recorder, World server
+npm test                          # 50 Node tests: core/CLI/exporters, engine packs, Grove, biomes, clip recorder, World server
 npm run test:core                 # core/CLI/exporter tests only
 npm run test:grove                # Grove terrain, ecosystem, people and export tests only
+npm run test:biomes               # biome presets, blending, scatter rules and metadata tests only
 npm run test:world                # world presence/chat tests only
 npm run build                     # stage dist/studio (Studio + Grove + Gallery)
 python3 -m pip install playwright && python3 -m playwright install chromium
 CHROME=/path/to/chrome .venv/bin/python -u test.py             # Studio browser smoke test
 CHROME=/path/to/chrome .venv/bin/python -u test_grove.py       # Grove browser smoke test
 CHROME=/path/to/chrome .venv/bin/python -u test_ui.py          # shared theme / palette / Gallery smoke test
+CHROME=/path/to/chrome .venv/bin/python -u test_biomes.py      # nine Grove biomes / blending / GLB / Studio renderer test
 CHROME=/path/to/chrome .venv/bin/python -u world/test/smoke.py # World browser smoke test
 GODOT=godot .venv/bin/python -u test_grove.py                  # optional Godot collision check
 python3 tools/shoot-presets.py                                  # regenerate presets.jpg and preview.jpg
 ```
 
-Set `CHROME=/path/to/chromium` to use an existing browser binary. The Studio browser test requires WebGL 2 and covers all presets, legacy import, sliders, brush, save/restore, named saves, JSON round-trip, mobile layout, exports (PNG, current-view and fixed-size WebM clips, HTML, glTF, GLB, OBJ, PLY, wind JSON) and standalone HTML playback with reduced motion. The Grove test covers defaults, every brush, shoreline stress, save/open/save identity, weather, people, exports (including postcard PNG and a fixed-size WebM clip), cinematic mode, touch and mobile layout. The shared UI test drives Studio, Grove and Gallery at desktop and 390 px widths: theme slider top-right and persistence, command palette keyboard flow and entries, Gallery filters/copy link, and mobile overflow. The World test opens two isolated browser contexts and checks presence, movement replication, chat, remote emotes and leaving. CI runs the Node suites, the static build, the UI bundle sync check and all three browser smoke tests on Chromium. The editors and World have no Python or Node package dependency (World uses a vendored copy of Three.js).
+Set `CHROME=/path/to/chromium` to use an existing browser binary. The Studio browser test requires WebGL 2 and covers all presets, legacy import, sliders, brush, save/restore, named saves, JSON round-trip, mobile layout, exports (PNG, current-view and fixed-size WebM clips, HTML, glTF, GLB, OBJ, PLY, wind JSON) and standalone HTML playback with reduced motion. The Grove test covers defaults, every brush, shoreline stress, save/open/save identity, weather, people, exports (including postcard PNG and a fixed-size WebM clip), cinematic mode, touch and mobile layout. The shared UI test drives Studio, Grove and Gallery at desktop and 390 px widths: theme slider top-right and persistence, command palette keyboard flow and entries, Gallery filters/copy link, and mobile overflow. The biome browser test applies all nine biomes through the Grove inspector, checks their vegetation and materials, paints a blended region with the Biome brush, verifies undo, reads biome metadata and ground nodes out of an exported GLB, loads a `?biome=glacier` URL and renders all nine biome presets through Studio's `meadow()` WebGL renderer. The World test opens two isolated browser contexts and checks presence, movement replication, chat, remote emotes and leaving. CI runs the Node suites, the static build, the UI bundle sync check and all four browser smoke tests on Chromium. The editors and World have no Python or Node package dependency (World uses a vendored copy of Three.js).
 
 ## Engineering notes
 
@@ -336,10 +368,9 @@ Grove lives in [`grove/`](grove): a pure chunked heightfield and brushes (`world
 
 ## Roadmap and contributing
 
-- **Next up: biomes.** Selectable Grove biome palettes beyond the default green island — see [ROADMAP.md](ROADMAP.md#next-targets) for the planned scope and compatibility rules.
-- See [`ROADMAP.md`](ROADMAP.md) for all Living Worlds targets (weather, forests, painting, biomes, exploration, editor/SDK) and Grove's current status.
+- See [`ROADMAP.md`](ROADMAP.md) for all Living Worlds targets (weather, forests, painting, biomes, exploration, editor/SDK) and Grove's current status — the nine-biome **2.6 · Biomes** milestone is now implemented.
 - Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for contribution flow, compatibility rules and verification steps.
-- Ideas that would help most: biome palettes and flora packs, Godot/Unity/Blender import fixtures, streamed chunks for Grove, more engine adapters, docs and example scenes.
+- Ideas that would help most: more biome palettes and flora packs, Godot/Unity/Blender import fixtures, streamed chunks for Grove, more engine adapters, docs and example scenes.
 
 If Fieldwork saves you time or sparks an idea, **a star helps more people find it** — and issues, showcase links and pull requests are welcome.
 
@@ -350,7 +381,7 @@ If Fieldwork saves you time or sparks an idea, **a star helps more people find i
 - GPU placement is repeatable on the same device but not guaranteed bit-identical across GPUs. CPU bakes are deterministic for the same inputs in the same JS engine.
 - Animated glTF uses morph targets sampled at 12 fps by default; raise `--fps` / `--frames` for smoother playback, or drive the wind equations directly in your engine.
 - When opened offline, **Copy scene link** copies a scene payload instead of a public URL. Saves live in this browser's local storage; clearing site data removes them.
-- Grove currently has one temperate green island biome with mixed pines, deciduous trees, birch, shrubs, rocks, grass and wildflowers. Selectable biome palettes (autumn, sakura, alpine and others) are the next milestone on the [roadmap](ROADMAP.md#next-targets).
+- Grove ships nine biomes (six realistic grass palettes and three magical materials). Biome borders blend through a 5×5 splat kernel over stored per-cell biome ids; the default Plains island and old `grove-1` files without biome fields remain compatible. Void-Ink ripple uniforms follow the Biome/brush cursor and walking islanders; Glacier-Glass glow rises from `0.04` to `0.2` in storm/fog states and projects faint caustics on its terrain.
 - Grove is a heightfield (no caves, overhangs or above-sea-level water bodies); expansion chunks are not unloaded yet; islanders are capped at 220; R16 and the Godot helper cover the 20 m core tile; OBJ omits grass/wildflowers. See [docs/GROVE.md](docs/GROVE.md#tests-performance-and-limits).
 - **Fieldwork World** is a single-process prototype: no accounts, persistence, rooms or moderation yet. The World smoke test uses two isolated browser contexts and exercises the full presence loop; [`world/README.md`](world/README.md) covers deployment with the included Dockerfile.
 - Blank page or WebGL error? Use a current browser with hardware acceleration. The CLI and exported files still work, and [preview.jpg](preview.jpg) is a static fallback.
