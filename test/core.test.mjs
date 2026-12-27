@@ -293,3 +293,30 @@ test('R16 elevations match terrain at corners and interior samples', () => {
     assert.equal(data.getUint16(2 * (z * 513 + x), true), Math.round(32768 + h * 2048));
   }
 });
+
+test('100k instances share two prototypes with tile-local transforms', () => {
+  const bytes = core.buildInstancedGLB({ seed: 42 }, { blades: 100000 });
+  assert.ok(bytes.length < 4500000);
+  const length = new DataView(bytes.buffer).getUint32(12, true);
+  const doc = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + length)));
+  assert.deepEqual(doc.extensionsRequired, ['EXT_mesh_gpu_instancing']);
+  assert.equal(doc.meshes.length, 3);
+  const groups = doc.nodes.filter(node => node.extensions);
+  assert.equal(groups.length, 32);
+  let count = 0;
+  for (const group of groups) {
+    assert.ok(group.mesh === 0 || group.mesh === 1);
+    const attrs = group.extensions.EXT_mesh_gpu_instancing.attributes;
+    const pos = doc.accessors[attrs.TRANSLATION];
+    const view = doc.bufferViews[pos.bufferView];
+    const xyz = new Float32Array(bytes.buffer, 28 + length + view.byteOffset, pos.count * 3);
+    assert.equal(pos.count, doc.accessors[attrs.ROTATION].count);
+    assert.equal(pos.count, doc.accessors[attrs.SCALE].count);
+    for (let i = 0; i < xyz.length; i += 3) {
+      assert.ok(xyz[i] >= 0 && xyz[i] <= 8 && xyz[i+2] >= 0 && xyz[i+2] <= 8);
+      assert.ok(Number.isFinite(xyz[i+1]));
+    }
+    count += pos.count;
+  }
+  assert.equal(count, 100000);
+});
