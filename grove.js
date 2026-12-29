@@ -11,6 +11,10 @@ import {
 import { PeopleSim, OUTFITS, SKINS, HAIRS, PEOPLE_LIMITS } from './grove/people.js';
 import { buildVegetationGeometries, buildPeopleGeometries } from './grove/meshes.js';
 import {
+  WALK_EYE, WALK_FOV, ORBIT_FOV, WALK_SPEED, WALK_RUN_SPEED, WALK_STROLL_SPEED,
+  loadedGroundAt, walkStep, findWalkSpawn, strollHeading
+} from './grove/walk.js';
+import {
   exportR16, exportPinesCSV, exportOBJ, encodeGLB, mergePrimitives, buildMetadata
 } from './grove/export.js';
 
@@ -75,6 +79,104 @@ function updateCameraTransform() {
   );
   camera.lookAt(c.target);
   camera.updateMatrixWorld();
+}
+const WALK_KEYS = new Set([
+  'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'
+]);
+const walk = {
+  active: false, x: 0, z: 0, y: WALK_EYE, yaw: 0, pitch: -0.02,
+  keys: new Set(), auto: false, moving: false, bob: 0
+};
+function spawnWalk() {
+  const prefLoaded = loadedGroundAt(world, cameraState.target.x, cameraState.target.z) !== null;
+  const spawn = findWalkSpawn(world, prefLoaded ? cameraState.target.x : 0, prefLoaded ? cameraState.target.z : 0);
+  if (!spawn) return false;
+  walk.x = spawn.x; walk.z = spawn.z; walk.y = spawn.height + WALK_EYE;
+  walk.yaw = cameraState.yaw + Math.PI; // keep looking where the orbit camera looked
+  walk.pitch = -0.02;
+  walk.bob = 0;
+  return true;
+}
+function updateWalk(dt, now) {
+  const k = walk.keys;
+  let forward = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
+  let strafe = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
+  const strolling = walk.auto && !forward && !strafe;
+  if (strolling) {
+    const steer = strollHeading(world, walk, walk.yaw, dt, Math.sin(now * 0.31 + world.seed * 0.37) * 0.24 * dt);
+    walk.yaw = steer.yaw;
+    if (steer.blocked) { walk.auto = false; syncWalkUI(); toast('Strolling stopped · no path ahead'); }
+    else forward = 1;
+  }
+  if (forward || strafe) {
+    const run = k.has('ShiftLeft') || k.has('ShiftRight');
+    const speed = strolling ? WALK_STROLL_SPEED : (run ? WALK_RUN_SPEED : WALK_SPEED);
+    walk.moving = walkStep(world, walk, walk.yaw, forward, strafe, speed, dt) > 0.0004;
+  } else {
+    walk.moving = false;
+  }
+  walk.bob = walk.moving ? walk.bob + dt * (strolling ? 5.6 : 7.4) : 0;
+  const ground = loadedGroundAt(world, walk.x, walk.z);
+  const eye = (ground === null ? walk.y - WALK_EYE : ground) + WALK_EYE;
+  const ease = 1 - Math.exp(-Math.min(0.05, Math.max(0.001, dt)) * 11);
+  walk.y += (eye - walk.y) * ease;
+  const bob = reducedMotion || !walk.moving ? 0 : Math.sin(walk.bob) * (strolling ? 0.018 : 0.03);
+  const cp = Math.cos(walk.pitch);
+  camera.position.set(walk.x, walk.y + bob, walk.z);
+  camera.lookAt(
+    walk.x + Math.sin(walk.yaw) * cp,
+    walk.y + bob + Math.sin(walk.pitch),
+    walk.z + Math.cos(walk.yaw) * cp
+  );
+  camera.updateMatrixWorld();
+}
+function setWalk(on) {
+  if (on === walk.active) return;
+  if (activeStroke) finishStroke();
+  if (on) {
+    walk.keys.clear();
+    if (!spawnWalk()) { toast('No dry land to walk on'); return; }
+    walk.active = true;
+    walk.auto = false;
+    walk.moving = false;
+    camera.fov = WALK_FOV;
+    camera.updateProjectionMatrix();
+    updateWalk(0, performance.now() / 1000);
+    toast('Walk mode · WASD move, drag to look, Space strolls, Esc exits');
+  } else {
+    walk.active = false; walk.auto = false; walk.moving = false;
+    walk.keys.clear();
+    gesture = null;
+    camera.fov = ORBIT_FOV;
+    camera.updateProjectionMatrix();
+    updateCameraTransform();
+  }
+  previewGroup.visible = false;
+  syncWalkUI();
+}
+function setWalkAuto(on) {
+  if (!walk.active) return;
+  walk.auto = on;
+  syncWalkUI();
+  toast(on ? 'Strolling · drag to look around, Space to stop' : 'Strolling stopped');
+}
+function syncCursor() {
+  canvas.style.cursor = tool === 'orbit' || cinematic || walk.active ? 'grab' : (tool === 'people' ? 'pointer' : 'crosshair');
+}
+function syncWalkUI() {
+  document.body.classList.toggle('walking', walk.active);
+  const btn = $('walk');
+  if (btn) btn.setAttribute('aria-pressed', String(walk.active));
+  const hud = $('walkHud');
+  if (hud) hud.setAttribute('aria-hidden', String(!walk.active));
+  const auto = $('walkAuto');
+  if (auto) {
+    auto.setAttribute('aria-pressed', String(walk.auto));
+    auto.textContent = walk.auto ? 'Stop strolling' : 'Stroll';
+  }
+  const exit = $('cinematicExit');
+  if (exit) exit.textContent = walk.active ? 'Exit walk · Esc' : 'Exit preview · Esc';
+  syncCursor();
 }
 function dampCamera(dt) {
   const c = cameraState, d = c.desired;
@@ -1022,6 +1124,157 @@ function syncWeatherVisuals(s) {
 syncWeatherVisuals(weather.state);
 
 /* -------------------------------------------------------------------------- */
+/* Per-biome ambient particles                                                 */
+
+const AMBIENT_MAX = 160;
+const AMBIENT_SPAN = 11;
+const ambientGeometry = new T.BufferGeometry();
+const ambientPositions = new Float32Array(AMBIENT_MAX * 3);
+const ambientColors = new Float32Array(AMBIENT_MAX * 3);
+ambientGeometry.setAttribute('position', new T.BufferAttribute(ambientPositions, 3));
+ambientGeometry.setAttribute('color', new T.BufferAttribute(ambientColors, 3));
+const ambientMaterial = new T.PointsMaterial({
+  size: 0.1, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false, vertexColors: true
+});
+const ambientPoints = new T.Points(ambientGeometry, ambientMaterial);
+ambientPoints.frustumCulled = false;
+ambientPoints.renderOrder = 3;
+scene.add(ambientPoints);
+
+const ambientSeeds = Array.from({ length: AMBIENT_MAX }, (_, i) => ({
+  x: hashCell(i, 11, 5, 71), z: hashCell(i, 12, 5, 72), y: hashCell(i, 13, 5, 73),
+  phase: hashCell(i, 14, 5, 74) * TAU, speed: 0.65 + hashCell(i, 15, 5, 75) * 0.7,
+  color: hashCell(i, 16, 5, 76)
+}));
+const AMBIENT_SPRITES = {
+  petal: 'petal', dust: 'dust', pollen: 'glow', firefly: 'glow',
+  mote: 'glow', ember: 'glow', spark: 'sparkle', flurry: 'soft'
+};
+const ambientTextures = {};
+function ambientTexture(kind) {
+  if (ambientTextures[kind]) return ambientTextures[kind];
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  if (kind === 'petal') {
+    g.translate(32, 32); g.rotate(-0.5);
+    const grad = g.createLinearGradient(-20, -12, 20, 12);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.7, 'rgba(255,255,255,.92)');
+    grad.addColorStop(1, 'rgba(255,255,255,.5)');
+    g.fillStyle = grad;
+    g.beginPath();
+    g.moveTo(-22, 2); g.bezierCurveTo(-12, -16, 12, -18, 23, -4);
+    g.bezierCurveTo(14, 12, -8, 16, -22, 2);
+    g.fill();
+    g.beginPath(); g.moveTo(-17, 1); g.quadraticCurveTo(2, 2, 18, -4);
+    g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.stroke();
+  } else if (kind === 'sparkle') {
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 30);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.28, 'rgba(255,255,255,.75)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+    g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 2.4; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(32, 5); g.lineTo(32, 59); g.moveTo(5, 32); g.lineTo(59, 32); g.stroke();
+  } else {
+    const soft = kind === 'dust' ? 0.7 : 1;
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, kind === 'dust' ? 28 : 30);
+    grad.addColorStop(0, `rgba(255,255,255,${soft})`);
+    grad.addColorStop(kind === 'glow' ? 0.22 : 0.4, `rgba(255,255,255,${kind === 'glow' ? 0.95 : 0.72 * soft})`);
+    grad.addColorStop(kind === 'glow' ? 0.5 : 0.7, `rgba(255,255,255,${0.32 * soft})`);
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  }
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  ambientTextures[kind] = tex;
+  return tex;
+}
+
+const ambient = {
+  biomeId: '', kind: '', count: 0, fade: 1, checkIn: 0, anchorY: 0,
+  rise: 0, speed: 0.3, sway: 0.5, wind: 1, swirl: 0.4, blink: 0,
+  opacity: 0.85, size: 0.09, ceiling: 8, colors: [], baseColors: new Float32Array(AMBIENT_MAX * 3)
+};
+
+function rebuildAmbient(biomeId, focusX, focusZ, instant = false) {
+  const cfg = getBiome(biomeId).ambient;
+  ambient.biomeId = getBiome(biomeId).id;
+  ambient.kind = cfg.kind;
+  ambient.count = Math.min(AMBIENT_MAX, cfg.count);
+  ambient.rise = cfg.rise; ambient.speed = cfg.speed; ambient.sway = cfg.sway;
+  ambient.wind = cfg.wind; ambient.swirl = cfg.swirl; ambient.blink = cfg.blink;
+  ambient.opacity = cfg.opacity; ambient.size = cfg.size; ambient.ceiling = cfg.ceiling;
+  ambient.colors = cfg.colors.map(hex => new T.Color(hex));
+  ambient.fade = instant ? 1 : 0;
+  ambient.anchorY = Math.max(WATER_LEVEL, world.heightAt(focusX, focusZ));
+  ambientPoints.position.set(focusX, ambient.anchorY, focusZ);
+  ambientPoints.visible = true;
+  ambientMaterial.map = ambientTexture(AMBIENT_SPRITES[cfg.kind] || 'soft');
+  ambientMaterial.blending = cfg.additive ? T.AdditiveBlending : T.NormalBlending;
+  ambientMaterial.size = cfg.size;
+  ambientMaterial.needsUpdate = true;
+  for (let i = 0; i < ambient.count; i++) {
+    const seed = ambientSeeds[i];
+    ambientPositions[i * 3] = (seed.x - 0.5) * AMBIENT_SPAN * 2;
+    ambientPositions[i * 3 + 1] = 0.25 + seed.y * cfg.ceiling;
+    ambientPositions[i * 3 + 2] = (seed.z - 0.5) * AMBIENT_SPAN * 2;
+    const col = ambient.colors[Math.min(ambient.colors.length - 1, Math.floor(seed.color * ambient.colors.length))];
+    ambient.baseColors[i * 3] = col.r; ambient.baseColors[i * 3 + 1] = col.g; ambient.baseColors[i * 3 + 2] = col.b;
+  }
+  ambientGeometry.setDrawRange(0, ambient.count);
+  ambientGeometry.attributes.position.needsUpdate = true;
+  ambientGeometry.attributes.color.needsUpdate = true;
+  ambientGeometry.computeBoundingSphere();
+}
+
+function updateAmbient(dt, now, focusX, focusZ) {
+  if (dt > 0) {
+    ambient.checkIn -= dt;
+    if (ambient.checkIn <= 0) {
+      ambient.checkIn = 0.25;
+      const id = getBiome(world.dominantBiomeAtCell(Math.round(focusX / CELL), Math.round(focusZ / CELL))).id;
+      if (id !== ambient.biomeId) rebuildAmbient(id, focusX, focusZ);
+    }
+  }
+  if (!ambient.kind) return;
+  const groundY = Math.max(WATER_LEVEL, world.heightAt(focusX, focusZ));
+  ambient.anchorY += (groundY - ambient.anchorY) * (1 - Math.exp(-Math.max(0.001, dt) * 4));
+  ambientPoints.position.set(focusX, ambient.anchorY, focusZ);
+  ambient.fade = Math.min(1, ambient.fade + dt * 3);
+  ambientMaterial.opacity = ambient.opacity * ambient.fade;
+  if (dt <= 0) return;
+  const s = weather.state;
+  const span = AMBIENT_SPAN, top = ambient.ceiling, wrapY = top + 0.4;
+  for (let i = 0; i < ambient.count; i++) {
+    const seed = ambientSeeds[i];
+    const speed = ambient.speed * seed.speed;
+    let x = ambientPositions[i * 3];
+    let y = ambientPositions[i * 3 + 1];
+    let z = ambientPositions[i * 3 + 2];
+    const swirlA = now * 0.65 + seed.phase;
+    const vx = (s.windX * ambient.wind * 0.55 + Math.sin(now * 0.9 + seed.phase) * ambient.sway * 0.55 + Math.cos(swirlA) * ambient.swirl * 0.55) * speed;
+    const vz = (s.windZ * ambient.wind * 0.55 + Math.cos(now * 0.7 + seed.phase * 1.3) * ambient.sway * 0.55 + Math.sin(swirlA) * ambient.swirl * 0.55) * speed;
+    x += vx * dt;
+    y += ambient.rise * speed * dt;
+    z += vz * dt;
+    if (x > span) x -= span * 2; else if (x < -span) x += span * 2;
+    if (z > span) z -= span * 2; else if (z < -span) z += span * 2;
+    if (y > wrapY) y -= wrapY - 0.2; else if (y < 0.08) y += wrapY - 0.2;
+    ambientPositions[i * 3] = x; ambientPositions[i * 3 + 1] = y; ambientPositions[i * 3 + 2] = z;
+    const blink = ambient.blink
+      ? 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(now * ambient.blink + seed.phase * 2.3))
+      : 1;
+    ambientColors[i * 3] = ambient.baseColors[i * 3] * blink;
+    ambientColors[i * 3 + 1] = ambient.baseColors[i * 3 + 1] * blink;
+    ambientColors[i * 3 + 2] = ambient.baseColors[i * 3 + 2] * blink;
+  }
+  ambientGeometry.attributes.position.needsUpdate = true;
+  ambientGeometry.attributes.color.needsUpdate = true;
+}
+
+/* -------------------------------------------------------------------------- */
 /* UI helpers                                                                  */
 
 let toastTimer = 0;
@@ -1163,8 +1416,8 @@ function setTool(next) {
   $('hint').textContent = tool === 'people' && peopleMode === 'remove'
     ? 'Drag across islanders to clear a path through the population.'
     : info.hint;
-  canvas.style.cursor = tool === 'orbit' || cinematic ? 'grab' : (tool === 'people' ? 'pointer' : 'crosshair');
-  if (tool === 'orbit' || cinematic) previewGroup.visible = false;
+  syncCursor();
+  if (tool === 'orbit' || cinematic || walk.active) previewGroup.visible = false;
 }
 
 function setPeopleMode(mode) {
@@ -1194,12 +1447,12 @@ function setCinematic(on) {
   $('cinematicExit').setAttribute('aria-hidden', String(!on));
   if (on) {
     previewGroup.visible = false;
-    canvas.style.cursor = 'grab';
+    syncCursor();
     if (document.documentElement.requestFullscreen) {
       document.documentElement.requestFullscreen().catch(() => {});
     }
   } else {
-    canvas.style.cursor = tool === 'orbit' ? 'grab' : (tool === 'people' ? 'pointer' : 'crosshair');
+    syncCursor();
     if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
   }
 }
@@ -1222,6 +1475,7 @@ function afterRestore() {
   syncTerrain(true);
   sim.load(world.people);
   rebuildEcosystem({ animate: false, instant: true });
+  if (walk.active && !spawnWalk()) setWalk(false);
   updateHistoryButtons();
   updateStatus();
 }
@@ -1273,6 +1527,7 @@ function regenerate(seed) {
     sim.terrainChanged(world);
     sim.saveToWorld();
   }
+  if (walk.active && !spawnWalk()) setWalk(false);
   updateHistoryButtons();
   updateStatus();
 }
@@ -1296,6 +1551,7 @@ function loadProject(project) {
   rebuildEcosystem({ animate: false, instant: true });
   sim.load(world.people);
   sim.setObstacles(ecosystem);
+  if (walk.active && !spawnWalk()) setWalk(false);
   updateHistoryButtons();
   updateStatus();
 }
@@ -1467,6 +1723,14 @@ function beginGesture(e, mode) {
 }
 function updateGesture(e) {
   if (!gesture) return;
+  if (gesture.mode === 'look') {
+    if (gesture.id !== e.pointerId) return;
+    const dx = e.clientX - gesture.x, dy = e.clientY - gesture.y;
+    gesture.x = e.clientX; gesture.y = e.clientY;
+    walk.yaw -= dx * 0.0042;
+    walk.pitch = clamp(walk.pitch + dy * 0.0038, -1.15, 1.15);
+    return;
+  }
   if (gesture.mode === 'pinch') {
     if (activePointers.size < 2) return;
     const pts = [...activePointers.values()];
@@ -1512,6 +1776,7 @@ canvas.addEventListener('pointerdown', e => {
     return;
   }
   if (activePointers.size > 1) return;
+  if (walk.active) { beginGesture(e, 'look'); return; }
   if (cinematic) { beginGesture(e, 'orbit'); return; }
   const cameraGesture = tool === 'orbit' || spaceHeld || e.button === 2 || e.button === 1 || (e.shiftKey && e.button === 0);
   if (cameraGesture) {
@@ -1554,6 +1819,7 @@ canvas.addEventListener('pointerleave', () => {
 });
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
+  if (walk.active) return;
   const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
   cameraState.desired.dist = clamp(cameraState.desired.dist * Math.exp(delta * 0.0009), 10, 75);
 }, { passive: false });
@@ -1635,17 +1901,30 @@ $('pause').addEventListener('click', () => {
   paused = !paused;
   syncPauseUI();
 });
-$('left').onclick = () => { cameraState.desired.yaw -= 0.35; };
-$('right').onclick = () => { cameraState.desired.yaw += 0.35; };
-$('near').onclick = () => { cameraState.desired.dist = clamp(cameraState.desired.dist - 3, 10, 75); };
-$('far').onclick = () => { cameraState.desired.dist = clamp(cameraState.desired.dist + 3, 10, 75); };
+$('left').onclick = () => { if (walk.active) walk.yaw -= 0.35; else cameraState.desired.yaw -= 0.35; };
+$('right').onclick = () => { if (walk.active) walk.yaw += 0.35; else cameraState.desired.yaw += 0.35; };
+$('near').onclick = () => {
+  if (walk.active) { camera.fov = clamp(camera.fov - 5, 32, 80); camera.updateProjectionMatrix(); }
+  else cameraState.desired.dist = clamp(cameraState.desired.dist - 3, 10, 75);
+};
+$('far').onclick = () => {
+  if (walk.active) { camera.fov = clamp(camera.fov + 5, 32, 80); camera.updateProjectionMatrix(); }
+  else cameraState.desired.dist = clamp(cameraState.desired.dist + 3, 10, 75);
+};
 $('recenter').onclick = () => {
+  if (walk.active) {
+    if (spawnWalk()) updateWalk(0, performance.now() / 1000);
+    return;
+  }
   Object.assign(cameraState.desired, { yaw: 0.56, pitch: 0.62, dist: 31, tx: 0, ty: 0.4, tz: 0 });
 };
+if ($('walk')) $('walk').onclick = () => setWalk(!walk.active);
+if ($('walkAuto')) $('walkAuto').onclick = () => setWalkAuto(!walk.auto);
+if ($('walkExit')) $('walkExit').onclick = () => setWalk(false);
 $('undo').onclick = undo;
 $('redo').onclick = redo;
 $('cinematic').onclick = () => setCinematic(true);
-$('cinematicExit').onclick = () => setCinematic(false);
+$('cinematicExit').onclick = () => { if (walk.active) setWalk(false); setCinematic(false); };
 $('inspectorToggle').onclick = () => setInspector($('inspector').classList.contains('is-collapsed'));
 $('closeInspector').onclick = () => setInspector(false);
 
@@ -1993,8 +2272,17 @@ $('clip').addEventListener('click', recordClip);
 window.addEventListener('keydown', e => {
   const target = e.target;
   const typing = target && (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
-  if (e.code === 'Space' && !typing) { spaceHeld = true; e.preventDefault(); return; }
+  if (e.code === 'Space' && !typing) {
+    e.preventDefault();
+    if (walk.active) { if (!e.repeat) setWalkAuto(!walk.auto); return; }
+    spaceHeld = true;
+    return;
+  }
   if (typing) return;
+  if (walk.active && WALK_KEYS.has(e.code)) {
+    walk.keys.add(e.code);
+    if (e.code.startsWith('Arrow')) e.preventDefault();
+  }
   const mod = e.metaKey || e.ctrlKey;
   if (mod && e.key.toLowerCase() === 'z') {
     e.preventDefault();
@@ -2003,9 +2291,11 @@ window.addEventListener('keydown', e => {
   }
   if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
   if (e.key === 'Escape') {
+    if (walk.active) { if (cinematic) setCinematic(false); setWalk(false); return; }
     if (cinematic) setCinematic(false);
     return;
   }
+  if (e.key === 'e' || e.key === 'E') { e.preventDefault(); setWalk(!walk.active); return; }
   if (e.key === 'f' || e.key === 'F') { e.preventDefault(); setCinematic(!cinematic); return; }
   if (e.key === 'h' || e.key === 'H') { e.preventDefault(); setInspector($('inspector').classList.contains('is-collapsed')); return; }
   if (e.key === 'p' || e.key === 'P') { $('pause').click(); return; }
@@ -2019,8 +2309,11 @@ window.addEventListener('keydown', e => {
     return;
   }
 });
-window.addEventListener('keyup', e => { if (e.code === 'Space') spaceHeld = false; });
-window.addEventListener('blur', () => { spaceHeld = false; });
+window.addEventListener('keyup', e => {
+  if (e.code === 'Space') spaceHeld = false;
+  if (WALK_KEYS.has(e.code)) walk.keys.delete(e.code);
+});
+window.addEventListener('blur', () => { spaceHeld = false; walk.keys.clear(); });
 
 /* -------------------------------------------------------------------------- */
 /* Initial state                                                               */
@@ -2030,6 +2323,7 @@ syncWeatherUI();
 syncSettingsUI();
 syncBiomeUI();
 syncPauseUI();
+syncWalkUI();
 setInspector(!mobile);
 setTool('orbit');
 setPeopleMode('add');
@@ -2061,12 +2355,18 @@ window.Grove = {
       settings: { ...world.settings }, counts: { ...ecosystem.counts }, flora: { ...ecosystem.flora },
       people: sim.count(), fps: currentFps, gpu: glInfo,
       render: { triangles: renderer.info.render.triangles, calls: renderer.info.render.calls },
-      camera: { yaw: cameraState.desired.yaw, pitch: cameraState.desired.pitch, dist: cameraState.desired.dist }
+      camera: { yaw: cameraState.desired.yaw, pitch: cameraState.desired.pitch, dist: cameraState.desired.dist },
+      walk: {
+        active: walk.active, x: walk.x, z: walk.z, eyeY: walk.y, yaw: walk.yaw, pitch: walk.pitch,
+        auto: walk.auto, moving: walk.moving, fov: camera.fov
+      },
+      ambient: { biome: ambient.biomeId, kind: ambient.kind, count: ambient.count }
     };
   },
   getProject() { sim.saveToWorld(); return world.toProject({ weather: weatherPreset, bearing }); },
   getShareUrl: buildShareUrl,
   selectTool: setTool,
+  setWalk: setWalk,
   undo, redo
 };
 
@@ -2095,9 +2395,13 @@ function frame(nowMs) {
   if (activeStroke) stepStroke(now);
   if (growthActive.length) updateGrowth(now);
 
+  if (walk.active) updateWalk(realDt, now); else dampCamera(realDt);
+  const focusX = walk.active ? walk.x : cameraState.target.x;
+  const focusZ = walk.active ? walk.z : cameraState.target.z;
+
   // Brush preview follows terrain contours or the water surface.
   let previewTarget = null;
-  if (!cinematic && !clipRecorder.recording && tool !== 'orbit' && (activeStroke || pointer.inside)) {
+  if (!cinematic && !walk.active && !clipRecorder.recording && tool !== 'orbit' && (activeStroke || pointer.inside)) {
     const t = activeStroke
       ? (activeStroke.currentTarget || activeStroke.lastTarget)
       : pickAt(pointer.x, pointer.y, null, tool);
@@ -2105,10 +2409,11 @@ function frame(nowMs) {
     if (t) updatePreview(t); else previewGroup.visible = false;
   } else if (!activeStroke) previewGroup.visible = false;
 
-  // Void-Ink ripple/trail shader uniforms: cursor/brush position + a moving islander.
+  // Void-Ink ripple/trail shader uniforms: cursor/brush position, the walker's feet and a moving islander.
   if (groundMaterials.has('void')) {
     const rippleSource = activeStroke ? (activeStroke.currentTarget || activeStroke.lastTarget) : previewTarget;
     if (rippleSource) voidRippleA.value.set(rippleSource.x, rippleSource.z, 1.0, now);
+    else if (walk.active) voidRippleA.value.set(walk.x, walk.z, walk.moving ? 0.85 : 0, now);
     else voidRippleA.value.set(0, 0, 0, 0);
     if (sim.people.length) {
       const walker = sim.people.find(p => p.state === 'walk') || sim.people[frameStamp % sim.people.length];
@@ -2117,11 +2422,11 @@ function frame(nowMs) {
   }
 
   updatePeopleMeshes(now);
+  updateAmbient(paused ? 0 : realDt, now, focusX, focusZ);
 
-  // Wind particles follow the camera target loosely.
+  // Wind particles follow the camera focus loosely.
   if (particles.visible) {
-    const cx = cameraState.target.x, cz = cameraState.target.z;
-    particles.position.set(cx, 0, cz);
+    particles.position.set(focusX, 0, focusZ);
     const count = drops.drawRange.count;
     if (!paused && realDt > 0) {
       for (let i = 0; i < count * 3; i += 3) {
@@ -2133,11 +2438,11 @@ function frame(nowMs) {
     }
   }
 
-  dampCamera(realDt);
-  sun.position.set(cameraState.target.x - 14, 22, cameraState.target.z + 9);
-  sun.target.position.set(cameraState.target.x, 0, cameraState.target.z);
+  sun.position.set(focusX - 14, 22, focusZ + 9);
+  sun.target.position.set(focusX, 0, focusZ);
   sun.target.updateMatrixWorld();
   if (sim.count() && !paused && frameStamp % (mobile ? 4 : 3) === 0) renderer.shadowMap.needsUpdate = true;
+  if (walk.active && frameStamp % (mobile ? 4 : 2) === 0) renderer.shadowMap.needsUpdate = true;
 
   renderer.render(scene, camera);
   clipRecorder.drive(nowMs);

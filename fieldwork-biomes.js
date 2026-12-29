@@ -112,6 +112,10 @@
       flowers: { weight: 0.14, colors: [0xFF5D73, 0xFFD166, 0xFF8FAB] },
       trees: { factor: 1.3, species: { deciduous: 0.7, pine: 0.1, birch: 0.2 } },
       bushes: 1.6,
+      ambient: {
+        kind: 'firefly', colors: ['#FFF3A6', '#C6FF9E', '#FFE27A'], count: 48, size: 0.09, opacity: 0.95,
+        speed: 0.3, rise: 0.2, sway: 0.75, wind: 0.3, swirl: 0.7, blink: 1.25, additive: true, ceiling: 6
+      },
       treePalette: {
         pine: [0x1F6A3A, 0x2F854C, 0x46A35E], deciduous: [0x2E8A2A, 0x4BB336, 0x7BD64A],
         birch: [0x5FBF3C, 0x86DB58, 0x4AA632], bush: [0x2F7F2E, 0x3F9638, 0x57B548]
@@ -129,6 +133,10 @@
       flowers: { weight: 0.9, colors: [0xFFD1E0, 0xFFFFFF, 0xF7A8C4, 0xFFE38A] },
       trees: { factor: 1.05, species: { deciduous: 0.65, pine: 0.05, birch: 0.3 } },
       bushes: 0.9,
+      ambient: {
+        kind: 'petal', colors: ['#FFD0E1', '#FFE6EF', '#F7A6C4', '#FFFFFF'], count: 120, size: 0.15, opacity: 0.95,
+        speed: 0.6, rise: -0.62, sway: 1.15, wind: 0.9, swirl: 0.75, blink: 0, additive: false, ceiling: 9
+      },
       treePalette: {
         pine: [0x5D8F54, 0x7AA66B, 0x9CC08A], deciduous: [0xF5A6C8, 0xFFD0E3, 0xFFC2DA],
         birch: [0x8FB36A, 0xF3B6D2, 0xA7C784], bush: [0x7FAE5C, 0xF0A8C7, 0xFFD3E4]
@@ -146,6 +154,10 @@
       flowers: { weight: 1.0, colors: [0xF4EFE0, 0xF2CF6B, 0xE8A7B4, 0xB9A3DF, 0x9EC9E8, 0xF0B37A] },
       trees: { factor: 1, species: { pine: 0.45, deciduous: 0.35, birch: 0.2 } },
       bushes: 1,
+      ambient: {
+        kind: 'pollen', colors: ['#FFF7DE', '#FFFFFF', '#F6E7A8'], count: 42, size: 0.075, opacity: 0.75,
+        speed: 0.3, rise: 0.12, sway: 0.55, wind: 1, swirl: 0.2, blink: 0, additive: false, ceiling: 7
+      },
       treePalette: null
     },
     {
@@ -161,6 +173,10 @@
       flowers: { weight: 0.08, colors: [0xD9C16A, 0xE7D68A] },
       trees: { factor: 0.55, species: { deciduous: 0.85, pine: 0.1, birch: 0.05 } },
       bushes: 0.6,
+      ambient: {
+        kind: 'dust', colors: ['#F3E2B3', '#E8CF93', '#FFF1CF'], count: 46, size: 0.1, opacity: 0.5,
+        speed: 0.55, rise: 0.06, sway: 0.6, wind: 2.2, swirl: 0.2, blink: 0, additive: false, ceiling: 5
+      },
       treePalette: {
         pine: [0x5F6F42, 0x7C8A50, 0x999F61], deciduous: [0x8F8F3E, 0xB0A84C, 0xC9BF66],
         birch: [0x8B8F45, 0xAAA457, 0xC2B76A], bush: [0x7A7C36, 0x969544, 0xB3AC57]
@@ -179,6 +195,10 @@
       flowers: { weight: 0.06, colors: [0xDFEEF2, 0xFFFFFF] },
       trees: { factor: 0.8, species: { pine: 0.8, deciduous: 0.05, birch: 0.15 } },
       bushes: 0.7,
+      ambient: {
+        kind: 'flurry', colors: ['#FFFFFF', '#E6F4F8', '#D6ECF5'], count: 72, size: 0.1, opacity: 0.85,
+        speed: 0.42, rise: -0.42, sway: 0.85, wind: 1.1, swirl: 0.35, blink: 0, additive: false, ceiling: 9
+      },
       treePalette: {
         pine: [0x3F6F62, 0x5A8C7C, 0x86B5A5], deciduous: [0x6D9484, 0x8FB4A4, 0xC8DED6],
         birch: [0x7F9F8E, 0xA4C2B4, 0xD3E5DE], bush: [0x4F7F70, 0x6C9A8B, 0xA9C9BD]
@@ -197,6 +217,10 @@
       flowers: { weight: 0.12, colors: [0xE8E3B0, 0xD7C6E8] },
       trees: { factor: 0.95, species: { deciduous: 0.5, pine: 0.1, birch: 0.4 } },
       bushes: 1.1,
+      ambient: {
+        kind: 'firefly', colors: ['#D8FF8A', '#FFF2A0', '#B9F27C'], count: 56, size: 0.095, opacity: 0.95,
+        speed: 0.24, rise: 0.22, sway: 0.7, wind: 0.25, swirl: 0.65, blink: 1.05, additive: true, ceiling: 5.5
+      },
       treePalette: {
         pine: [0x33482D, 0x455E39, 0x5E7746], deciduous: [0x4A5A2E, 0x657440, 0x8A9558],
         birch: [0x56633B, 0x768350, 0x97A266], bush: [0x3F4F2A, 0x586A37, 0x75864A]
@@ -215,6 +239,10 @@
       flowers: { weight: 0, colors: [] },
       trees: { factor: 0.45, species: { pine: 0.6, deciduous: 0.3, birch: 0.1 } },
       bushes: 0.5,
+      ambient: {
+        kind: 'mote', colors: ['#7DF9FF', '#B388FF', '#FF7BE5'], count: 84, size: 0.12, opacity: 0.95,
+        speed: 0.2, rise: 0.3, sway: 0.55, wind: 0.3, swirl: 0.95, blink: 0.9, additive: true, ceiling: 7.5
+      },
       treePalette: {
         pine: [0x171526, 0x262040, 0x3C3263], deciduous: [0x221D3A, 0x352C5C, 0x554489],
         birch: [0x2A2344, 0x3F3566, 0x5E4B91], bush: [0x1D1932, 0x2F2850, 0x4B3D79]
@@ -232,6 +260,10 @@
       flowers: { weight: 0.05, colors: [0xF0B45A] },
       trees: { factor: 0.3, species: { deciduous: 0.8, pine: 0.15, birch: 0.05 } },
       bushes: 0.35,
+      ambient: {
+        kind: 'ember', colors: ['#FFD27A', '#FF9E4A', '#FFE9B0'], count: 68, size: 0.09, opacity: 0.95,
+        speed: 0.46, rise: 0.58, sway: 0.45, wind: 0.5, swirl: 0.55, blink: 2.4, additive: true, ceiling: 8
+      },
       treePalette: {
         pine: [0x8F5C2E, 0xB3763A, 0xD99A55], deciduous: [0xA3642C, 0xCC823C, 0xE8AA62],
         birch: [0xB0743A, 0xD39A5A, 0xEDBD82], bush: [0x9A5F2B, 0xC07F3E, 0xE3A35D]
@@ -251,6 +283,10 @@
       flowers: { weight: 0.05, colors: [0xE6EFFF, 0xFFFFFF] },
       trees: { factor: 0.55, species: { pine: 0.85, deciduous: 0.05, birch: 0.1 } },
       bushes: 0.6,
+      ambient: {
+        kind: 'spark', colors: ['#FFFFFF', '#CFE0FF', '#A8C0FF'], count: 84, size: 0.115, opacity: 0.95,
+        speed: 0.26, rise: -0.24, sway: 0.7, wind: 0.8, swirl: 0.45, blink: 2.1, additive: true, ceiling: 8.5
+      },
       treePalette: {
         pine: [0x5F7FB5, 0x86A4D8, 0xB9D0F5], deciduous: [0x7F97D8, 0xA8C0FF, 0xD5E4FF],
         birch: [0x93A9DC, 0xB9CBEE, 0xE3EEFF], bush: [0x738BC9, 0x9BB3E8, 0xCADCFF]
@@ -268,6 +304,14 @@
     const treePalette = raw.treePalette
       ? Object.freeze(Object.fromEntries(Object.entries(raw.treePalette).map(([k, v]) => [k, Object.freeze(v.slice())])))
       : null;
+    const a = raw.ambient;
+    const ambient = Object.freeze({
+      kind: a.kind,
+      colors: Object.freeze(a.colors.slice()),
+      count: a.count, size: a.size, opacity: a.opacity, speed: a.speed, rise: a.rise,
+      sway: a.sway, wind: a.wind, swirl: a.swirl, blink: a.blink,
+      additive: Boolean(a.additive), ceiling: a.ceiling ?? 8
+    });
     return Object.freeze({
       ...raw,
       index,
@@ -288,6 +332,7 @@
       snowMask: Boolean(raw.snowMask),
       ripple: Boolean(raw.ripple),
       slowSway: Boolean(raw.slowSway),
+      ambient,
       treePalette
     });
   });

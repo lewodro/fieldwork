@@ -148,6 +148,15 @@ body.cinematic #toast{opacity:0}
 body.cinematic .cinematic-exit{opacity:1;visibility:visible;pointer-events:auto}
 body.cinematic #view{cursor:grab}
 body.cinematic #view:active{cursor:grabbing}
+/* Walk mode */
+.view-controls .icon-btn[aria-pressed="true"]{background:var(--fw-accent);color:var(--fw-on-accent);border-color:var(--fw-accent)}
+.walk-hud{position:absolute;left:50%;bottom:22px;transform:translate(-50%,8px);display:flex;align-items:center;gap:8px;padding:7px 10px 7px 14px;border-radius:999px;font-size:11px;font-weight:600;color:var(--ink);z-index:12;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,transform .2s ease}
+body.walking .walk-hud{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0)}
+body.cinematic .walk-hud{opacity:0;visibility:hidden;pointer-events:none}
+.walk-keys{white-space:nowrap;color:var(--muted)}
+.walk-keys kbd{font:700 9px/1 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--fw-surface-2);border:1px solid var(--fw-line-strong);border-radius:4px;padding:2px 4px;color:var(--ink)}
+.walk-hud .chip{padding:5px 10px;font-size:10.5px;white-space:nowrap}
+.walk-hud #walkAuto[aria-pressed="true"]{background:var(--fw-accent);color:var(--fw-on-accent);border-color:var(--fw-accent)}
 /* Responsive */
 @media(max-width:760px){
   .topbar{top:8px;left:8px;right:8px;gap:6px}
@@ -174,6 +183,8 @@ body.cinematic #view:active{cursor:grabbing}
   .view-controls .icon-btn{width:31px;height:31px}
   .view-controls .sep{width:1px;height:20px;margin:0 2px}
   body.inspector-collapsed .view-controls{right:8px}
+  .walk-keys{display:none}
+  .walk-hud{bottom:70px;padding:7px 8px;gap:6px}
   .status{top:96px;left:8px;right:8px;transform:none;text-align:center;max-width:none;font-size:10px}
   #toast{top:126px;max-width:calc(100vw - 24px);text-align:center}
   .inspector{top:8px;right:8px;bottom:auto;width:min(300px,calc(100vw - 16px));max-height:calc(100dvh - 140px);border-radius:16px;z-index:20}
@@ -248,6 +259,7 @@ body.cinematic #view:active{cursor:grabbing}
   <button id="near" class="icon-btn" type="button" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <button id="far" class="icon-btn" type="button" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
   <button id="recenter" class="icon-btn" type="button" aria-label="Recenter camera" title="Recenter camera"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></button>
+  <button id="walk" class="icon-btn" type="button" aria-label="Walk mode" aria-pressed="false" title="Walk mode (E)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.2" cy="4.3" r="1.9"/><path d="M10.4 21.5 11.8 15l2 2 .7 4.5"/><path d="M11.8 15 9.2 11l3.5-2.4 2.4 3 2.7.8"/><path d="M10.4 9.6 8.2 13l-2 3"/></svg></button>
   <span class="sep"></span>
   <button id="pause" class="icon-btn text" type="button" aria-label="Pause preview" title="Pause / play preview (P)">Pause</button>
 </div>
@@ -313,6 +325,11 @@ body.cinematic #view:active{cursor:grabbing}
 
 <div id="status" class="floating status chrome" role="status">Loading island…</div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="walkHud" class="walk-hud chrome" role="group" aria-label="Walk mode controls" aria-hidden="true">
+  <span class="walk-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · drag to look · <kbd>Shift</kbd> run</span>
+  <button id="walkAuto" class="chip soft" type="button" aria-pressed="false" title="Stroll automatically (Space)">Stroll</button>
+  <button id="walkExit" class="chip soft" type="button" title="Leave walk mode (Esc)">Exit walk</button>
+</div>
 <button id="cinematicExit" class="cinematic-exit" type="button">Exit preview · Esc</button>
 <div id="loading"><span><i></i>Growing the island…</span></div>
 <div id="fw-cmd-root"></div>

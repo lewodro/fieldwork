@@ -266,3 +266,24 @@ test('export metadata records biome material and ground geometry', () => {
   assert.ok(meta.staticGeometry.includes('wildflowers'));
   assert.equal(validateProjectFile(projectOf(w)), null);
 });
+
+test('every biome defines an ambient particle profile', () => {
+  const expectedKinds = {
+    jungle: 'firefly', cherry: 'petal', plains: 'pollen', savanna: 'dust', tundra: 'flurry',
+    swamp: 'firefly', void: 'mote', sunstone: 'ember', glacier: 'spark'
+  };
+  const magical = new Set(['void', 'sunstone', 'glacier']);
+  for (const b of BIOMES) {
+    const a = b.ambient;
+    assert.ok(a, b.id + ' has ambient particles');
+    assert.equal(a.kind, expectedKinds[b.id]);
+    assert.ok(a.colors.length >= 2 && a.colors.every(c => /^#[0-9A-F]{6}$/i.test(c)), b.id + ' ambient colors');
+    assert.ok(a.count >= 30 && a.count <= 160, b.id + ' particle count');
+    assert.ok(a.size > 0.05 && a.size <= 0.2 && a.opacity > 0.3 && a.opacity <= 1 && a.speed > 0, b.id + ' size/opacity/speed');
+    assert.equal(a.additive, magical.has(b.id) || a.kind === 'firefly', b.id + ' additive glow on magical biomes and fireflies');
+  }
+  assert.ok(getBiome('cherry').ambient.rise < 0, 'cherry petals fall');
+  assert.ok(getBiome('sunstone').ambient.rise > 0, 'sunstone embers rise');
+  assert.ok(getBiome('cherry').ambient.count > getBiome('plains').ambient.count, 'cherry has the densest particle field');
+  assert.ok(Object.isFrozen(getBiome('void').ambient) && Object.isFrozen(getBiome('void').ambient.colors));
+});

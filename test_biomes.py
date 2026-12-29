@@ -1,5 +1,6 @@
 """Biome regression test: nine Grove biomes, biome brush blending, GLB export and Studio renderer."""
 import json
+import math
 import os
 import struct
 import threading
@@ -194,6 +195,89 @@ with sync_playwright() as pw:
         assert result[biome_id] > 500, (biome_id, result[biome_id])
     assert not studio_errors, studio_errors
     studio.close()
+
+    # Walk preview and per-biome ambient particles.
+    walk_page = context.new_page()
+    walk_errors = []
+    walk_page.on('pageerror', lambda e: walk_errors.append(str(e)))
+    walk_page.on('console', lambda m: walk_errors.append(m.text) if m.type == 'error' else None)
+    walk_page.set_default_timeout(30000)
+    walk_page.goto(BASE + '/grove.html?seed=42&weather=fair&biome=cherry&people=6')
+    walk_page.wait_for_function(
+        "() => window.Grove && /pines/.test(document.getElementById('status').textContent)", timeout=40000
+    )
+    walk_page.wait_for_function("() => window.Grove.getState().ambient.kind === 'petal'", timeout=15000)
+    ambient = walk_page.evaluate('window.Grove.getState().ambient')
+    assert ambient == {'biome': 'cherry', 'kind': 'petal', 'count': 120}, ambient
+    assert walk_page.evaluate("document.getElementById('walk').getAttribute('aria-pressed')") == 'false'
+
+    # Enter walk mode from the view controls: eye-height camera, HUD visible, wider fov.
+    walk_page.click('#walk')
+    walk_page.wait_for_function('() => window.Grove.getState().walk.active', timeout=10000)
+    walk_page.wait_for_timeout(300)
+    start = walk_page.evaluate('window.Grove.getState().walk')
+    assert start['active'] and start['fov'] == 60, start
+    assert start['eyeY'] >= 1.62 + 0.14 - 0.02, start
+    assert walk_page.evaluate("document.body.classList.contains('walking')") is True
+    assert walk_page.evaluate("document.getElementById('walk').getAttribute('aria-pressed')") == 'true'
+    assert walk_page.evaluate("""(() => {
+      const h = document.getElementById('walkHud'); const r = h.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(h).visibility === 'visible';
+    })()""")
+
+    # WASD movement follows the terrain and keeps the camera above water.
+    walk_page.keyboard.down('w')
+    walk_page.wait_for_timeout(1100)
+    walk_page.keyboard.up('w')
+    moved = walk_page.evaluate('window.Grove.getState().walk')
+    assert math.hypot(moved['x'] - start['x'], moved['z'] - start['z']) > 0.2, (start, moved)
+    assert moved['eyeY'] > 1.62, moved
+
+    # Drag looks around; Space toggles auto-stroll and the HUD button mirrors it.
+    yaw0 = moved['yaw']
+    walk_page.mouse.move(500, 400)
+    walk_page.mouse.down()
+    walk_page.mouse.move(600, 400, steps=5)
+    walk_page.mouse.up()
+    looked = walk_page.evaluate('window.Grove.getState().walk')
+    assert abs(looked['yaw'] - yaw0) > 0.05, (yaw0, looked['yaw'])
+    walk_page.keyboard.press('Space')
+    walk_page.wait_for_function('() => window.Grove.getState().walk.auto', timeout=5000)
+    assert walk_page.evaluate("document.getElementById('walkAuto').getAttribute('aria-pressed')") == 'true'
+    walk_page.wait_for_timeout(1600)
+    strolled = walk_page.evaluate('window.Grove.getState().walk')
+    assert strolled['auto'] and math.hypot(strolled['x'] - looked['x'], strolled['z'] - looked['z']) > 0.15, strolled
+    assert strolled['eyeY'] > 1.62, strolled
+
+    # Cinematic preview composes with walking; Esc exits both and restores the orbit camera.
+    walk_page.keyboard.press('f')
+    walk_page.wait_for_function('() => window.Grove.getState().cinematic', timeout=5000)
+    assert walk_page.evaluate("getComputedStyle(document.getElementById('walkHud')).visibility") == 'hidden'
+    walk_page.keyboard.press('Escape')
+    walk_page.wait_for_function(
+        '() => !window.Grove.getState().walk.active && !window.Grove.getState().cinematic', timeout=5000
+    )
+    restored = walk_page.evaluate('window.Grove.getState()')
+    assert restored['walk']['fov'] == 40 and not restored['walk']['auto'], restored['walk']
+    assert walk_page.evaluate("document.body.classList.contains('walking')") is False
+
+    # Applying another biome swaps the ambient field (void motes).
+    walk_page.evaluate("""() => {
+      const s = document.getElementById('biome'); s.value = 'void';
+      s.dispatchEvent(new Event('change', { bubbles: true }));
+      document.getElementById('biomeApply').click();
+    }""")
+    walk_page.wait_for_function("() => window.Grove.getState().ambient.kind === 'mote'", timeout=15000)
+    ambient = walk_page.evaluate('window.Grove.getState().ambient')
+    assert ambient == {'biome': 'void', 'kind': 'mote', 'count': 84}, ambient
+
+    # 'E' toggles walk from the keyboard.
+    walk_page.keyboard.press('e')
+    walk_page.wait_for_function('() => window.Grove.getState().walk.active', timeout=5000)
+    walk_page.keyboard.press('e')
+    walk_page.wait_for_function('() => !window.Grove.getState().walk.active', timeout=5000)
+    assert not walk_errors, walk_errors
+    walk_page.close()
 
     assert not errors, errors
     browser.close()

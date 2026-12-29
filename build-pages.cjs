@@ -11,7 +11,7 @@ fs.mkdirSync(path.join(output, 'docs', 'grove'), { recursive: true });
 for (const name of ['gallery.html', 'grove.html', 'grove.js', 'grove-weather.js', 'world/vendor/three.module.min.js', 'index.html', 'meadow.js', 'fieldwork-core.js', 'fieldwork-biomes.js', 'fieldwork-clip.js', 'fieldwork-theme.js', 'fieldwork-ui.css', 'fieldwork-ui.js', 'presets.jpg', 'preview.jpg']) {
   fs.copyFileSync(path.join(__dirname, name), path.join(output, name));
 }
-for (const name of ['package.json', 'world.js', 'biomes.js', 'ecosystem.js', 'people.js', 'meshes.js', 'export.js']) {
+for (const name of ['package.json', 'world.js', 'biomes.js', 'walk.js', 'ecosystem.js', 'people.js', 'meshes.js', 'export.js']) {
   fs.copyFileSync(path.join(__dirname, 'grove', name), path.join(output, 'grove', name));
 }
 for (const name of ['template-pine-coast.jpg', 'template-rain-ridge.jpg', 'template-storm-watch.jpg', 'template-snowfall-hollow.jpg']) {
