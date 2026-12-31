@@ -12,7 +12,7 @@ Sculpt procedural fields and islands, grow ecosystems, add weather and tiny inha
 [![Runtime dependencies: 0](https://img.shields.io/badge/runtime%20dependencies-0-347a5d?style=flat-square)](#run-locally)
 [![Build step: none](https://img.shields.io/badge/build%20step-none-2c6a53?style=flat-square)](#run-locally)
 [![CI](https://img.shields.io/github/actions/workflow/status/lewodro/fieldwork/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/lewodro/fieldwork/actions/workflows/ci.yml)
-[![Tests: 57 passing](https://img.shields.io/badge/tests-57%20passing-1f5a43?style=flat-square)](#testing)
+[![Tests: 62 passing](https://img.shields.io/badge/tests-62%20passing-1f5a43?style=flat-square)](#testing)
 [![GitHub stars](https://img.shields.io/github/stars/lewodro/fieldwork?style=flat-square&color=347a5d)](https://github.com/lewodro/fieldwork/stargazers)
 
 </div>
@@ -20,15 +20,15 @@ Sculpt procedural fields and islands, grow ecosystems, add weather and tiny inha
 | Fieldwork Studio | Grove |
 | :---: | :---: |
 | [![Fieldwork Studio](preview.jpg)](https://lewodro.github.io/fieldwork/) | [![Grove island editor](docs/grove/editor-desktop.png)](https://lewodro.github.io/fieldwork/grove.html) |
-| Moving procedural fields for wallpapers, web backgrounds and engine assets | Procedural island editor: sculpt, grow forests, add islanders, weather and export |
+| Moving procedural fields for wallpapers, web backgrounds and engine assets | Procedural island editor: sculpt, grow forests, add islanders, change the light, walk the shore and export |
 
 ## Start here
 
 | I want to… | Open | What you get |
 | --- | --- | --- |
 | Paint a moving field and export assets | [**Studio →**](https://lewodro.github.io/fieldwork/) | Ten seeded scenes, live sliders, PNG / WebM / HTML / glTF / GLB / R16 exports |
-| Sculpt an island, add islanders and record a clip | [**Grove →**](https://lewodro.github.io/fieldwork/grove.html) | Ten brushes, endless land, weather, islanders, GLB / OBJ / R16 / CSV / PNG / WebM |
-| Browse ready-made worlds | [**Gallery →**](https://lewodro.github.io/fieldwork/gallery.html) | Four Grove island starts and ten Studio scenes as live shareable links |
+| Sculpt an island, add islanders and record a clip | [**Grove →**](https://lewodro.github.io/fieldwork/grove.html) | Ten brushes, endless land, weather, five times of day, islanders, walk mode, GLB / OBJ / R16 / CSV / PNG / WebM |
+| Browse ready-made worlds | [**Gallery →**](https://lewodro.github.io/fieldwork/gallery.html) | Four curated Grove Moments, four island starts and ten Studio scenes as live shareable links |
 | Bake assets from the terminal | [**CLI →**](#command-line) | glTF, GLB, OBJ, PLY, standalone HTML, JSON and wind data without a browser |
 | Embed the renderer or core | [**Developer API →**](#developer-api) | `window.meadow(canvas)` and `Fieldwork` exports with zero dependencies |
 | Take the wind into my engine | [**Engine packs →**](engines/README.md) | Native runtime packs for Godot 4, Unity, Unreal, three.js and Blender |
@@ -37,11 +37,12 @@ Sculpt procedural fields and islands, grow ecosystems, add weather and tiny inha
 
 ## What's new
 
-- **Walk the island** — Grove's first-person **Walk** preview (`E` or the walk button in the view controls) drops the camera to eye level on dry, loaded land. Move with **WASD**/arrows, hold **Shift** to run, drag to look, press **Space** (or tap **Stroll**) for hands-free auto-strolling that steers around ponds and shorelines, and press **F** to combine walking with cinematic preview for clean clips. Each biome now also has its own **ambient particle field** — falling cherry petals, glowing Void-Ink motes, rising Sunstone embers, fireflies, frost flurries and more. See [Biomes](#biomes) and [docs/GROVE.md](docs/GROVE.md).
+- **Golden hour + Share a walk** — Grove now has five times of day (**Dawn, Day, Golden hour, Dusk, Night**): pick one under **Light**, press **T** to cycle, or pass `?light=golden`. The sky dome, sun angle and colour, ambient fill, exposure, water, shadows and a star field cross-fade over 0.8 seconds, and each biome's ambient particles glow brighter after dark. **Copy view link** (`#shareView`) saves your exact orbit framing, or your first-person walk pose, auto-stroll and cinematic state, so a shared link reopens the moment as you framed it. The **Gallery** adds four curated **Moments** (golden-hour Cherry Grove, Void-Ink after dark, Sunstone dusk, Glacier-Glass dawn) alongside the island starts and Studio scenes — 18 live worlds in total. See [Moments](#moments) and [docs/GROVE.md](docs/GROVE.md).
+- **Walk the island** — Grove's first-person **Walk** preview (`E` or the walk button in the view controls) drops the camera to eye level on dry, loaded land. Move with **WASD**/arrows, hold **Shift** to run, drag to look, press **Space** (or tap **Stroll**) for hands-free auto-strolling that steers around ponds and shorelines, and press **F** to combine walking with cinematic preview for clean clips. Each biome also has its own **ambient particle field** — falling cherry petals, glowing Void-Ink motes, rising Sunstone embers, fireflies, frost flurries and more. See [Biomes](#biomes) and [docs/GROVE.md](docs/GROVE.md).
 - **Nine Grove biomes** — six realistic grass palettes (Jungle, Cherry Grove, Plains, Savanna, Snowy Tundra, Swamp) and three magical materials (Void-Ink Iridescent, Sunstone Copper-Gold, Glacier-Glass Periwinkle), each with its own vegetation, density and rendering rules. Blend borders with the new **Biome** brush or apply a preset to the whole island. See [Biomes](#biomes).
 - **Clean WebM clips in Studio and Grove** — record 2–12 seconds at 30 fps with no interface in frame. Pick the current view or a fixed 16:9, 9:16 or 1:1 size with a live framing preview; Studio and Grove share the zero-dependency [`fieldwork-clip.js`](fieldwork-clip.js) recorder.
 - **Redesigned Studio + shared theme slider** — bright ivory by default, ink-dark on demand, persisted across Studio, Grove and Gallery, with a ⌘K command palette and command-palette export entries.
-- **Verified in CI** — 57 Node tests plus Studio, Grove, shared-UI and biome browser smoke tests, including encoded WebM dimensions, biome export metadata, walk-preview movement rules and ambient particle presets. CI also verifies the committed UI bundle is in sync.
+- **Verified in CI** — 62 Node tests plus Studio, Grove, shared-UI and biome browser smoke tests, including encoded WebM dimensions, biome export metadata, walk-preview movement rules, daylight presets and mixing, view-link params, ambient particle presets and the 18-card Gallery. CI also verifies the committed UI bundle is in sync.
 
 ## Why Fieldwork?
 
@@ -59,18 +60,18 @@ Sculpt procedural fields and islands, grow ecosystems, add weather and tiny inha
   <sub>One zero-dependency runtime powers Studio, Grove, Gallery and World — and feeds the CLI and engine packs.</sub>
 </p>
 
-The browser apps are static files with no bundler at runtime. `fieldwork-core.js` owns the scene schema, physics and exporters; `meadow.js` is the WebGL 2 field renderer; `fieldwork-biomes.js` defines the nine shared biome presets and material/scatter rules; `fieldwork-clip.js` records WebM clips; `fieldwork-theme.js` and the committed `fieldwork-ui.js` bundle provide the shared theme slider and command palette. Grove's island modules live in [`grove/`](grove) and reuse the Three.js build vendored for World.
+The browser apps are static files with no bundler at runtime. `fieldwork-core.js` owns the scene schema, physics and exporters; `meadow.js` is the WebGL 2 field renderer; `fieldwork-biomes.js` defines the nine shared biome presets and material/scatter rules; `fieldwork-clip.js` records WebM clips; `fieldwork-theme.js` and the committed `fieldwork-ui.js` bundle provide the shared theme slider and command palette. Grove's island modules live in [`grove/`](grove) — including the pure `daylight.js` presets and `walk.js` movement rules — and reuse the Three.js build vendored for World.
 
 ## Gallery — open a world in one click
 
 [**Open the Gallery →**](https://lewodro.github.io/fieldwork/gallery.html)
 
-Four hand-tuned Grove island starts (fair coast, rain, storm and snow) and all ten Studio presets live on one page as shareable links. Every card opens the editor with its seed, weather, wind, brush settings and optional island population already applied; **Copy link** gives you a URL to share. Make something great and send it in — the best worlds will be featured in the gallery.
+Eighteen hand-tuned worlds live on one page as shareable links: four curated Grove **Moments** in changing light, four Grove island starts (fair coast, rain, storm and snow) and all ten Studio presets. Moments open directly in cinematic preview with the exact camera, weather and light restored; every other card opens its editor with seed, weather, wind, light, brush settings and optional island population already applied. **Copy link** gives you a URL to share. Make something great and send it in — the best worlds will be featured in the gallery.
 
 <p align="center">
-  <a href="https://lewodro.github.io/fieldwork/gallery.html"><img src="docs/gallery.png" alt="Fieldwork Gallery — filter, search and open Grove islands or Studio scenes" width="100%"></a>
+  <a href="https://lewodro.github.io/fieldwork/gallery.html"><img src="docs/gallery.png" alt="Fieldwork Gallery — hero of Cherry Grove at golden hour with Moments, Grove island and Studio filters" width="100%"></a>
   <br>
-  <sub>Filter and search 14 live worlds, then open one in the editor or copy a shareable link.</sub>
+  <sub>Filter and search 18 live worlds — four Moments, four Grove islands and ten Studio scenes — then open one in the editor or copy a shareable link.</sub>
 </p>
 
 ## Fieldwork Studio
@@ -166,23 +167,61 @@ The runtime loader reads Fieldwork's packed layout only. It creates a MultiMeshI
   <sub>Raise hills, expand the beach, paint forest, add islanders and change the weather — sculpt an island like drawing.</sub>
 </p>
 
-Grove makes building a small world feel like drawing. A compact palette floats over the world; strokes are gentle, continuous and frame-rate independent; the island underneath has real beaches, forests, rocks, flowers, weather and little people.
+Grove makes building a small world feel like drawing. A compact palette floats over the world; strokes are gentle, continuous and frame-rate independent; the island underneath has real beaches, forests, rocks, flowers, weather, changing light and little people.
 
 - **Brushes:** Orbit, Raise, Lower, Smooth, Flatten, Expand Land, Erode, Paint Forest, Clear Vegetation and People. Defaults: **2.2 m radius**, **15% strength**, **25% hardness**, **smooth falloff**.
 - **Feels like drawing:** time-based strokes, continuous interpolation, stable targeting while terrain changes, immutable-snapshot smoothing, configurable slope limit, contour-following brush preview, whole-stroke Undo/Redo and a fullscreen cinematic preview (`F`).
 - **Endless land:** the original 20 m island is preserved as an 81 × 81 core tile; **Expand Land** paints new beaches into the ocean with on-demand 4 m chunks. New land supports vegetation, shadows, weather, islanders and exports immediately.
 - **Living ecosystems:** deterministic pines, deciduous trees, birch, bushes, boulders and sandy shorelines — placed by elevation, slope, moisture and shoreline, with growth animation and wind. Ground flora changes by biome (ferns, shrubs, tufts, petals, reeds, stalks, sedge, cattails, moss, lily pads, crystals, metallic reeds, succulents and ice reeds) instead of sharing one grass mesh.
 - **Walk preview:** press **E** or the walk button for an eye-level first-person view. **WASD**/arrows walk, **Shift** runs, dragging looks around, **Space** or **Stroll** auto-strolls around ponds and shorelines, and **F** composes walking with cinematic preview and clip recording. The camera is clamped to dry, allocated land, follows terrain height with a gentle head-bob and leaves orbit state untouched when you exit with `Esc`.
+- **Five times of day:** **Dawn**, **Day**, **Golden hour**, **Dusk** and **Night** in the **Light** select, cycled with **T** or set with `?light=`. Each preset changes the sky dome, sun angle and colour, ambient fill, exposure, water, fog, shadow softness and a star field, cross-fading over 0.8 seconds. Biome particles glow brighter after dark (petals, motes, embers, fireflies, flurries, sparkles). See [Light and view links](#light-and-view-links).
+- **Share a link or a view:** **Copy share link** copies the seed, weather, light, brush settings and islander count. **Copy view link** (`#shareView`) also saves the exact orbit camera, or the first-person walk position, look direction, auto-stroll and cinematic state — so a shared walk reopens mid-stroll.
 - **Nine biomes with ambient life:** six realistic grass palettes and three magical shader materials, selectable in the inspector, paintable with the **Biome** brush (`B`) and blended across borders. Every biome adds its own ambient particles (petals, motes, embers, fireflies, flurries, sparkles) that follow the biome under the camera. See [Biomes](#biomes).
 - **Little people:** click to place an islander or drag to populate. They wander, rest, socialise, follow slopes, avoid water, trees and each other, and relocate when terrain disappears. Population and appearance are saved with the project.
 - **Weather:** AllWeatherJS drives Breeze, Rain, Mist, Storm and Snow, wind bearing, vegetation sway, water, fog and light.
-- **Postcard PNG and WebM clips:** download the current view as a clean 1800 × 1200 PNG, or record a 2–12 second 30 fps WebM at the current view, 16:9, 9:16 or 1:1 with a live framing preview — no interface in frame, using the live camera and weather.
+- **Postcard PNG and WebM clips:** download the current view as a clean 1800 × 1200 PNG, or record a 2–12 second 30 fps WebM at the current view, 16:9, 9:16 or 1:1 with a live framing preview — no interface in frame, using the live camera, light and weather.
 - **Engine-ready:** save `grove-1` JSON (old projects load unchanged), export the 20 m core R16 tile, pine CSV, static OBJ or a complete static **GLB** with terrain, water, all vegetation and optional islanders. `scenes[0].extras` separates static geometry from runtime effects.
+
+### Moments
+
+Four curated Grove scenes, each a real link that opens in cinematic preview with its camera, biome, weather and light already set — click any image to open the moment live. Press **Esc** to leave the preview and keep sculpting.
+
+| Golden hour · Cherry Grove | Night · Void-Ink |
+| :---: | :---: |
+| [![Cherry Grove at golden hour — pink blossom trees over a quiet pond in low amber light](docs/grove/moment-cherry-golden.jpg)](https://lewodro.github.io/fieldwork/grove.html?seed=42&weather=fair&biome=cherry&people=12&light=golden&pitch=0.27&dist=27&yaw=0.6&cinematic=1) | [![Void-Ink after dark — an ink-black island with glowing cyan grass, drifting motes and a starry sky](docs/grove/moment-void-night.jpg)](https://lewodro.github.io/fieldwork/grove.html?seed=42&weather=fair&biome=void&people=10&light=night&pitch=0.3&dist=28&yaw=0.9&cinematic=1) |
+| Low amber sun warms the grove and petals drift through the air | A moonlit island where only the cyan grass and motes glow |
+
+| Dusk · Sunstone | Dawn · Glacier-Glass |
+| :---: | :---: |
+| [![Sunstone dusk — copper hills under a rose-violet sky with rising embers](docs/grove/moment-sunstone-dusk.jpg)](https://lewodro.github.io/fieldwork/grove.html?seed=42&weather=fair&biome=sunstone&people=10&light=dusk&pitch=0.28&dist=27&yaw=0.5&cinematic=1) | [![Glacier-Glass dawn — pale periwinkle pines under a rose-gold horizon](docs/grove/moment-glacier-dawn.jpg)](https://lewodro.github.io/fieldwork/grove.html?seed=42&weather=fair&biome=glacier&people=8&light=dawn&pitch=0.3&dist=29&yaw=0.7&cinematic=1) |
+| Copper hills catch the last embers while the sea turns deep teal | First cool light reaches the snow under a soft rose-gold horizon |
 
 | Clip recorder | Islanders and rain |
 | :---: | :---: |
 | ![Grove clip recorder — 9:16 live framing preview while recording a WebM clip](docs/grove/editor-clip.png) | ![Grove island with 24 islanders in the rain](docs/grove/editor-people.png) |
 | Pick 2–12 s, current view or 16:9 / 9:16 / 1:1, then record with no interface in frame | Click or drag to place tiny islanders; weather and wind react across the whole island |
+
+### Light and view links
+
+Pick a time of day under **Light** in the Weather panel, from the ⌘K palette (`Light · Night`), with **T** to cycle `Day → Golden hour → Dusk → Night → Dawn`, or with `?light=` in the URL. The daylight profiles live in the pure, zero-dependency [`grove/daylight.js`](grove/daylight.js) module; sky dome, sun colour/angle/shadow, ambient fill, exposure, water tint, fog and stars cross-fade over 0.8 s (instantly when reduced motion is on). Weather still blends on top, so golden hour in the rain works.
+
+| Light | Mood | Stars & glow |
+| --- | --- | --- |
+| **Day** | Soft blue sky, neutral warm sun, clear daylight (default) | — |
+| **Golden hour** | Low amber sun, long shadows, peach horizon | — |
+| **Dusk** | Violet sky, rose horizon, deep teal water, rising embers | Faint |
+| **Night** | Ink-blue sky, cool blue moonlight, full stars and glowing motes | Full |
+| **Dawn** | Cool blue morning, rose-gold horizon, pale first light | Trace |
+
+**Share link vs view link.** **Copy share link** always includes the seed, weather, light (`light=day` included), brush settings and islander count — never the camera. **Copy view link** adds the view without changing the base share link:
+
+| View | Parameters added by **Copy view link** |
+| --- | --- |
+| Orbit camera | `yaw`, `pitch`, `dist`, `tx`, `ty`, `tz` |
+| First-person walk | `walk=1`, `wx`, `wz`, `wyaw`, `wpitch`, plus `stroll=1` while auto-strolling |
+| Cinematic | `cinematic=1` whenever cinematic preview is on |
+
+Numbers are trimmed of trailing zeros (`dist=26`, `yaw=0.9`). Loading a link clamps orbit values to the normal ranges, respawns the walk at the saved dry-land pose, resumes auto-stroll and re-enters cinematic view. Unknown `light` values fall back to Day. `window.Grove.getViewUrl()` returns the current view URL, and `window.Grove.getState()` exposes `daylight`, `daylightName` and `light: {sunIntensity, sunColor, hemiIntensity, exposure, fogDensity, starsOpacity, starsVisible}`. Daylight is runtime and link state: it round-trips in share/view URLs and gallery Moments, and is not written into `grove-1` project JSON.
 
 ### Biomes
 
@@ -379,11 +418,12 @@ Old links such as `#mode=lavender&seed=18&t=2` and old `fieldwork-v1` local stor
 ## Testing
 
 ```sh
-npm test                          # 57 Node tests: core/CLI/exporters, engine packs, Grove, biomes, walk preview, clip recorder, World server
+npm test                          # 62 Node tests: core/CLI/exporters, engine packs, Grove, biomes, walk preview, daylight, clip recorder, World server
 npm run test:core                 # core/CLI/exporter tests only
 npm run test:grove                # Grove terrain, ecosystem, people and export tests only
 npm run test:biomes               # biome presets, blending, scatter rules, ambient particles and metadata tests only
 npm run test:walk                 # walk preview movement, water/loaded-land clamping, wall sliding and auto-stroll tests
+npm run test:daylight             # daylight presets, normalizing, cycling, hex/daylight mixing and dark-state helpers only
 npm run test:world                # world presence/chat tests only
 npm run build                     # stage dist/studio (Studio + Grove + Gallery)
 python3 -m pip install playwright && python3 -m playwright install chromium
@@ -396,7 +436,7 @@ GODOT=godot .venv/bin/python -u test_grove.py                  # optional Godot 
 python3 tools/shoot-presets.py                                  # regenerate presets.jpg and preview.jpg
 ```
 
-Set `CHROME=/path/to/chromium` to use an existing browser binary. The Studio browser test requires WebGL 2 and covers all presets, legacy import, sliders, brush, save/restore, named saves, JSON round-trip, mobile layout, exports (PNG, current-view and fixed-size WebM clips, HTML, glTF, GLB, OBJ, PLY, wind JSON) and standalone HTML playback with reduced motion. The Grove test covers defaults, every brush, shoreline stress, save/open/save identity, weather, people, exports (including postcard PNG and a fixed-size WebM clip), cinematic mode, touch and mobile layout. The shared UI test drives Studio, Grove and Gallery at desktop and 390 px widths: theme slider top-right and persistence, command palette keyboard flow and entries, Gallery filters/copy link, and mobile overflow. The biome browser test applies all nine biomes through the Grove inspector, checks their vegetation and materials, paints a blended region with the Biome brush, verifies undo, reads biome metadata and ground nodes out of an exported GLB, loads a `?biome=glacier` URL, renders all nine biome presets through Studio's `meadow()` WebGL renderer, and drives Grove's walk preview (WASD movement, drag look, auto-stroll, cinematic composition, Esc exit, ambient particle swaps from cherry petals to void motes). The World test opens two isolated browser contexts and checks presence, movement replication, chat, remote emotes and leaving. CI runs the Node suites, the static build, the UI bundle sync check and all four browser smoke tests on Chromium. The editors and World have no Python or Node package dependency (World uses a vendored copy of Three.js).
+Set `CHROME=/path/to/chromium` to use an existing browser binary. The Studio browser test requires WebGL 2 and covers all presets, legacy import, sliders, brush, save/restore, named saves, JSON round-trip, mobile layout, exports (PNG, current-view and fixed-size WebM clips, HTML, glTF, GLB, OBJ, PLY, wind JSON) and standalone HTML playback with reduced motion. The Grove test covers defaults, every brush, shoreline stress, save/open/save identity, weather, daylight presets, share and view links (orbit framing, walking pose/stroll/cinematic), `T` cycling, the 18-card gallery, people, exports (including postcard PNG and a fixed-size WebM clip), cinematic mode, touch and mobile layout. The shared UI test drives Studio, Grove and Gallery at desktop and 390 px widths: theme slider top-right and persistence, command palette keyboard flow and entries (including `Light · Night`, `Copy view link` and `Show Moments`), Gallery filters/search/copy link across all 18 worlds, and mobile overflow. The biome browser test applies all nine biomes through the Grove inspector, checks their vegetation and materials, paints a blended region with the Biome brush, verifies undo, reads biome metadata and ground nodes out of an exported GLB, loads a `?biome=glacier` URL, renders all nine biome presets through Studio's `meadow()` WebGL renderer, and drives Grove's walk preview (WASD movement, drag look, auto-stroll, cinematic composition, Esc exit, ambient particle swaps from cherry petals to void motes). The World test opens two isolated browser contexts and checks presence, movement replication, chat, remote emotes and leaving. CI runs the Node suites, the static build, the UI bundle sync check and all four browser smoke tests on Chromium. The editors and World have no Python or Node package dependency (World uses a vendored copy of Three.js).
 
 ## Engineering notes
 
@@ -408,7 +448,7 @@ Set `CHROME=/path/to/chromium` to use an existing browser binary. The Studio bro
 
 At 16:9 and full density the field draws up to 136,000 stems. Lower density or canvas resolution on slower GPUs. The CPU exporter emits the same 10-vertex, 8-triangle blade layout with per-vertex colours, so exported geometry matches the Studio's composition.
 
-Grove lives in [`grove/`](grove): a pure chunked heightfield and brushes (`world.js`), deterministic placement (`ecosystem.js`), islander simulation (`people.js`), low-poly geometry (`meshes.js`), pure exporters (`export.js`) and pure first-person walk rules (`walk.js`: dry loaded-land checks, wall sliding and auto-stroll steering), with `grove.js`/`grove.html` as the browser editor. The Three.js module is reused from `world/vendor`; no new runtime dependency was added. Studio and Grove share the zero-dependency `fieldwork-clip.js` recorder, which drives manual 30 fps frame capture, fixed-size framing and cleanup for WebM clips.
+Grove lives in [`grove/`](grove): a pure chunked heightfield and brushes (`world.js`), deterministic placement (`ecosystem.js`), islander simulation (`people.js`), low-poly geometry (`meshes.js`), pure exporters (`export.js`), pure first-person walk rules (`walk.js`: dry loaded-land checks, wall sliding and auto-stroll steering) and pure daylight presets/mixing (`daylight.js`), with `grove.js`/`grove.html` as the browser editor. The Three.js module is reused from `world/vendor`; no new runtime dependency was added. Studio and Grove share the zero-dependency `fieldwork-clip.js` recorder, which drives manual 30 fps frame capture, fixed-size framing and cleanup for WebM clips.
 
 ## Roadmap and contributing
 
@@ -428,6 +468,7 @@ If Fieldwork saves you time or sparks an idea, **a star helps more people find i
 - Grove ships nine biomes (six realistic grass palettes and three magical materials). Biome borders blend through a 5×5 splat kernel over stored per-cell biome ids; the default Plains island and old `grove-1` files without biome fields remain compatible. Void-Ink ripple uniforms follow the Biome/brush cursor and walking islanders; Glacier-Glass glow rises from `0.04` to `0.2` in storm/fog states and projects faint caustics on its terrain.
 - Grove's **Walk** preview is a first-person camera over already-loaded, dry, allocated land: there is no swimming, jumping or new chunk streaming, and the camera slides along shore and wall edges instead of entering water. It still composes with cinematic preview, postcard PNG and WebM clip recording.
 - Grove's **ambient particles** are runtime preview effects only (up to 160 tinted sprites around the camera focus); they follow the dominant biome under the camera and are not written into JSON, GLB, OBJ or Godot exports.
+- Grove's five **daylight presets** are runtime and link state: they round-trip through `?light=` and view links (and gallery Moments) but are not written into `grove-1` JSON or baked into GLB/OBJ/R16 exports. Cloud cover and fog still dim the sun and stars. A **view link** carries camera or walk pose, never terrain edits, so loading one starts from the linked seed and brush settings until you open a saved project JSON.
 - Grove is a heightfield (no caves, overhangs or above-sea-level water bodies); expansion chunks are not unloaded yet; islanders are capped at 220; R16 and the Godot helper cover the 20 m core tile; OBJ omits grass/wildflowers. See [docs/GROVE.md](docs/GROVE.md#tests-performance-and-limits).
 - **Fieldwork World** is a single-process prototype: no accounts, persistence, rooms or moderation yet. The World smoke test uses two isolated browser contexts and exercises the full presence loop; [`world/README.md`](world/README.md) covers deployment with the included Dockerfile.
 - Blank page or WebGL error? Use a current browser with hardware acceleration. The CLI and exported files still work, and [preview.jpg](preview.jpg) is a static fallback.

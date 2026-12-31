@@ -106,6 +106,7 @@ const GROVE_TOOLS = [
 ];
 
 const WEATHERS = [['fair', 'Breeze'], ['rain', 'Rain'], ['fog', 'Mist'], ['storm', 'Storm'], ['snow', 'Snow']];
+const LIGHTS = [['dawn', 'Dawn'], ['day', 'Day'], ['golden', 'Golden hour'], ['dusk', 'Dusk'], ['night', 'Night']];
 
 function buildCommands(page, theme, reduced) {
   const commands = [];
@@ -174,7 +175,7 @@ function buildCommands(page, theme, reduced) {
       if (usable(selector)) add({ id, group: 'Studio actions', label, hint, glyph: <Icon name={icon} />, keywords, run: () => click(selector) });
     });
     add({ id: 'studio-grove', group: 'Go to', label: 'Open Grove', hint: 'Paint a 3D island', glyph: <Icon name="leaf" />, keywords: 'island terrain editor navigate', run: () => { window.location.href = 'grove.html'; } });
-    add({ id: 'studio-gallery', group: 'Go to', label: 'Open Gallery', hint: 'Island templates and ten studio scenes', glyph: <Icon name="grid" />, keywords: 'templates worlds gallery navigate', run: () => { window.location.href = 'gallery.html'; } });
+    add({ id: 'studio-gallery', group: 'Go to', label: 'Open Gallery', hint: 'Moments, island templates and ten studio scenes', glyph: <Icon name="grid" />, keywords: 'moments templates worlds gallery navigate', run: () => { window.location.href = 'gallery.html'; } });
     nav('studio-github', 'Fieldwork on GitHub', 'https://github.com/lewodro/fieldwork', 'external', 'github.com/lewodro/fieldwork');
   }
 
@@ -204,6 +205,18 @@ function buildCommands(page, theme, reduced) {
         run: () => setSelect('#sky', value)
       });
     });
+    LIGHTS.forEach(([value, label]) => {
+      if (!document.getElementById('daylight')) return;
+      add({
+        id: 'grove-light-' + value,
+        group: 'Light',
+        label: 'Light · ' + label,
+        hint: 'Change the time of day',
+        glyph: label.charAt(0),
+        keywords: 'light daylight time of day golden hour dusk dawn night sun sky stars ' + value,
+        run: () => setSelect('#daylight', value)
+      });
+    });
     const camera = [
       ['grove-left', 'Rotate camera left', 'left', 'clockwise counter-clockwise turn view'],
       ['grove-right', 'Rotate camera right', 'right', 'clockwise counter-clockwise turn view'],
@@ -227,7 +240,8 @@ function buildCommands(page, theme, reduced) {
     const project = [
       ['grove-undo', 'Undo', 'Revert the last stroke', 'undo', 'undo back history', '#undo'],
       ['grove-redo', 'Redo', 'Repeat the last undone stroke', 'redo', 'redo forward history', '#redo'],
-      ['grove-share', 'Copy share link', 'Copy seed, weather, brush and islander settings', 'link', 'share link url copy', '#share'],
+      ['grove-share', 'Copy share link', 'Copy seed, weather, light, brush and islander settings', 'link', 'share link url copy', '#share'],
+      ['grove-view', 'Copy view link', 'Copy a link with the current camera, walk pose, stroll and cinematic state', 'link', 'share view link camera walk pose stroll cinematic copy url', '#shareView'],
       ['grove-save', 'Save Grove project', 'Download the grove-1 JSON project', 'save', 'download json save project', '#save'],
       ['grove-open', 'Open Grove project', 'Load a Grove JSON file from disk', 'restore', 'open load import json file', '#open'],
       ['grove-reset', 'Reset landscape', 'Regrow the current seed from scratch', 'reset', 'reset regrow seed new', '#reset']
@@ -247,7 +261,7 @@ function buildCommands(page, theme, reduced) {
       if (usable(selector)) add({ id, group: 'Export', label, hint, glyph: <Icon name={icon} />, keywords, run: () => click(selector) });
     });
     add({ id: 'grove-studio', group: 'Go to', label: 'Open Studio', hint: 'Paint moving 3D fields and export them', glyph: <Icon name="leaf" />, keywords: 'studio fields presets navigate', run: () => { window.location.href = 'index.html'; } });
-    add({ id: 'grove-gallery', group: 'Go to', label: 'Open Gallery', hint: 'Island templates and ten studio scenes', glyph: <Icon name="grid" />, keywords: 'templates worlds gallery navigate', run: () => { window.location.href = 'gallery.html'; } });
+    add({ id: 'grove-gallery', group: 'Go to', label: 'Open Gallery', hint: 'Moments, island templates and ten studio scenes', glyph: <Icon name="grid" />, keywords: 'moments templates worlds gallery navigate', run: () => { window.location.href = 'gallery.html'; } });
     nav('grove-github', 'Fieldwork on GitHub', 'https://github.com/lewodro/fieldwork', 'external', 'github.com/lewodro/fieldwork');
   }
 
@@ -267,7 +281,8 @@ function buildCommands(page, theme, reduced) {
         }
       });
     };
-    show('all', 'Show all worlds', 'Grove islands and Studio scenes together', 'grid', 'filter all worlds cards');
+    show('all', 'Show all worlds', 'Grove moments, Grove islands and Studio scenes together', 'grid', 'filter all worlds cards');
+    show('moments', 'Show Moments', 'Curated Grove scenes in golden-hour, dusk, dawn and night light', 'sparkle', 'filter moments showcase gallery golden hour night dusk dawn light');
     show('grove', 'Show Grove islands', 'Only the Grove island starting points', 'leaf', 'filter grove islands');
     show('studio', 'Show Studio scenes', 'Only the ten Studio field presets', 'sparkle', 'filter studio scenes presets');
     add({
@@ -284,7 +299,7 @@ function buildCommands(page, theme, reduced) {
       }
     });
     add({ id: 'gallery-studio', group: 'Go to', label: 'Open Studio', hint: 'Paint moving 3D fields and export them', glyph: <Icon name="leaf" />, keywords: 'studio fields presets navigate', run: () => { window.location.href = 'index.html'; } });
-    add({ id: 'gallery-grove', group: 'Go to', label: 'Open Grove', hint: 'Paint a 3D island', glyph: <Icon name="compass" />, keywords: 'island terrain editor navigate', run: () => { window.location.href = 'grove.html'; } });
+    add({ id: 'gallery-grove', group: 'Go to', label: 'Open Grove', hint: 'Paint a 3D island in any light', glyph: <Icon name="compass" />, keywords: 'island terrain editor navigate', run: () => { window.location.href = 'grove.html'; } });
     nav('gallery-github', 'Fieldwork on GitHub', 'https://github.com/lewodro/fieldwork', 'external', 'github.com/lewodro/fieldwork');
   }
 

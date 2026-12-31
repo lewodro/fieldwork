@@ -8,6 +8,7 @@ import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import sync_playwright
 
@@ -417,30 +418,95 @@ with sync_playwright() as pw:
     page.screenshot(path='/tmp/grove-desktop.png')
     assert not errors, errors
 
-    # Share links: URL parameters restore seed, weather, brush and population; share URL mirrors them.
-    page.goto(url + '?seed=7&weather=rain&bearing=120&radius=2.8&strength=20&hardness=40&slope=1&falloff=linear&people=6')
+    # Share links: URL parameters restore seed, weather, light, brush and population; share URL mirrors them.
+    page.goto(url + '?seed=7&weather=rain&bearing=120&radius=2.8&strength=20&hardness=40&slope=1&falloff=linear&people=6&light=golden')
     page.wait_for_timeout(1500)
     shared = state()
     assert shared['seed'] == 7 and shared['weather'] == 'rain' and shared['bearing'] == 120
     assert shared['people'] == 6, shared['people']
     assert shared['settings']['radius'] == 2.8 and shared['settings']['falloff'] == 'linear'
     assert abs(shared['settings']['strength'] - 0.2) < 1e-9 and shared['settings']['slopeLimit'] == 1.0
+    assert shared['daylight'] == 'golden' and shared['daylightName'] == 'Golden hour', shared
+    assert shared['light']['sunColor'] == '#ffb25c', shared['light']
+    assert abs(shared['light']['hemiIntensity'] - 1.25) < 1e-9
+    assert abs(shared['light']['exposure'] - 1.08) < 1e-9 and shared['light']['starsOpacity'] == 0
+    assert page.input_value('#daylight') == 'golden' and 'Golden hour' in page.inner_text('#status')
     share_url = page.evaluate('window.Grove.getShareUrl()')
     assert 'seed=7' in share_url and 'weather=rain' in share_url and 'people=6' in share_url
     assert 'strength=20' in share_url and 'falloff=linear' in share_url
+    assert 'light=golden' in share_url, share_url
+    # The base share link never includes camera state.
+    assert 'yaw=' not in share_url and 'walk=1' not in share_url and 'cinematic=1' not in share_url, share_url
     page.click('#share')
     page.wait_for_timeout(250)
     assert 'Share' in page.inner_text('#toast')
 
-    # Gallery: four Grove templates and ten Studio presets with working share links.
+    # View links restore the orbit camera and night lighting.
+    page.goto(url + '?seed=42&weather=fair&light=night&yaw=0.9&pitch=0.3&dist=26&tx=1.5&ty=0.5&tz=-1.25')
+    page.wait_for_function("() => window.Grove && /pines/.test(document.getElementById('status').textContent)", timeout=30000)
+    view_state = state()
+    assert view_state['daylight'] == 'night' and view_state['daylightName'] == 'Night', view_state
+    camera_view = view_state['camera']
+    assert abs(camera_view['yaw'] - 0.9) < 1e-9 and abs(camera_view['pitch'] - 0.3) < 1e-9 and abs(camera_view['dist'] - 26) < 1e-9, camera_view
+    assert page.input_value('#daylight') == 'night' and 'Night' in page.inner_text('#status')
+    assert view_state['light']['sunColor'] == '#a8c4ff' and view_state['light']['starsOpacity'] > 0.5, view_state['light']
+    assert view_state['light']['starsVisible'] is True
+    view_url = page.evaluate('window.Grove.getViewUrl()')
+    view_query = parse_qs(urlparse(view_url).query)
+    for key, want in [('light', 'night'), ('yaw', '0.9'), ('pitch', '0.3'), ('dist', '26'), ('tx', '1.5'), ('ty', '0.5'), ('tz', '-1.25')]:
+        assert view_query.get(key) == [want], (key, view_query)
+    assert 'walk' not in view_query and 'cinematic' not in view_query, view_query
+    page.click('#shareView')
+    page.wait_for_function("() => document.getElementById('toast').textContent.includes('View link')", timeout=5000)
+    assert 'View link' in page.inner_text('#toast')
+
+    # A walking view link restores pose, stroll and cinematic state; invalid light falls back to Day; T cycles light.
+    walk_view = url + '?seed=42&weather=fair&biome=cherry&people=6&light=bogus&walk=1&wx=-6&wz=-3&wyaw=5.7&wpitch=-0.05&stroll=1&cinematic=1'
+    page.goto(walk_view)
+    page.wait_for_function("() => window.Grove && window.Grove.getState().walk.active", timeout=30000)
+    page.wait_for_timeout(400)
+    wv = state()
+    assert wv['daylight'] == 'day' and page.input_value('#daylight') == 'day', wv
+    assert wv['walk']['active'] and wv['walk']['auto'] and abs(wv['walk']['fov'] - 60) < 1e-9, wv['walk']
+    assert abs(wv['walk']['x'] + 6) < 2.5 and abs(wv['walk']['z'] + 3) < 2.5, wv['walk']
+    # Auto-stroll steers toward a walkable heading, so yaw drifts slightly from the saved pose.
+    assert abs(wv['walk']['yaw'] - 5.7) < 0.25 and abs(wv['walk']['pitch'] + 0.05) < 0.001, wv['walk']
+    assert wv['cinematic'] is True and wv['biome'] == 'cherry', wv
+    assert page.evaluate("document.body.classList.contains('walking') && document.body.classList.contains('cinematic')")
+    # Read the URL and live pose in one task so the strolling walker cannot move in between.
+    walk_info = page.evaluate("() => { const url = window.Grove.getViewUrl(); return { url, walk: window.Grove.getState().walk }; }")
+    walk_query = parse_qs(urlparse(walk_info['url']).query)
+    live_walk = walk_info['walk']
+    assert walk_query.get('walk') == ['1'] and walk_query.get('stroll') == ['1'] and walk_query.get('cinematic') == ['1'], walk_query
+    assert walk_query.get('light') == ['day'] and walk_query.get('biome') == ['cherry'], walk_query
+    for key, value in [('wx', live_walk['x']), ('wz', live_walk['z']), ('wyaw', live_walk['yaw']), ('wpitch', live_walk['pitch'])]:
+        assert key in walk_query and abs(float(walk_query[key][0]) - value) < 0.01, (key, walk_query, value)
+    assert 'yaw' not in walk_query and 'dist' not in walk_query, walk_query
+    page.keyboard.press('t')
+    page.wait_for_function("() => window.Grove.getState().daylight === 'golden' && document.getElementById('daylight').value === 'golden'", timeout=5000)
+    page.wait_for_function("() => window.Grove.getState().light.sunColor === '#ffb25c'", timeout=5000)
+    assert 'Golden hour' in page.text_content('#status')  # cinematic hides the status bar visually
+    page.keyboard.press('Escape')
+    page.wait_for_function('() => !window.Grove.getState().walk.active && !window.Grove.getState().cinematic', timeout=5000)
+    assert state()['walk']['fov'] == 40
+
+    # Gallery: four Moments, four Grove templates and ten Studio presets with working share links.
     page.goto(url.replace('grove.html', 'gallery.html'))
-    page.wait_for_timeout(1000)
+    page.wait_for_selector('#studio-grid .card', timeout=20000)
+    page.wait_for_timeout(700)
+    assert page.locator('#moments-grid .card').count() == 4
     assert page.locator('#grove-grid .card').count() == 4
     assert page.locator('#studio-grid .card').count() == 10
+    moment_href = page.locator('#moments-grid .card a.btn.primary').first.get_attribute('href')
+    assert moment_href.startswith('grove.html?seed=42&weather=fair&biome=cherry&people=12&light=golden'), moment_href
+    assert 'cinematic=1' in moment_href and 'yaw=' in moment_href, moment_href
+    assert page.locator('#moments-grid .card a.btn.primary').first.inner_text() == 'Open moment'
+    assert page.evaluate("""() => [...document.querySelectorAll('#moments-grid img')].every((img) => img.complete && img.naturalWidth > 0)""")
     grove_href = page.locator('#grove-grid .card a.btn.primary').first.get_attribute('href')
     assert grove_href.startswith('grove.html?seed=42&weather=fair')
     studio_href = page.locator('#studio-grid .card a.btn.primary').first.get_attribute('href')
     assert studio_href.startswith('index.html#flora=grass')
+    assert page.inner_text('.gallery-summary').startswith('All 18 worlds')
     assert page.evaluate('document.body.scrollWidth <= innerWidth')
     assert not errors, errors
 

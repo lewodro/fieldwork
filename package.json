@@ -41,7 +41,7 @@
   "scripts": {
     "build": "node build-pages.cjs",
     "build:ui": "node ui/build.mjs",
-    "test": "node --test test/core.test.mjs test/engines.test.mjs test/grove.test.mjs test/biomes.test.mjs test/walk.test.mjs test/clip.test.mjs world/test/server.test.mjs",
+    "test": "node --test test/core.test.mjs test/engines.test.mjs test/grove.test.mjs test/biomes.test.mjs test/walk.test.mjs test/daylight.test.mjs test/clip.test.mjs world/test/server.test.mjs",
     "test:core": "node --test test/core.test.mjs",
     "test:engines": "node --test test/engines.test.mjs",
     "test:grove": "node --test test/grove.test.mjs",
@@ -50,7 +50,8 @@
     "world": "node world/server.js",
     "presets": "python3 tools/shoot-presets.py",
     "serve": "node bin/fieldwork.js serve",
-    "test:walk": "node --test test/walk.test.mjs"
+    "test:walk": "node --test test/walk.test.mjs",
+    "test:daylight": "node --test test/daylight.test.mjs"
   },
   "keywords": [
     "3d",

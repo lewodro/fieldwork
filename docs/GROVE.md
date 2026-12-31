@@ -24,18 +24,19 @@ Grove is Fieldwork's experimental Living Worlds workspace: an island editor buil
 | **People** | Click to place one islander, drag to populate an area | `9` |
 | **Biome** | Paint the selected biome preset into the terrain with blended borders | `B` |
 
-Other controls: **Space** + drag orbits from any tool; right-drag orbits; middle-drag pans; left/right/zoom/recenter buttons sit in the view controls; `[` / `]` adjust radius; `E` or the walk button toggles the first-person Walk preview (`Esc` exits; see [Walk preview](#walk-preview)); in walk, **WASD**/arrows walk, **Shift** runs, dragging looks around, **Space** toggles auto-stroll, and left/right rotate the view; `F` toggles cinematic preview (`Esc` exits); `H` toggles the inspector; `P` pauses weather and simulation; `Ctrl/⌘ Z` and `Shift+Ctrl/⌘ Z` undo and redo; mouse, stylus pressure and touch/pinch are supported. In the inspector's **Biome** section, pick one of the nine presets and press **Apply … to island** to fill the whole island, or select the Biome tool (`B`) and paint mixed regions. New land created with **Expand Land** inherits the active preset biome.
+Other controls: **Space** + drag orbits from any tool; right-drag orbits; middle-drag pans; left/right/zoom/recenter buttons sit in the view controls; `[` / `]` adjust radius; `E` or the walk button toggles the first-person Walk preview (`Esc` exits; see [Walk preview](#walk-preview)); in walk, **WASD**/arrows walk, **Shift** runs, dragging looks around, **Space** toggles auto-stroll, and left/right rotate the view; `T` cycles the light (`Day → Golden hour → Dusk → Night → Dawn`; see [Daylight](#daylight)); `F` toggles cinematic preview (`Esc` exits); `H` toggles the inspector; `P` pauses weather and simulation; `Ctrl/⌘ Z` and `Shift+Ctrl/⌘ Z` undo and redo; mouse, stylus pressure and touch/pinch are supported. In the inspector's **Biome** section, pick one of the nine presets and press **Apply … to island** to fill the whole island, or select the Biome tool (`B`) and paint mixed regions. New land created with **Expand Land** inherits the active preset biome.
 
 The contextual brush panel starts at **Radius 2.2 m**, **Strength 15%**, **Hardness 25%**, **Falloff Smooth**. Hardness controls the flat inner plateau; Falloff switches between smooth and linear; **Slope limit** in the inspector defaults to **1.2** and caps how steep edits can become without making existing terrain steeper.
 
-## Share links
+## Share links and view links
 
-The inspector's **Copy share link** button copies a URL carrying the seed, weather, wind bearing, brush settings and current islander count. Grove also reads those parameters on load, so templates and shared seeds open ready to play:
+The inspector's **Copy share link** button copies a URL carrying the seed, weather, light, wind bearing, brush settings and current islander count. Grove also reads those parameters on load, so templates and shared seeds open ready to play:
 
 | Parameter | Example | Meaning |
 | --- | --- | --- |
 | `seed` | `seed=42` | Procedural island seed, 1–99999 |
 | `weather` | `weather=rain` | `fair`, `rain`, `fog`, `storm` or `snow` |
+| `light` | `light=golden` | `dawn`, `day`, `golden`, `dusk` or `night` (default `day`; unknown values fall back to Day) |
 | `bearing` | `bearing=120` | Wind direction in degrees, 0–359 |
 | `radius` | `radius=2.8` | Brush radius in metres, 0.5–8 |
 | `strength` | `strength=20` | Brush strength percentage, 1–100 |
@@ -47,9 +48,39 @@ The inspector's **Copy share link** button copies a URL carrying the seed, weath
 | `people` | `people=8` | Start with up to 40 islanders placed deterministically |
 | `biome` | `biome=jungle` | Active/generator biome: `jungle`, `cherry`, `plains`, `savanna`, `tundra`, `swamp`, `void`, `sunstone`, `glacier` |
 
-Example: `grove.html?seed=7&weather=rain&bearing=120&radius=2.2&strength=15&hardness=25&slope=1.2&falloff=smooth&people=8`.
+Example: `grove.html?seed=7&weather=rain&light=golden&bearing=120&radius=2.2&strength=15&hardness=25&slope=1.2&falloff=smooth&people=8`.
 
-Share links reproduce the seed, weather, brush settings and starting population count. Custom sculpted terrain, masks and exact islander positions live in the saved Grove JSON export.
+**Copy view link** (also reachable from the ⌘K palette or `window.Grove.getViewUrl()`) adds the camera and presentation state on top of the same parameters, and copies the result. A base share link never contains camera state.
+
+| View parameter | Example | Meaning |
+| --- | --- | --- |
+| `yaw`, `pitch`, `dist` | `yaw=0.9&pitch=0.3&dist=26` | Orbit camera angles (radians) and distance (metres), clamped on load |
+| `tx`, `ty`, `tz` | `tx=1.5&ty=0.5&tz=-1.25` | Orbit look-at target in world metres |
+| `walk` | `walk=1` | Open directly in first-person walk mode |
+| `wx`, `wz` | `wx=-6.5&wz=-2.1` | Saved walk position; respawns on the nearest dry loaded land |
+| `wyaw`, `wpitch` | `wyaw=5.705&wpitch=-0.05` | Saved walk look direction (radians); pitch is clamped |
+| `stroll` | `stroll=1` | Resume auto-stroll after spawning in walk mode |
+| `cinematic` | `cinematic=1` | Enter cinematic preview on load (hides the interface) |
+
+Walk views send `walk=1` and the `w*` pose instead of the orbit parameters; cinematic state is appended to either. Numbers are trimmed of trailing zeros (`yaw=0.9`, `dist=26`). The gallery's four **Moments** are ordinary links built from these parameters — for example `grove.html?seed=42&weather=fair&biome=void&people=10&light=night&pitch=0.3&dist=28&yaw=0.9&cinematic=1`.
+
+Share and view links reproduce seed, weather, light, brush settings, starting population and (for view links) camera framing. Custom sculpted terrain, masks and exact islander positions live in the saved Grove JSON export; day lighting is not stored in `grove-1` JSON. `window.Grove.getState()` exposes the active `daylight`, `daylightName` and `light` (`sunIntensity`, `sunColor`, `hemiIntensity`, `exposure`, `fogDensity`, `starsOpacity`, `starsVisible`).
+
+## Daylight
+
+The **Weather** panel's **Light** select — or **T** — switches between five time-of-day presets defined in the zero-dependency [`grove/daylight.js`](../grove/daylight.js) module:
+
+| Preset | Mood | Sky | Stars & ambient |
+| --- | --- | --- | --- |
+| **Day** | Clear daylight, soft blue sky, neutral warm sun (default) | `#8ec0d4 → #cfe2df` | No stars, neutral particles |
+| **Golden hour** | Low amber sun, long shadows, peach horizon | `#456fa6 → #ffb56b` | No stars, slightly brighter particles |
+| **Dusk** | Deep violet sky, rose horizon, embers | `#2c356a → #e57e7b` | Faint stars, glowing particles boosted |
+| **Night** | Moonlit island under stars | `#050b1c → #162545` | Full stars, particles boosted to 1.45× |
+| **Dawn** | Cool blue morning, soft rose-gold horizon | `#5d7cae → #f6c3a1` | Trace stars, gentle particle boost |
+
+Each preset sets a sky gradient, cloud colour, fog base, sun direction/colour/intensity and cloud dimming, hemisphere sky/ground fill, exposure, water tint, ambient-particle boost and star strength. Grove applies the values to a sky-dome shader (horizon→zenith gradient that follows the camera focus), directional sun (and shadow map refresh), `THREE.FogExp2`, hemisphere/ambient lights, tone-mapping exposure, water colour and a deterministic 260-point star dome. Transitions cross-fade every value over `0.8 s` with a smoothstep curve; reduced-motion users switch immediately. Weather stays independent and layers on top — clouds and fog dim the sun and stars, precipitation still falls, and golden hour in the rain is valid. Biome ambient particles use the preset's `ambientBoost` (most visible at dusk/night).
+
+The module exports immutable `DAYLIGHTS` and `DAYLIGHT_IDS`, `normalizeDaylight`, `isDaylight`, `getDaylight`, `nextDaylight`, `mixHex`, `mixDaylight` and `daylightIsDark` (true when stars ≥ 0.5, used for dark-state tests). Load `?light=night`, call `window.Grove.setDaylight('golden')` or use the palette's `Light · …` commands. Glacier-Glass's `0.2` emissive storm glow and caustics still key off the storm/fog weather state; lighting itself is runtime and share-link state, never written into project JSON or geometry exports.
 
 ## How strokes work
 
@@ -136,7 +167,7 @@ Grove projects stay `format: "grove-1"` and keep the original 81 × 81 `heights`
 - `settings` — brush defaults, slope limit, initial population and active `biome` preset
 - `biomes` — optional 81 × 81 core biome crop, written only when at least one core cell differs from the default Plains biome
 
-Old `grove-1` files without those fields load unchanged and their core heights and trees are restored exactly (biome cells default to Plains). Saving a loaded old project writes the new fields with defaults. Save → Open → Save is byte-identical.
+Old `grove-1` files without those fields load unchanged and their core heights and trees are restored exactly (biome cells default to Plains). Saving a loaded old project writes the new fields with defaults. Save → Open → Save is byte-identical. Daylight is runtime and share-link state only: it is not part of the JSON format, and loading a project leaves the current light preset alone.
 
 ## Engine exports
 
@@ -179,18 +210,19 @@ GitHub Pages publishes the repository root from `main`, so a push updates the St
 ## Tests, performance and limits
 
 ```sh
-npm test                                      # 57 Node tests, including 16 Grove, 6 biome, 5 walk-preview and 8 clip-recorder tests
+npm test                                      # 62 Node tests: core 14, engines 3, Grove 16, biomes 6, walk 5, daylight 5, clip 8, World 5
 npm run test:biomes                           # biome presets, blending, scatter, ambient and metadata tests
 npm run test:walk                             # walk-preview movement, clamping, sliding and auto-stroll tests
+npm run test:daylight                         # daylight presets, normalizing, cycling, mixing and dark-state tests
 npm run build                                 # stage dist/studio
 CHROME=/path/to/chrome .venv/bin/python -u test_grove.py
 CHROME=/path/to/chrome .venv/bin/python -u test_biomes.py
 ```
 
-Grove tests cover frame-rate and pointer-sampling independence, hardness/falloff/slope limit, repeated raise → lower → smooth stability, flatten/erode, Expand Land chunk persistence, chunk/core boundaries, clear masks, undo/redo, legacy project loading, byte-stable save/reopen, vegetation after deformation, deterministic islander navigation and relocation, and R16/CSV/OBJ/GLB consistency. The biome tests cover all nine grass hex and material profiles (Fresnel iridescence, metalness/roughness, subsurface/emissive rules), species/density scatter rules, per-instance ±5% jitter, splat blending across borders, biome painting with undo/redo, generator-biome expansion, save/load and validation, ecosystem determinism per biome, ambient particle profiles and export metadata. The walk-preview tests cover dry loaded-land spawning, water/shore and shoulder margins, loaded-chunk clamping, wall sliding, and auto-stroll heading around ponds. The shared clip-recorder tests cover MIME preference, size parsing, letterbox framing and restore, manual ~30 fps frame driving, minimum-frame and empty-recording guards, unsupported browsers and timed-capture fallback. The browser smoke test covers defaults, every brush, shoreline stress, save/open/save identity, weather and slider restore, people spawn/remove/clear/undo, GLB with people, postcard PNG dimensions and editor restore, a fixed 16:9 WebM clip with live framing, restored view and paused state, inspector, command palette, cinematic mode, share links, the gallery, 390 px mobile layout and touch input. The biome browser test applies all nine presets through the inspector, checks flora, paints a blended region with the Biome brush, verifies undo, inspects GLB nodes/metadata, loads a `?biome=glacier` URL, renders every biome through Studio's `meadow()` renderer, and drives the walk preview (eye height, WASD movement, drag look, auto-stroll, cinematic composition, Esc restore, ambient swap from cherry petals to void motes). CI runs all four browser tests on Chromium.
+Grove tests cover frame-rate and pointer-sampling independence, hardness/falloff/slope limit, repeated raise → lower → smooth stability, flatten/erode, Expand Land chunk persistence, chunk/core boundaries, clear masks, undo/redo, legacy project loading, byte-stable save/reopen, vegetation after deformation, deterministic islander navigation and relocation, and R16/CSV/OBJ/GLB consistency. The biome tests cover all nine grass hex and material profiles (Fresnel iridescence, metalness/roughness, subsurface/emissive rules), species/density scatter rules, per-instance ±5% jitter, splat blending across borders, biome painting with undo/redo, generator-biome expansion, save/load and validation, ecosystem determinism per biome, ambient particle profiles and export metadata. The walk-preview tests cover dry loaded-land spawning, water/shore and shoulder margins, loaded-chunk clamping, wall sliding, and auto-stroll heading around ponds. The daylight tests cover the five preset ids, normalizing unknown values to Day, cycle order, hex/daylight mixing with exact endpoints and dark-state detection. The shared clip-recorder tests cover MIME preference, size parsing, letterbox framing and restore, manual ~30 fps frame driving, minimum-frame and empty-recording guards, unsupported browsers and timed-capture fallback. The browser smoke test covers defaults, every brush, shoreline stress, save/open/save identity, weather and slider restore, daylight presets plus `T` cycling, base share links (no camera state) and view links for orbit and walking/stroll/cinematic views, people spawn/remove/clear/undo, GLB with people, postcard PNG dimensions and editor restore, a fixed 16:9 WebM clip with live framing, restored view and paused state, inspector, command palette, cinematic mode, the 18-card gallery (four Moments, four Grove islands, ten Studio scenes), 390 px mobile layout and touch input. The biome browser test applies all nine presets through the inspector, checks flora, paints a blended region with the Biome brush, verifies undo, inspects GLB nodes/metadata, loads a `?biome=glacier` URL, renders every biome through Studio's `meadow()` renderer, and drives the walk preview (eye height, WASD movement, drag look, auto-stroll, cinematic composition, Esc restore, ambient swap from cherry petals to void motes). CI runs all four browser tests on Chromium.
 
 Measured on **Apple M1, Chrome 159, ANGLE Metal**: 60 FPS at 1280 × 800 with 32 islanders and storm weather (~44k triangles, 58 draw calls), and 60 FPS at a 390 × 760 viewport on the same machine (a layout/perf check, not a phone benchmark).
 
-Limits: Grove is a heightfield (no caves, overhangs or above-sea-level water bodies); Expand Land allocates chunk memory as you paint and chunks are not unloaded yet; islanders are capped at 220 and exported as static poses; R16 and the Godot helper cover the 20 m core tile; OBJ omits ground cover (grass, wildflowers and biome ground flora); WebM clips depend on browser `MediaRecorder` WebM support, record for up to 12 seconds and are silent. Biomes are stored as per-cell ids blended with a 5×5 splat kernel; Void-Ink's ripple follows the brush cursor, the nearest walking islander and the walk-preview camera's feet rather than every entity individually, and Glacier-Glass glow uses Grove's storm/fog low-light states (there is no separate day/night cycle). Walk preview moves over already-loaded dry, allocated land only — there is no swimming, jumping or chunk streaming — and clamps to loaded chunks while sliding along shore and wall edges. Ambient particles are runtime preview effects drawn from up to 160 tinted sprites around the camera focus, follow the dominant biome under the camera, and are never written into JSON, GLB, OBJ or Godot exports.
+Limits: Grove is a heightfield (no caves, overhangs or above-sea-level water bodies); Expand Land allocates chunk memory as you paint and chunks are not unloaded yet; islanders are capped at 220 and exported as static poses; R16 and the Godot helper cover the 20 m core tile; OBJ omits ground cover (grass, wildflowers and biome ground flora); WebM clips depend on browser `MediaRecorder` WebM support, record for up to 12 seconds and are silent. Biomes are stored as per-cell ids blended with a 5×5 splat kernel; Void-Ink's ripple follows the brush cursor, the nearest walking islander and the walk-preview camera's feet rather than every entity individually. Daylight presets (Dawn, Day, Golden hour, Dusk, Night) are runtime and link state: they cross-fade sky, sun, ambient, exposure, water and stars on top of independent weather, and are not stored in `grove-1` JSON or geometry exports. Glacier-Glass's `0.2` emissive glow and caustic strength still key off the storm/fog weather state, and heavy cloud cover still dims the sun and stars. Walk preview moves over already-loaded dry, allocated land only — there is no swimming, jumping or chunk streaming — and clamps to loaded chunks while sliding along shore and wall edges. View links restore camera, walk pose, auto-stroll and cinematic state, not terrain edits. Ambient particles are runtime preview effects drawn from up to 160 tinted sprites around the camera focus, follow the dominant biome under the camera, and are never written into JSON, GLB, OBJ or Godot exports.
 
 ![Cinematic preview](grove/cinematic.png)

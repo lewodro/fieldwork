@@ -1,6 +1,45 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 
+const MOMENTS = [
+  {
+    id: 'cherry-golden', name: 'Cherry Grove at golden hour', img: 'docs/grove/moment-cherry-golden.jpg', badge: 'Golden hour · Cherry Grove',
+    desc: 'Low amber light warms the cherry grove as pink canopies glow over the quiet pond and petals drift through the air.',
+    tags: ['Cherry Grove', 'Golden hour', 'Seed 42', 'Cinematic'],
+    query: '?seed=42&weather=fair&biome=cherry&people=12&light=golden&pitch=0.27&dist=27&yaw=0.6&cinematic=1'
+  },
+  {
+    id: 'void-night', name: 'Void-Ink after dark', img: 'docs/grove/moment-void-night.jpg', badge: 'Night · Void-Ink',
+    desc: 'A moonlit ink-black island where only the cyan grass and drifting motes glow beneath a sky full of stars.',
+    tags: ['Void-Ink', 'Night', 'Stars', 'Seed 42'],
+    query: '?seed=42&weather=fair&biome=void&people=10&light=night&pitch=0.3&dist=28&yaw=0.9&cinematic=1'
+  },
+  {
+    id: 'sunstone-dusk', name: 'Sunstone dusk', img: 'docs/grove/moment-sunstone-dusk.jpg', badge: 'Dusk · Sunstone',
+    desc: 'Copper hills catch the last embers of sunset while the sea turns deep teal below a rose-violet sky.',
+    tags: ['Sunstone', 'Dusk', 'Embers', 'Seed 42'],
+    query: '?seed=42&weather=fair&biome=sunstone&people=10&light=dusk&pitch=0.28&dist=27&yaw=0.5&cinematic=1'
+  },
+  {
+    id: 'glacier-dawn', name: 'Glacier-Glass dawn', img: 'docs/grove/moment-glacier-dawn.jpg', badge: 'Dawn · Glacier-Glass',
+    desc: 'Pale periwinkle pines wake under a rose-gold horizon as the first cool light reaches the snow.',
+    tags: ['Glacier-Glass', 'Dawn', 'First light', 'Seed 42'],
+    query: '?seed=42&weather=fair&biome=glacier&people=8&light=dawn&pitch=0.3&dist=29&yaw=0.7&cinematic=1'
+  }
+].map((moment) => ({
+  id: 'moment-' + moment.id,
+  kind: 'moment',
+  name: moment.name,
+  badge: moment.badge,
+  desc: moment.desc,
+  tags: moment.tags,
+  img: moment.img,
+  alt: moment.name + ' in Grove',
+  href: 'grove.html' + moment.query,
+  cta: 'Open moment',
+  search: [moment.name, moment.desc, moment.badge, moment.tags.join(' '), 'grove moment curated showcase time of day light'].join(' ')
+}));
+
 const GROVE = [
   {
     id: 'pine-coast', name: 'Pine coast', img: 'docs/grove/template-pine-coast.jpg', badge: 'Fair · 25 pines',
@@ -68,6 +107,7 @@ function buildStudioItems() {
 
 const FILTERS = [
   { id: 'all', label: 'All worlds' },
+  { id: 'moments', label: 'Moments' },
   { id: 'grove', label: 'Grove islands' },
   { id: 'studio', label: 'Studio scenes' }
 ];
@@ -163,7 +203,7 @@ function WorldCard({ item, index, reduced, onToast }) {
 
 export default function GalleryApp() {
   const reduced = useReducedMotion();
-  const items = useMemo(() => [...GROVE, ...buildStudioItems()], []);
+  const items = useMemo(() => [...MOMENTS, ...GROVE, ...buildStudioItems()], []);
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const searchRef = useRef(null);
@@ -183,7 +223,7 @@ export default function GalleryApp() {
   useEffect(() => {
     const onFilter = (event) => {
       const detail = (event && event.detail) || {};
-      if (detail.filter === 'all' || detail.filter === 'grove' || detail.filter === 'studio') setFilter(detail.filter);
+      if (detail.filter === 'all' || detail.filter === 'moments' || detail.filter === 'grove' || detail.filter === 'studio') setFilter(detail.filter);
       if (typeof detail.query === 'string') setQuery(detail.query);
       if (detail.focusSearch) {
         requestAnimationFrame(() => {
@@ -206,11 +246,13 @@ export default function GalleryApp() {
 
   const counts = useMemo(() => ({
     all: searchMatched.length,
+    moments: searchMatched.filter((item) => item.kind === 'moment').length,
     grove: searchMatched.filter((item) => item.kind === 'grove').length,
     studio: searchMatched.filter((item) => item.kind === 'studio').length
   }), [searchMatched]);
 
-  const visible = searchMatched.filter((item) => filter === 'all' || item.kind === filter);
+  const visible = searchMatched.filter((item) => filter === 'all' || item.kind === (filter === 'moments' ? 'moment' : filter));
+  const momentItems = visible.filter((item) => item.kind === 'moment');
   const groveItems = visible.filter((item) => item.kind === 'grove');
   const studioItems = visible.filter((item) => item.kind === 'studio');
   const activeLabel = FILTERS.find((option) => option.id === filter).label.toLowerCase();
@@ -266,7 +308,7 @@ export default function GalleryApp() {
                 setQuery('');
               }
             }}
-            placeholder="Search worlds, flora, weather…"
+            placeholder="Search worlds, flora, weather, light…"
             autoComplete="off"
             spellCheck="false"
           />
@@ -302,17 +344,34 @@ export default function GalleryApp() {
         >
           <span className="empty-glyph" aria-hidden="true">✦</span>
           <h3>No worlds match that search.</h3>
-          <p>Try a preset name like “Lavender dusk”, a flora like “fern”, or weather like “rain”.</p>
+          <p>Try a preset name like “Lavender dusk”, a flora like “fern”, a weather like “rain”, or a moment like “golden hour”.</p>
           <button type="button" className="btn primary" onClick={clearFilters}>Show all worlds</button>
         </motion.div>
       ) : (
         <LayoutGroup id="gallery-worlds">
+          {momentItems.length > 0 && (
+            <section className="group" id="moments" aria-labelledby="moments-heading">
+              <div className="section-head">
+                <div>
+                  <h2 id="moments-heading">Moments</h2>
+                  <p>Four curated Grove scenes in changing light — golden hour, dusk, dawn and a starry night. Each link restores the exact camera, lighting and weather; press Esc to leave the preview.</p>
+                </div>
+                <a href="https://github.com/lewodro/fieldwork/blob/main/docs/GROVE.md" rel="noopener">Grove guide ↗</a>
+              </div>
+              <motion.div className="grid" id="moments-grid" layout={!reduced}>
+                {momentItems.map((item, index) => (
+                  <WorldCard key={item.id} item={item} index={index} reduced={reduced} onToast={showToast} />
+                ))}
+              </motion.div>
+            </section>
+          )}
+
           {groveItems.length > 0 && (
             <section className="group" id="grove" aria-labelledby="grove-heading">
               <div className="section-head">
                 <div>
                   <h2 id="grove-heading">Grove islands</h2>
-                  <p>Sculpted starting points with weather, wind, brush settings and islanders stored in the link. Open one and start shaping.</p>
+                  <p>Sculpted starting points with weather, light, wind, brush settings and islanders stored in the link. Open one and start shaping.</p>
                 </div>
                 <a href="https://github.com/lewodro/fieldwork/blob/main/docs/GROVE.md" rel="noopener">Grove guide ↗</a>
               </div>

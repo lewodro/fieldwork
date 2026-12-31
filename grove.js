@@ -15,6 +15,9 @@ import {
   loadedGroundAt, walkStep, findWalkSpawn, strollHeading
 } from './grove/walk.js';
 import {
+  getDaylight, normalizeDaylight, nextDaylight, mixHex, mixDaylight
+} from './grove/daylight.js';
+import {
   exportR16, exportPinesCSV, exportOBJ, encodeGLB, mergePrimitives, buildMetadata
 } from './grove/export.js';
 
@@ -41,10 +44,45 @@ renderer.toneMappingExposure = 1.02;
 renderer.outputColorSpace = T.SRGBColorSpace;
 
 const scene = new T.Scene();
-const sky = new T.Color(0xc9e0df);
-const grey = new T.Color(0x71828d);
-scene.background = sky.clone();
-scene.fog = new T.FogExp2(sky.clone(), 0.015);
+// Sky dome: a horizon-to-zenith gradient painted from daylight + cloud cover.
+const skyUniforms = {
+  topColor: { value: new T.Color(0xc9e0df) },
+  horizonColor: { value: new T.Color(0xc9e0df) }
+};
+const skyDome = new T.Mesh(
+  new T.SphereGeometry(240, 24, 16),
+  new T.ShaderMaterial({
+    side: T.BackSide, depthWrite: false, fog: false, toneMapped: false,
+    uniforms: skyUniforms,
+    vertexShader: `
+      varying float vHeight;
+      void main() {
+        vHeight = normalize(position).y;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform vec3 topColor;
+      uniform vec3 horizonColor;
+      varying float vHeight;
+      void main() {
+        float h = clamp(vHeight, 0.0, 1.0);
+        gl_FragColor = vec4(mix(horizonColor, topColor, pow(h, 0.55)), 1.0);
+        #include <colorspace_fragment>
+      }`
+  })
+);
+skyDome.frustumCulled = false;
+skyDome.renderOrder = -10;
+scene.add(skyDome);
+let skyKey = '';
+function paintSky(top, horizon) {
+  const key = top + '|' + horizon;
+  if (key === skyKey) return;
+  skyKey = key;
+  skyUniforms.topColor.value.set(top);
+  skyUniforms.horizonColor.value.set(horizon);
+}
+scene.fog = new T.FogExp2(0xc9e0df, 0.015);
 
 const camera = new T.PerspectiveCamera(40, 1, 0.1, 320);
 const sun = new T.DirectionalLight(0xffedca, 2.3);
@@ -55,7 +93,30 @@ Object.assign(sun.shadow.camera, { left: -shadowSpan, right: shadowSpan, top: sh
 sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
 sun.shadow.normalBias = 0.035;
-scene.add(sun, sun.target, new T.HemisphereLight(0xfffbea, 0x878477, 1.65));
+const hemi = new T.HemisphereLight(0xfffbea, 0x878477, 1.65);
+scene.add(sun, sun.target, hemi);
+
+// Deterministic night stars: a fixed dome around the camera focus, faded in by daylight.
+const STAR_COUNT = 260;
+const starPositions = new Float32Array(STAR_COUNT * 3);
+for (let i = 0; i < STAR_COUNT; i++) {
+  const az = hashCell(i, 31, 9, 811) * Math.PI * 2;
+  const el = 0.08 + hashCell(i, 32, 9, 812) * 1.28;
+  const r = 150 + hashCell(i, 33, 9, 813) * 25;
+  starPositions[i * 3] = Math.cos(az) * Math.cos(el) * r;
+  starPositions[i * 3 + 1] = Math.sin(el) * r;
+  starPositions[i * 3 + 2] = Math.sin(az) * Math.cos(el) * r;
+}
+const starGeometry = new T.BufferGeometry();
+starGeometry.setAttribute('position', new T.BufferAttribute(starPositions, 3));
+const starMaterial = new T.PointsMaterial({
+  color: 0xdfe9ff, size: 1.8, sizeAttenuation: false, transparent: true, opacity: 0,
+  depthWrite: false, fog: false
+});
+const stars = new T.Points(starGeometry, starMaterial);
+stars.frustumCulled = false;
+stars.visible = false;
+scene.add(stars);
 
 const cameraState = {
   yaw: 0.56, pitch: 0.62, dist: 31,
@@ -87,13 +148,16 @@ const walk = {
   active: false, x: 0, z: 0, y: WALK_EYE, yaw: 0, pitch: -0.02,
   keys: new Set(), auto: false, moving: false, bob: 0
 };
-function spawnWalk() {
+function spawnWalk(pose) {
+  const hasPose = pose && Number.isFinite(pose.x) && Number.isFinite(pose.z);
   const prefLoaded = loadedGroundAt(world, cameraState.target.x, cameraState.target.z) !== null;
-  const spawn = findWalkSpawn(world, prefLoaded ? cameraState.target.x : 0, prefLoaded ? cameraState.target.z : 0);
+  const px = hasPose ? pose.x : (prefLoaded ? cameraState.target.x : 0);
+  const pz = hasPose ? pose.z : (prefLoaded ? cameraState.target.z : 0);
+  const spawn = findWalkSpawn(world, px, pz);
   if (!spawn) return false;
   walk.x = spawn.x; walk.z = spawn.z; walk.y = spawn.height + WALK_EYE;
-  walk.yaw = cameraState.yaw + Math.PI; // keep looking where the orbit camera looked
-  walk.pitch = -0.02;
+  walk.yaw = pose && Number.isFinite(pose.yaw) ? pose.yaw : cameraState.yaw + Math.PI; // keep looking where the orbit camera looked
+  walk.pitch = pose && Number.isFinite(pose.pitch) ? clamp(pose.pitch, -1.15, 1.15) : -0.02;
   walk.bob = 0;
   return true;
 }
@@ -130,19 +194,19 @@ function updateWalk(dt, now) {
   );
   camera.updateMatrixWorld();
 }
-function setWalk(on) {
-  if (on === walk.active) return;
+function setWalk(on, options = {}) {
+  if (on === walk.active) return walk.active;
   if (activeStroke) finishStroke();
   if (on) {
     walk.keys.clear();
-    if (!spawnWalk()) { toast('No dry land to walk on'); return; }
+    if (!spawnWalk(options.pose)) { toast('No dry land to walk on'); return false; }
     walk.active = true;
-    walk.auto = false;
+    walk.auto = Boolean(options.auto);
     walk.moving = false;
     camera.fov = WALK_FOV;
     camera.updateProjectionMatrix();
     updateWalk(0, performance.now() / 1000);
-    toast('Walk mode · WASD move, drag to look, Space strolls, Esc exits');
+    if (!options.silent) toast(walk.auto ? 'Strolling · drag to look around, Space to stop' : 'Walk mode · WASD move, drag to look, Space strolls, Esc exits');
   } else {
     walk.active = false; walk.auto = false; walk.moving = false;
     walk.keys.clear();
@@ -153,6 +217,7 @@ function setWalk(on) {
   }
   previewGroup.visible = false;
   syncWalkUI();
+  return walk.active;
 }
 function setWalkAuto(on) {
   if (!walk.active) return;
@@ -238,6 +303,36 @@ let weatherPreset = WEATHER_VALUES.includes(weatherQuery) ? weatherQuery : 'fair
 let bearing = 249;
 const bearingQuery = queryNumber('bearing');
 if (bearingQuery !== null) bearing = clamp(Math.round(bearingQuery), 0, 359);
+const lightQuery = QUERY.get('light');
+let daylightId = normalizeDaylight(lightQuery);
+let daylightTarget = getDaylight(daylightId);
+let daylightFrom = daylightTarget;
+let daylightShown = daylightTarget;
+let daylightMix = 1;
+const flagQuery = key => QUERY.get(key) === '1' || QUERY.get(key) === 'true';
+const walkQuery = QUERY.get('walk');
+const walkRequested = walkQuery === '1' || walkQuery === 'true';
+const strollRequested = flagQuery('stroll');
+const cinematicRequested = flagQuery('cinematic');
+const walkPoseQuery = (() => {
+  const pose = {};
+  const x = queryNumber('wx'), z = queryNumber('wz'), yaw = queryNumber('wyaw'), pitch = queryNumber('wpitch');
+  if (x !== null && z !== null) { pose.x = x; pose.z = z; }
+  if (yaw !== null) pose.yaw = yaw;
+  if (pitch !== null) pose.pitch = pitch;
+  return Object.keys(pose).length ? pose : null;
+})();
+// Optional orbit view link: yaw, pitch, dist and target tx/ty/tz.
+{
+  const yaw = queryNumber('yaw'), pitch = queryNumber('pitch'), dist = queryNumber('dist');
+  const tx = queryNumber('tx'), ty = queryNumber('ty'), tz = queryNumber('tz');
+  if (yaw !== null) cameraState.desired.yaw = yaw;
+  if (pitch !== null) cameraState.desired.pitch = clamp(pitch, 0.16, 1.46);
+  if (dist !== null) cameraState.desired.dist = clamp(dist, 10, 75);
+  if (tx !== null) cameraState.desired.tx = clamp(tx, -60, 60);
+  if (ty !== null) cameraState.desired.ty = clamp(ty, -5, 30);
+  if (tz !== null) cameraState.desired.tz = clamp(tz, -60, 60);
+}
 const peopleQuery = queryNumber('people');
 const initialPeople = peopleQuery !== null
   ? clamp(Math.round(peopleQuery), 0, 40)
@@ -1105,13 +1200,28 @@ const particles = new T.Points(drops, new T.PointsMaterial({ color: 0xffffff, tr
 particles.frustumCulled = false;
 scene.add(particles);
 
+const waterBase = new T.Color(0x3e97a6);
+let starOpacityShown = 0;
+let lastHeavySun = -1;
+const _skyTop = new T.Color(), _skyHorizon = new T.Color(), _cloudColor = new T.Color();
 function syncWeatherVisuals(s) {
   breeze.value.set(s.windX, s.windZ, s.time * 3);
   rainUniform.value.set(s.rain, s.time);
-  scene.background.copy(sky).lerp(grey, s.clouds * 0.83);
-  scene.fog.color.copy(scene.background);
-  scene.fog.density = 0.011 + s.fog * 0.032;
-  sun.intensity = 2.85 - 2 * s.clouds;
+  const d = daylightShown;
+  const cloud = s.clouds * 0.83;
+  _cloudColor.set(d.cloud);
+  _skyTop.set(d.skyTop).lerp(_cloudColor, cloud * 0.9);
+  _skyHorizon.set(d.skyHorizon).lerp(_cloudColor, cloud);
+  paintSky('#' + _skyTop.getHexString(), '#' + _skyHorizon.getHexString());
+  scene.fog.color.copy(_skyHorizon);
+  scene.fog.density = d.fogBase + s.fog * 0.032;
+  sun.color.set(d.sunColor);
+  sun.intensity = Math.max(0.12, d.sunIntensity - d.sunCloudDim * s.clouds);
+  hemi.color.set(d.hemiSky);
+  hemi.groundColor.set(d.hemiGround);
+  hemi.intensity = d.hemiIntensity;
+  renderer.toneMappingExposure = d.exposure;
+  waterMaterial.color.copy(waterBase).multiplyScalar(d.waterScale);
   waterMaterial.roughness = 0.26 + 0.42 * s.rain;
   terrainMaterial.color.setScalar(1 - 0.2 * s.wetness);
   for (const mat of swayMaterials) mat.color.setScalar(1 - 0.08 * s.wetness);
@@ -1120,6 +1230,9 @@ function syncWeatherVisuals(s) {
   const count = Math.floor(2200 * Math.max(s.rain, s.snow));
   drops.setDrawRange(0, count);
   particles.visible = count > 0;
+  starOpacityShown = clamp(d.stars * (1 - s.clouds * 0.7), 0, 1);
+  stars.material.opacity = starOpacityShown;
+  stars.visible = starOpacityShown > 0.015;
 }
 syncWeatherVisuals(weather.state);
 
@@ -1195,7 +1308,7 @@ function ambientTexture(kind) {
 const ambient = {
   biomeId: '', kind: '', count: 0, fade: 1, checkIn: 0, anchorY: 0,
   rise: 0, speed: 0.3, sway: 0.5, wind: 1, swirl: 0.4, blink: 0,
-  opacity: 0.85, size: 0.09, ceiling: 8, colors: [], baseColors: new Float32Array(AMBIENT_MAX * 3)
+  opacity: 0.85, size: 0.09, ceiling: 8, luminous: false, colors: [], baseColors: new Float32Array(AMBIENT_MAX * 3)
 };
 
 function rebuildAmbient(biomeId, focusX, focusZ, instant = false) {
@@ -1206,6 +1319,7 @@ function rebuildAmbient(biomeId, focusX, focusZ, instant = false) {
   ambient.rise = cfg.rise; ambient.speed = cfg.speed; ambient.sway = cfg.sway;
   ambient.wind = cfg.wind; ambient.swirl = cfg.swirl; ambient.blink = cfg.blink;
   ambient.opacity = cfg.opacity; ambient.size = cfg.size; ambient.ceiling = cfg.ceiling;
+  ambient.luminous = Boolean(cfg.additive) || cfg.kind === 'firefly';
   ambient.colors = cfg.colors.map(hex => new T.Color(hex));
   ambient.fade = instant ? 1 : 0;
   ambient.anchorY = Math.max(WATER_LEVEL, world.heightAt(focusX, focusZ));
@@ -1243,7 +1357,11 @@ function updateAmbient(dt, now, focusX, focusZ) {
   ambient.anchorY += (groundY - ambient.anchorY) * (1 - Math.exp(-Math.max(0.001, dt) * 4));
   ambientPoints.position.set(focusX, ambient.anchorY, focusZ);
   ambient.fade = Math.min(1, ambient.fade + dt * 3);
-  ambientMaterial.opacity = ambient.opacity * ambient.fade;
+  // Luminous particles (motes, embers, sparkles, fireflies) swell at dusk and night.
+  const boost = daylightShown.ambientBoost ?? 1;
+  const glow = ambient.luminous ? 1 + (boost - 1) * 1.5 : 1;
+  ambientMaterial.opacity = Math.min(1, ambient.opacity * ambient.fade * (ambient.luminous ? Math.min(1, 0.86 + 0.1 * boost) : 1));
+  ambientMaterial.size = ambient.size * (ambient.luminous ? 0.94 + 0.24 * (boost - 1) : 1);
   if (dt <= 0) return;
   const s = weather.state;
   const span = AMBIENT_SPAN, top = ambient.ceiling, wrapY = top + 0.4;
@@ -1266,9 +1384,10 @@ function updateAmbient(dt, now, focusX, focusZ) {
     const blink = ambient.blink
       ? 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(now * ambient.blink + seed.phase * 2.3))
       : 1;
-    ambientColors[i * 3] = ambient.baseColors[i * 3] * blink;
-    ambientColors[i * 3 + 1] = ambient.baseColors[i * 3 + 1] * blink;
-    ambientColors[i * 3 + 2] = ambient.baseColors[i * 3 + 2] * blink;
+    const g = blink * glow;
+    ambientColors[i * 3] = Math.min(1, ambient.baseColors[i * 3] * g);
+    ambientColors[i * 3 + 1] = Math.min(1, ambient.baseColors[i * 3 + 1] * g);
+    ambientColors[i * 3 + 2] = Math.min(1, ambient.baseColors[i * 3 + 2] * g);
   }
   ambientGeometry.attributes.position.needsUpdate = true;
   ambientGeometry.attributes.color.needsUpdate = true;
@@ -1290,7 +1409,7 @@ function updateStatus() {
   const c = ecosystem.counts;
   const plants = (c.ground ?? c.grass) + c.flowers + c.bushes + c.rocks;
   const el = $('status');
-  el.textContent = `${c.pines} pines · ${c.trees} trees · ${plants} plants · ${sim.count()} islanders · Seed ${world.seed} · ${weatherPreset} · ${getBiome(activeBiome).name}`;
+  el.textContent = `${c.pines} pines · ${c.trees} trees · ${plants} plants · ${sim.count()} islanders · Seed ${world.seed} · ${weatherPreset} · ${getDaylight(daylightId).name} · ${getBiome(activeBiome).name}`;
 }
 
 function updateHistoryButtons() {
@@ -1320,6 +1439,36 @@ function syncWeatherUI() {
   $('bearing').value = bearing;
   $('bearingText').value = bearing + '°';
   if (window.FieldworkTheme) window.FieldworkTheme.syncRanges();
+}
+
+function syncDaylightUI() {
+  const select = $('daylight');
+  if (select) select.value = daylightId;
+}
+
+// Change the time-of-day lighting. Links can pass ?light=; the "T" key cycles presets.
+function setDaylight(id, options = {}) {
+  const nextId = normalizeDaylight(id);
+  const immediate = Boolean(options.immediate) || reducedMotion;
+  if (immediate) {
+    daylightId = nextId;
+    daylightTarget = getDaylight(nextId);
+    daylightFrom = daylightTarget;
+    daylightShown = daylightTarget;
+    daylightMix = 1;
+  } else if (nextId === daylightId) {
+    syncDaylightUI();
+    return false;
+  } else {
+    daylightFrom = daylightShown;
+    daylightTarget = getDaylight(nextId);
+    daylightId = nextId;
+    daylightMix = 0;
+  }
+  syncDaylightUI();
+  updateStatus();
+  renderer.shadowMap.needsUpdate = true;
+  return true;
 }
 
 function syncSeedUI() {
@@ -1356,7 +1505,7 @@ function setActiveBiome(value, options = {}) {
   syncBiomeUI();
 }
 
-function buildShareUrl() {
+function buildShareUrl(options = {}) {
   const params = new URLSearchParams();
   const s = world.settings;
   params.set('seed', String(world.seed));
@@ -1371,7 +1520,38 @@ function buildShareUrl() {
   if (s.initialPopulation) params.set('initial', '1');
   const people = Math.min(40, sim.count());
   if (people > 0) params.set('people', String(people));
+  params.set('light', daylightId);
+  if (options.view) {
+    // View links recreate the exact camera: first-person walk pose or orbit framing.
+    const fmt = (value, digits) => {
+      const s = value.toFixed(digits).replace(/\.?0+$/, '');
+      return s === '-0' ? '0' : s;
+    };
+    if (walk.active) {
+      params.set('walk', '1');
+      params.set('wx', fmt(walk.x, 2));
+      params.set('wz', fmt(walk.z, 2));
+      params.set('wyaw', fmt(walk.yaw, 3));
+      params.set('wpitch', fmt(walk.pitch, 3));
+      if (walk.auto) params.set('stroll', '1');
+    } else {
+      const d = cameraState.desired;
+      params.set('yaw', fmt(d.yaw, 3));
+      params.set('pitch', fmt(d.pitch, 3));
+      params.set('dist', fmt(d.dist, 1));
+      params.set('tx', fmt(d.tx, 2));
+      params.set('ty', fmt(d.ty, 2));
+      params.set('tz', fmt(d.tz, 2));
+    }
+    if (cinematic) params.set('cinematic', '1');
+  }
   return location.origin + location.pathname + '?' + params.toString();
+}
+
+function getViewUrl() {
+  if (activeStroke) finishStroke();
+  sim.saveToWorld();
+  return buildShareUrl({ view: true });
 }
 
 async function copyText(text) {
@@ -1867,6 +2047,12 @@ $('sky').addEventListener('change', e => {
   updateStatus();
   toast('Forecast · ' + e.target.selectedOptions[0].textContent);
 });
+if ($('daylight')) {
+  $('daylight').addEventListener('change', e => {
+    setDaylight(e.target.value);
+    toast('Light · ' + getDaylight(daylightId).name);
+  });
+}
 $('bearing').addEventListener('input', e => {
   bearing = clamp(Math.round(Number(e.target.value)), 0, 359);
   weather.setDirection(bearing);
@@ -1893,6 +2079,16 @@ $('share').addEventListener('click', async () => {
     try { history.replaceState(null, '', url); } catch {}
   }
 });
+if ($('shareView')) {
+  $('shareView').addEventListener('click', async () => {
+    const url = getViewUrl();
+    const copied = await copyText(url);
+    toast(copied ? 'View link copied' : 'View link ready in the address bar');
+    if (!copied) {
+      try { history.replaceState(null, '', url); } catch {}
+    }
+  });
+}
 function syncPauseUI() {
   $('pause').textContent = paused ? 'Play' : 'Pause';
   $('pause').setAttribute('aria-label', paused ? 'Play preview' : 'Pause preview');
@@ -2296,6 +2492,12 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (e.key === 'e' || e.key === 'E') { e.preventDefault(); setWalk(!walk.active); return; }
+  if (e.key === 't' || e.key === 'T') {
+    e.preventDefault();
+    setDaylight(nextDaylight(daylightId));
+    toast('Light · ' + getDaylight(daylightId).name);
+    return;
+  }
   if (e.key === 'f' || e.key === 'F') { e.preventDefault(); setCinematic(!cinematic); return; }
   if (e.key === 'h' || e.key === 'H') { e.preventDefault(); setInspector($('inspector').classList.contains('is-collapsed')); return; }
   if (e.key === 'p' || e.key === 'P') { $('pause').click(); return; }
@@ -2320,6 +2522,7 @@ window.addEventListener('blur', () => { spaceHeld = false; walk.keys.clear(); })
 
 syncSeedUI();
 syncWeatherUI();
+syncDaylightUI();
 syncSettingsUI();
 syncBiomeUI();
 syncPauseUI();
@@ -2336,6 +2539,9 @@ if (initialPeople > 0 && sim.count() === 0) {
 updateHistoryButtons();
 updateStatus();
 applyCameraImmediate();
+// View links reopen directly in a walking stroll and/or clean cinematic framing.
+if (walkRequested) setWalk(true, { pose: walkPoseQuery, auto: strollRequested, silent: true });
+if (cinematicRequested) setCinematic(true);
 renderer.shadowMap.needsUpdate = true;
 
 // Debug/test hook (read-only project access and state inspection).
@@ -2350,6 +2556,12 @@ window.Grove = {
   getState() {
     return {
       seed: world.seed, tool, weather: weatherPreset, bearing, paused, cinematic, peopleMode,
+      daylight: daylightId, daylightName: getDaylight(daylightId).name,
+      light: {
+        sunIntensity: sun.intensity, sunColor: '#' + sun.color.getHexString(),
+        hemiIntensity: hemi.intensity, exposure: renderer.toneMappingExposure,
+        fogDensity: scene.fog.density, starsOpacity: starOpacityShown, starsVisible: stars.visible
+      },
       biome: activeBiome, biomeName: getBiome(activeBiome).name, biomes: world.biomeSummary(),
       preview: previewGroup.visible,
       settings: { ...world.settings }, counts: { ...ecosystem.counts }, flora: { ...ecosystem.flora },
@@ -2365,8 +2577,10 @@ window.Grove = {
   },
   getProject() { sim.saveToWorld(); return world.toProject({ weather: weatherPreset, bearing }); },
   getShareUrl: buildShareUrl,
+  getViewUrl,
   selectTool: setTool,
   setWalk: setWalk,
+  setDaylight,
   undo, redo
 };
 
@@ -2386,6 +2600,13 @@ function frame(nowMs) {
   if (!paused) {
     weather.update(realDt);
     sim.step(realDt, {});
+  }
+  // Daylight changes cross-fade over 0.8 s; weather stays separate underneath.
+  if (daylightMix < 1) {
+    daylightMix = Math.min(1, daylightMix + realDt / 0.8);
+    const k = daylightMix * daylightMix * (3 - 2 * daylightMix);
+    daylightShown = daylightMix >= 1 ? daylightTarget : mixDaylight(daylightFrom, daylightTarget, k);
+    renderer.shadowMap.needsUpdate = true;
   }
   const s = weather.state;
   syncWeatherVisuals(s);
@@ -2438,11 +2659,19 @@ function frame(nowMs) {
     }
   }
 
-  sun.position.set(focusX - 14, 22, focusZ + 9);
+  const d = daylightShown;
+  sun.position.set(focusX + d.sunX, d.sunY, focusZ + d.sunZ);
   sun.target.position.set(focusX, 0, focusZ);
   sun.target.updateMatrixWorld();
+  stars.position.set(focusX, 0, focusZ);
+  skyDome.position.set(focusX, 0, focusZ);
   if (sim.count() && !paused && frameStamp % (mobile ? 4 : 3) === 0) renderer.shadowMap.needsUpdate = true;
   if (walk.active && frameStamp % (mobile ? 4 : 2) === 0) renderer.shadowMap.needsUpdate = true;
+  // Sun angle changed: refresh the shadow map while the daylight cross-fade runs.
+  if (daylightMix < 1 || lastHeavySun !== d.sunY) {
+    lastHeavySun = d.sunY;
+    renderer.shadowMap.needsUpdate = true;
+  }
 
   renderer.render(scene, camera);
   clipRecorder.drive(nowMs);

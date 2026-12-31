@@ -303,35 +303,48 @@ with sync_playwright() as pw:
     page.goto(BASE + '/gallery.html')
     page.wait_for_selector('#studio-grid .card', timeout=20000)
     page.wait_for_timeout(700)
+    assert page.locator('#moments-grid .card').count() == 4
     assert page.locator('#grove-grid .card').count() == 4
     assert page.locator('#studio-grid .card').count() == 10
+    assert page.locator('#moments-grid .card a.btn.primary').first.get_attribute('href').startswith(
+        'grove.html?seed=42&weather=fair&biome=cherry&people=12&light=golden')
     assert page.locator('#grove-grid .card a.btn.primary').first.get_attribute('href').startswith(
         'grove.html?seed=42&weather=fair')
     assert page.locator('#studio-grid .card a.btn.primary').first.get_attribute('href').startswith(
         'index.html#flora=grass')
+    assert page.inner_text('.gallery-summary').startswith('All 18 worlds')
+    assert page.evaluate("""() => [...document.querySelectorAll('#moments-grid img')].every((img) => img.complete && img.naturalWidth > 0)""")
     assert_toggle_top_right(page, 'gallery', 'gallery desktop')
     assert_no_overflow(page, 'gallery desktop')
 
     # Filters, counts, search and the empty state.
     page.click('.filter-chip[data-filter="grove"]')
-    page.wait_for_function("() => !document.getElementById('studio-grid')", timeout=15000)
+    page.wait_for_function("() => !document.getElementById('studio-grid') && !document.getElementById('moments-grid')", timeout=15000)
     assert page.locator('#grove-grid .card').count() == 4
-    assert page.inner_text('.gallery-summary').startswith('Showing 4 of 14 worlds')
+    assert page.inner_text('.gallery-summary').startswith('Showing 4 of 18 worlds')
+    page.click('.filter-chip[data-filter="moments"]')
+    page.wait_for_function("() => !document.getElementById('grove-grid') && document.querySelectorAll('#moments-grid .card').length === 4", timeout=15000)
+    assert page.inner_text('.gallery-summary').startswith('Showing 4 of 18 worlds in moments')
     page.click('.filter-chip[data-filter="all"]')
     page.wait_for_selector('#studio-grid .card', timeout=15000)
     page.fill('.gallery-search input', 'lavender')
     page.wait_for_function("() => document.querySelectorAll('.card').length === 1", timeout=15000)
     assert page.locator('.card h3').inner_text() == 'Lavender dusk'
-    assert 'Showing 1 of 14 worlds' in page.inner_text('.gallery-summary')
+    assert 'Showing 1 of 18 worlds' in page.inner_text('.gallery-summary')
     page.fill('.gallery-search input', 'fern')
     page.wait_for_function(
         "() => document.querySelectorAll('.card').length === 1 && document.querySelector('.card h3').textContent === 'Fern hollow'",
         timeout=15000
     )
+    page.fill('.gallery-search input', 'void-ink')
+    page.wait_for_function(
+        "() => document.querySelectorAll('.card').length === 1 && document.querySelector('.card h3').textContent === 'Void-Ink after dark'",
+        timeout=15000
+    )
     page.fill('.gallery-search input', 'zzzzzz')
     page.wait_for_selector('.gallery-empty', state='visible', timeout=15000)
     page.click('.gallery-empty .btn.primary')
-    page.wait_for_function("() => document.querySelectorAll('.card').length === 14", timeout=15000)
+    page.wait_for_function("() => document.querySelectorAll('.card').length === 18", timeout=15000)
     assert page.input_value('.gallery-search input') == ''
     assert page.locator('.filter-chip[data-filter="all"]').get_attribute('aria-pressed') == 'true'
 
@@ -348,11 +361,27 @@ with sync_playwright() as pw:
 
     # Palette on Gallery: filter commands, focus search, theme command.
     open_palette_with_keyboard(page)
+    palette_search(page, 'Show Moments', 'Show Moments')
+    labels = palette_labels(page)
+    assert 'Show Moments' in labels, labels
+    page.locator('.fw-cmd-item', has_text='Show Moments').first.click()
+    page.wait_for_function(
+        "() => !document.getElementById('grove-grid') && !document.getElementById('studio-grid') && document.querySelectorAll('#moments-grid .card').length === 4",
+        timeout=15000
+    )
+    page.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=15000)
+    page.fill('.gallery-search input', 'void-ink')
+    page.wait_for_function("() => document.querySelectorAll('.card').length === 1", timeout=15000)
+    page.click('.summary-reset')
+    page.wait_for_function("() => document.querySelectorAll('.card').length === 18", timeout=15000)
+    assert page.locator('.filter-chip[data-filter="all"]').get_attribute('aria-pressed') == 'true'
+
+    open_palette_with_keyboard(page)
     palette_search(page, 'Show Grove islands', 'Show Grove islands')
     labels = palette_labels(page)
     assert 'Show Grove islands' in labels, labels
     page.locator('.fw-cmd-item', has_text='Show Grove islands').first.click()
-    page.wait_for_function("() => !document.getElementById('studio-grid')", timeout=15000)
+    page.wait_for_function("() => !document.getElementById('studio-grid') && !document.getElementById('moments-grid')", timeout=15000)
     assert page.locator('#grove-grid .card').count() == 4
     page.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=15000)
 
@@ -373,7 +402,7 @@ with sync_playwright() as pw:
     assert theme_state(page)['stored'] == 'dark'
     card_dark = card_background(page)
     page.click('.summary-reset')
-    page.wait_for_function("() => document.querySelectorAll('.card').length === 14", timeout=15000)
+    page.wait_for_function("() => document.querySelectorAll('.card').length === 18", timeout=15000)
     toggle_theme(page, 'light', 'gallery palette restore')
     assert card_background(page) != card_dark
     assert_no_overflow(page, 'gallery desktop light')
@@ -429,6 +458,18 @@ with sync_playwright() as pw:
     page.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=15000)
     page.wait_for_function("() => document.getElementById('sky').value === 'rain'", timeout=15000)
     assert page.input_value('#sky') == 'rain'
+
+    open_palette_with_keyboard(page)
+    palette_search(page, 'Light · Night', 'Light · Night')
+    page.locator('.fw-cmd-item', has_text='Light · Night').first.click()
+    page.wait_for_function("() => !document.querySelector('.fw-cmd')", timeout=15000)
+    page.wait_for_function("() => document.getElementById('daylight').value === 'night' && window.Grove.getState().daylight === 'night'", timeout=15000)
+    assert page.input_value('#daylight') == 'night'
+
+    open_palette_with_keyboard(page)
+    palette_search(page, 'Copy view link', 'Copy view link')
+    assert 'Copy view link' in palette_labels(page)
+    close_palette_with_escape(page)
 
     open_palette_with_keyboard(page)
     palette_search(page, 'Record WebM clip', 'Record WebM clip')
